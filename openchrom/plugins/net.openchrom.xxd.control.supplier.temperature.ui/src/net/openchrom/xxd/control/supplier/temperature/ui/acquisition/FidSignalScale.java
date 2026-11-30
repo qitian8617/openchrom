@@ -22,6 +22,11 @@ public final class FidSignalScale {
 
 	public static final String UNIT = "pA";
 	/**
+	 * Primary intensity axis title. Localization maps this exact string to 强度 [pA].
+	 * The relative axis stays Intensity [%].
+	 */
+	public static final String AXIS_TITLE = "Intensity [pA]";
+	/**
 	 * One decade of current per 200 mV on this electrometer.
 	 */
 	private static final double VOLTS_PER_DECADE = 0.2d;

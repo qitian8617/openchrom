@@ -529,7 +529,8 @@ public final class ChromatogramEditorNotifier {
 
 	/**
 	 * Chart construction titles the intensity axis "Intensity". Stored scans are
-	 * picoamps, so the primary title has to say so. The percent axis is separate.
+	 * picoamps, so the primary axis settings say {@link FidSignalScale#AXIS_TITLE}.
+	 * The percent axis is left as it is.
 	 */
 	private static void applyIntensityUnit(ExtendedChromatogramUI editor) {
 
@@ -541,16 +542,26 @@ public final class ChromatogramEditorNotifier {
 			return;
 		}
 		String title = settings.getPrimaryAxisSettingsY().getTitle();
-		if(!FidSignalScale.UNIT.equals(chart.getIntensityUnit()) || title == null || !title.contains(FidSignalScale.UNIT)) {
-			chart.setIntensityUnit(FidSignalScale.UNIT);
+		if(title == null || !title.contains(FidSignalScale.UNIT)) {
+			/*
+			 * modifyAxes restores the preference title. Put pA back on the
+			 * primary axis, then apply those settings. Do not touch the
+			 * relative intensity axis.
+			 */
 			chart.modifyAxes(false);
-			title = settings.getPrimaryAxisSettingsY().getTitle();
+			settings.getPrimaryAxisSettingsY().setTitle(FidSignalScale.AXIS_TITLE);
+			chart.applySettings(settings);
+			title = FidSignalScale.AXIS_TITLE;
 		}
 		if(chart.getBaseChart() == null || chart.getBaseChart().getAxisSet() == null) {
 			return;
 		}
 		org.eclipse.swtchart.IAxis yAxis = chart.getBaseChart().getAxisSet().getYAxis(0);
-		if(yAxis != null && yAxis.getTitle() != null && title != null && !title.isBlank()) {
+		if(yAxis == null || yAxis.getTitle() == null || title == null || title.isBlank()) {
+			return;
+		}
+		String shown = yAxis.getTitle().getText();
+		if(shown == null || !shown.contains(FidSignalScale.UNIT)) {
 			yAxis.getTitle().setText(title);
 		}
 	}

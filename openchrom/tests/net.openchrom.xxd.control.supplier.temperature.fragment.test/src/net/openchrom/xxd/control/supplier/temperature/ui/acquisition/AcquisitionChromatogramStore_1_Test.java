@@ -128,7 +128,6 @@ public class AcquisitionChromatogramStore_1_Test {
 				new AcquisitionPoint(60_000, -692.556f), //
 				new AcquisitionPoint(120_000, -600f), //
 				new AcquisitionPoint(180_000, Float.NaN)));
-		assertEquals(FidSignalScale.UNIT, chromatogram.getIntensityUnit());
 		assertEquals(10f, chromatogram.getScan(1).getTotalSignal(), 0.001f);
 		assertEquals(34.45f, chromatogram.getScan(2).getTotalSignal(), 0.02f);
 		assertEquals(100f, chromatogram.getScan(3).getTotalSignal(), 0.001f);

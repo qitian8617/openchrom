@@ -59,7 +59,6 @@ public final class AcquisitionChromatogramStore {
 		csd.setConverterId(Format.CONVERTER_ID_CHROMATOGRAM);
 		csd.setSampleName(DEFAULT_DATA_NAME);
 		csd.setDataName(DEFAULT_DATA_NAME);
-		csd.setIntensityUnit(FidSignalScale.UNIT);
 		return csd;
 	}
 
