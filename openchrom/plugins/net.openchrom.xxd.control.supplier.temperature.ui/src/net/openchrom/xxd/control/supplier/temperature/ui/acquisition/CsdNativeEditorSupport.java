@@ -152,6 +152,7 @@ public final class CsdNativeEditorSupport {
 			MPart existing = findOpenedPart(chromatogram);
 			if(existing != null) {
 				partService.showPart(existing, PartState.ACTIVATE);
+				CsdEditorCapacity.activated(existing);
 				ChromatogramEditorNotifier.publishFinalUpdate(chromatogram);
 				return existing.getWidget() instanceof Control control && !control.isDisposed();
 			}
@@ -166,6 +167,9 @@ public final class CsdNativeEditorSupport {
 				return false;
 			}
 			MWindow window = application.getChildren().isEmpty() ? null : application.getChildren().get(0);
+			if(!CsdEditorCapacity.ensureCapacity(partStack)) {
+				return false;
+			}
 			MPart part = modelService.createModelElement(MPart.class);
 			part.getTags().add(EPartService.REMOVE_ON_HIDE_TAG);
 			part.setElementId(ChromatogramEditorCSD.ID);
@@ -177,6 +181,8 @@ public final class CsdNativeEditorSupport {
 			part.setCloseable(true);
 			partStack.getChildren().add(part);
 			partService.showPart(part, PartState.ACTIVATE);
+			CsdEditorCapacity.activated(part);
+			ChromatogramEditorNotifier.discardDisplayState(part);
 			try {
 				net.openchrom.xxd.control.supplier.temperature.ui.TemperatureControlWorkbench.showAcquisitionSurface(application, modelService, partService);
 			} catch(RuntimeException | LinkageError e) {
@@ -216,6 +222,7 @@ public final class CsdNativeEditorSupport {
 			EPartService partService = ContextAddon.getWindowPartService();
 			if(partService != null) {
 				partService.showPart(livePart, PartState.ACTIVATE);
+				CsdEditorCapacity.activated(livePart);
 			}
 			EModelService modelService = ContextAddon.getModelService();
 			MApplication application = ContextAddon.getApplication();
@@ -297,6 +304,9 @@ public final class CsdNativeEditorSupport {
 				return false;
 			}
 			MWindow window = application.getChildren().isEmpty() ? null : application.getChildren().get(0);
+			if(!CsdEditorCapacity.ensureCapacity(partStack)) {
+				return false;
+			}
 			MPart part = modelService.createModelElement(MPart.class);
 			part.getTags().add(EPartService.REMOVE_ON_HIDE_TAG);
 			part.setElementId(ChromatogramEditorCSD.ID);
@@ -308,6 +318,7 @@ public final class CsdNativeEditorSupport {
 			part.setCloseable(true);
 			partStack.getChildren().add(part);
 			partService.showPart(part, PartState.ACTIVATE);
+			CsdEditorCapacity.activated(part);
 			try {
 				net.openchrom.xxd.control.supplier.temperature.ui.TemperatureControlWorkbench.showAcquisitionSurface(application, modelService, partService);
 			} catch(RuntimeException | LinkageError e) {

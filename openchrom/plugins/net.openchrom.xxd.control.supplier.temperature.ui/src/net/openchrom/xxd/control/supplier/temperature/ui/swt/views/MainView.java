@@ -41,6 +41,7 @@ import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.BaijiuHando
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.BaijiuHandoffMessages;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.BaijiuHandoffOutcome;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.AcquisitionStartGate;
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidSignalScale;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.IAcquisitionListener;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.RealtimeAcquisitionManager;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.GcConnectionManager;
@@ -1725,7 +1726,7 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 
 		acquisitionPoints = totalPoints;
 		acquisitionRetentionTimeMs = point.retentionTimeMs();
-		acquisitionSignal = point.signal();
+		acquisitionSignal = FidSignalScale.picoamps(point.signal());
 		getDisplay().asyncExec(() -> {
 			if(!isDisposed() && acquisitionManager.isAcquiring()) {
 				setAcquisitionStatus(AcquisitionMessages.liveStatus(acquisitionPoints, acquisitionRetentionTimeMs, acquisitionSignal, chinese));

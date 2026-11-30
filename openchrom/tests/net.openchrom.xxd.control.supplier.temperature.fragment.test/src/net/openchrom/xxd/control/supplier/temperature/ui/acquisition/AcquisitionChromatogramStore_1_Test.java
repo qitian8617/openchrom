@@ -76,7 +76,7 @@ public class AcquisitionChromatogramStore_1_Test {
 			List<AcquisitionPoint> reread = ChemclipseXyCsdFiles.read(result.getFile().toPath());
 			assertEquals(4, reread.size());
 			assertEquals(0, reread.get(0).retentionTimeMs());
-			assertEquals(2f, reread.get(0).signal(), 0.01f);
+			assertEquals(FidSignalScale.picoamps(2f), reread.get(0).signal(), Math.abs(FidSignalScale.picoamps(2f)) * 1.0e-4f);
 			assertEquals(350, reread.get(3).retentionTimeMs());
 		} else {
 			assertTrue(result.getFile().getName().endsWith(AcquisitionChromatogramStore.OCB_EXTENSION));
@@ -108,6 +108,38 @@ public class AcquisitionChromatogramStore_1_Test {
 			case "getTotalSignal" -> signal;
 			default -> throw new UnsupportedOperationException(method.getName());
 		});
+	}
+
+	@Test
+	public void logMillivoltsAreStoredAsPicoampsForIntegration() {
+
+		assertEquals(-800f, AcquisitionChromatogramStore.normalizeSignal(-800f), 0f);
+		assertEquals(0f, AcquisitionChromatogramStore.normalizeSignal(Float.NaN), 0f);
+		assertEquals(0f, FidSignalScale.picoamps(Float.NaN), 0f);
+		assertEquals(0f, FidSignalScale.picoamps(Float.POSITIVE_INFINITY), 0f);
+		assertEquals(0f, FidSignalScale.picoamps(Float.NEGATIVE_INFINITY), 0f);
+		assertEquals(10f, FidSignalScale.picoamps(-800f), 0.001f);
+		assertEquals(100f, FidSignalScale.picoamps(-600f), 0.001f);
+		assertEquals(1000f, FidSignalScale.picoamps(-400f), 0.001f);
+		assertEquals(34.45f, FidSignalScale.picoamps(-692.556f), 0.02f);
+
+		IChromatogramCSD chromatogram = AcquisitionChromatogramStore.fromPoints(List.of( //
+				new AcquisitionPoint(0, -800f), //
+				new AcquisitionPoint(60_000, -692.556f), //
+				new AcquisitionPoint(120_000, -600f), //
+				new AcquisitionPoint(180_000, Float.NaN)));
+		assertEquals(10f, chromatogram.getScan(1).getTotalSignal(), 0.001f);
+		assertEquals(34.45f, chromatogram.getScan(2).getTotalSignal(), 0.02f);
+		assertEquals(100f, chromatogram.getScan(3).getTotalSignal(), 0.001f);
+		assertEquals(0f, chromatogram.getScan(4).getTotalSignal(), 0f);
+		/*
+		 * Recommended integration and quantitation read these stored scan
+		 * intensities. A trapezoid between the first two points is therefore
+		 * picoamp-seconds, not a millivolt area.
+		 */
+		double picoampSeconds = (chromatogram.getScan(1).getTotalSignal() + chromatogram.getScan(2).getTotalSignal()) / 2.0d * 60.0d;
+		assertEquals(10d, chromatogram.getScan(1).getTotalSignal(), 0.001d);
+		assertTrue(picoampSeconds > 20d * 60d && picoampSeconds < 40d * 60d, () -> Double.toString(picoampSeconds));
 	}
 
 	@Test

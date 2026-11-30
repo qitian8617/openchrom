@@ -22,6 +22,7 @@ import org.eclipse.chemclipse.model.core.IChromatogram;
 import org.eclipse.chemclipse.model.selection.IChromatogramSelection;
 import org.eclipse.chemclipse.support.ui.activator.ContextAddon;
 import org.eclipse.chemclipse.ux.extension.ui.editors.IChromatogramEditor;
+import org.eclipse.chemclipse.ux.extension.xxd.ui.charts.ChromatogramChart;
 import org.eclipse.chemclipse.ux.extension.xxd.ui.editors.ChromatogramEditorCSD;
 import org.eclipse.chemclipse.ux.extension.xxd.ui.swt.editors.ExtendedChromatogramUI;
 import org.eclipse.e4.core.contexts.IEclipseContext;
@@ -31,7 +32,9 @@ import org.eclipse.e4.ui.workbench.modeling.EModelService;
 import org.eclipse.e4.ui.workbench.modeling.EPartService;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swtchart.extensions.core.IChartSettings;
 import org.eclipse.swtchart.extensions.core.IExtendedChart;
+import org.eclipse.swtchart.extensions.core.RangeRestriction;
 
 public final class ChromatogramEditorNotifier {
 
@@ -151,11 +154,36 @@ public final class ChromatogramEditorNotifier {
 			if(file != null && extracted != null && fileEquals(file, extracted.getFile())) {
 				return part;
 			}
-			if(liveLabel != null && liveLabel.equals(part.getLabel())) {
+			if(namesThisLiveChromatogram(part.getLabel(), extractChromatogram(part), chromatogram)) {
 				return part;
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * A tab titled {@code GC-FID [CSD]} still belongs to the previous run when
+	 * it holds a different chromatogram. Matching the label alone would paint
+	 * the new acquisition into that editor and keep its viewport.
+	 */
+	static boolean namesThisLiveChromatogram(String partLabel, IChromatogramCSD held, IChromatogramCSD wanted) {
+
+		if(wanted == null) {
+			return false;
+		}
+		String liveLabel = liveEditorLabel(wanted);
+		if(liveLabel == null || !liveLabel.equals(partLabel)) {
+			return false;
+		}
+		return held == null || held == wanted;
+	}
+
+	static void discardDisplayState(MPart part) {
+
+		ExtendedChromatogramUI editor = part == null ? null : findExtendedEditor(part.getWidget());
+		if(editor != null && !editor.isDisposed()) {
+			editor.setData(DISPLAY_CHROMATOGRAM_KEY, null);
+		}
 	}
 
 	private static String liveEditorLabel(IChromatogramCSD chromatogram) {
@@ -330,20 +358,32 @@ public final class ChromatogramEditorNotifier {
 			Viewport actual = readViewport(editor);
 			DataSignature latest = readDataSignature(chromatogram);
 			boolean followLive = !preserveViewport;
+			boolean anchoredAtZero = zeroAnchored(actual, chromatogram);
 			if(same && actual != null && latest.equals(previous.dataSignature()) && seriesReachesStop(editor, chromatogram)) {
+				if(anchoredAtZero) {
+					refreshSelectionRange(current, chromatogram);
+					releaseZeroAnchoredIntensity(editor);
+					applyChartRange(editor, current);
+					Viewport corrected = readViewport(editor);
+					if(corrected != null) {
+						actual = corrected;
+					}
+				}
 				editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, previous.dataSignature(), actual, followLive));
 				return;
 			}
-			Viewport latestViewport = followLive && same ? latestViewport(actual, chromatogram) : null;
+			Viewport latestViewport = followLive && same && !anchoredAtZero ? latestViewport(actual, chromatogram) : null;
 			if(latestViewport != null) {
 				current.setRanges((int)Math.round(latestViewport.xMin()), (int)Math.round(latestViewport.xMax()), (float)latestViewport.yMin(), (float)latestViewport.yMax(), false);
-			} else if(followLive || !same || actual == null) {
+			} else if(followLive || !same || actual == null || anchoredAtZero) {
 				refreshSelectionRange(current, chromatogram);
 			} else {
 				current.setRanges((int)Math.round(actual.xMin()), (int)Math.round(actual.xMax()), (float)actual.yMin(), (float)actual.yMax(), false);
 			}
 			editor.update();
 			applyTraceStyle(editor);
+			applyIntensityUnit(editor);
+			releaseZeroAnchoredIntensity(editor);
 			applyChartRange(editor, current);
 			if(!seriesReachesStop(editor, chromatogram)) {
 				return;
@@ -397,39 +437,36 @@ public final class ChromatogramEditorNotifier {
 		return new Viewport(x.lower, x.upper, y.lower, y.upper);
 	}
 
-	private static boolean isFullViewport(Viewport actual, IChromatogram chromatogram) {
+	private static boolean zeroAnchored(Viewport actual, IChromatogram chromatogram) {
 
+		if(actual == null || chromatogram == null) {
+			return false;
+		}
 		AcquisitionTraceGeometry.SignalAxis axis;
+		synchronized(chromatogram) {
+			axis = AcquisitionTraceGeometry.signalAxis(chromatogram.getMinSignal(), chromatogram.getMaxSignal());
+		}
+		return LiveViewportPolicy.zeroAnchored(new LiveViewportPolicy.Window(actual.xMin(), actual.xMax(), actual.yMin(), actual.yMax()), axis.min(), axis.max());
+	}
+
+	private static Viewport latestViewport(Viewport actual, IChromatogram chromatogram) {
+
+		if(actual == null) {
+			return null;
+		}
 		int start;
 		int stop;
+		AcquisitionTraceGeometry.SignalAxis axis;
 		synchronized(chromatogram) {
 			start = chromatogram.getStartRetentionTime();
 			stop = chromatogram.getStopRetentionTime();
 			axis = AcquisitionTraceGeometry.signalAxis(chromatogram.getMinSignal(), chromatogram.getMaxSignal());
 		}
-		return actual.nearlyEquals(new Viewport(start, stop, axis.min(), axis.max()));
-	}
-
-	private static Viewport latestViewport(Viewport actual, IChromatogram chromatogram) {
-
-		if(actual == null || isFullViewport(actual, chromatogram)) {
+		LiveViewportPolicy.Window followed = LiveViewportPolicy.follow(new LiveViewportPolicy.Window(actual.xMin(), actual.xMax(), actual.yMin(), actual.yMax()), start, stop, axis.min(), axis.max());
+		if(followed == null) {
 			return null;
 		}
-		int start;
-		int stop;
-		synchronized(chromatogram) {
-			start = chromatogram.getStartRetentionTime();
-			stop = chromatogram.getStopRetentionTime();
-		}
-		double fullSpan = stop - start;
-		double window = actual.xMax() - actual.xMin();
-		if(fullSpan <= 0d || window <= 0d) {
-			return null;
-		}
-		if(window >= fullSpan) {
-			return new Viewport(start, stop, actual.yMin(), actual.yMax());
-		}
-		return new Viewport(Math.max(start, stop - window), stop, actual.yMin(), actual.yMax());
+		return new Viewport(followed.xMin(), followed.xMax(), followed.yMin(), followed.yMax());
 	}
 
 	private record DisplayState(IChromatogram chromatogram, DataSignature dataSignature, Viewport viewport, boolean followLive) {
@@ -439,17 +476,6 @@ public final class ChromatogramEditorNotifier {
 	}
 
 	private record Viewport(double xMin, double xMax, double yMin, double yMax) {
-
-		private boolean nearlyEquals(Viewport other) {
-
-			return other != null && close(xMin, other.xMin()) && close(xMax, other.xMax()) && close(yMin, other.yMin()) && close(yMax, other.yMax());
-		}
-
-		private static boolean close(double a, double b) {
-
-			double scale = Math.max(1d, Math.max(Math.abs(a), Math.abs(b)));
-			return Math.abs(a - b) <= scale * 1.0e-7d;
-		}
 	}
 
 	private static void applyChartRange(ExtendedChromatogramUI editor, IChromatogramSelection selection) {
@@ -499,6 +525,69 @@ public final class ChromatogramEditorNotifier {
 			line.enableArea(false);
 			line.setLineWidth(1);
 		}
+	}
+
+	/**
+	 * Chart construction titles the intensity axis "Intensity". Stored scans are
+	 * picoamps, so the primary axis settings say {@link FidSignalScale#AXIS_TITLE}.
+	 * The percent axis is left as it is.
+	 */
+	private static void applyIntensityUnit(ExtendedChromatogramUI editor) {
+
+		if(editor == null || editor.isDisposed() || !(editor.getChromatogramChart() instanceof ChromatogramChart chart)) {
+			return;
+		}
+		IChartSettings settings = chart.getChartSettings();
+		if(settings == null || settings.getPrimaryAxisSettingsY() == null) {
+			return;
+		}
+		String title = settings.getPrimaryAxisSettingsY().getTitle();
+		if(title == null || !title.contains(FidSignalScale.UNIT)) {
+			/*
+			 * modifyAxes restores the preference title. Put pA back on the
+			 * primary axis, then apply those settings. Do not touch the
+			 * relative intensity axis.
+			 */
+			chart.modifyAxes(false);
+			settings.getPrimaryAxisSettingsY().setTitle(FidSignalScale.AXIS_TITLE);
+			chart.applySettings(settings);
+			title = FidSignalScale.AXIS_TITLE;
+		}
+		if(chart.getBaseChart() == null || chart.getBaseChart().getAxisSet() == null) {
+			return;
+		}
+		org.eclipse.swtchart.IAxis yAxis = chart.getBaseChart().getAxisSet().getYAxis(0);
+		if(yAxis == null || yAxis.getTitle() == null || title == null || title.isBlank()) {
+			return;
+		}
+		String shown = yAxis.getTitle().getText();
+		if(shown == null || !shown.contains(FidSignalScale.UNIT)) {
+			yAxis.getTitle().setText(title);
+		}
+	}
+
+	/**
+	 * CSD charts still reload {@code referenceZoomZeroY} from preferences on
+	 * every {@code update()}. That pulls a positive picoamp baseline down to 0
+	 * and, once the viewport no longer matches the data axis, crops X.
+	 */
+	private static void releaseZeroAnchoredIntensity(ExtendedChromatogramUI editor) {
+
+		if(editor == null || editor.isDisposed() || !(editor.getChromatogramChart() instanceof ChromatogramChart chart)) {
+			return;
+		}
+		IChartSettings settings = chart.getChartSettings();
+		if(settings == null) {
+			return;
+		}
+		RangeRestriction restriction = settings.getRangeRestriction();
+		if(restriction == null) {
+			return;
+		}
+		restriction.setZeroY(false);
+		restriction.setForceZeroMinY(false);
+		restriction.setReferenceZoomZeroY(false);
+		restriction.setRestrictZoomY(false);
 	}
 
 	private static boolean seriesReachesStop(ExtendedChromatogramUI editor, IChromatogram chromatogram) {

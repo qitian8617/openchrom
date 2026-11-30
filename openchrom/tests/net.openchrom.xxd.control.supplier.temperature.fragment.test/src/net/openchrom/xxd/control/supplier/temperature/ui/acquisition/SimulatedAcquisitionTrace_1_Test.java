@@ -54,7 +54,7 @@ public class SimulatedAcquisitionTrace_1_Test {
 		assertEquals(points.size(), chromatogram.getScanNumber(chromatogram.getStopRetentionTime()));
 		assertTrue(chromatogram.getScanInterval() > 0);
 		assertMonotonic(chromatogram, points);
-		assertEquals(120f, chromatogram.getScan(5).getTotalSignal(), 0.001f);
+		assertEquals(FidSignalScale.picoamps(120f), chromatogram.getScan(5).getTotalSignal(), 0f);
 
 		AcquisitionSaveResult saved = AcquisitionChromatogramStore.save(chromatogram, tempDir);
 		assertTrue(saved.isSuccess(), () -> saved.getReason());
@@ -62,8 +62,8 @@ public class SimulatedAcquisitionTrace_1_Test {
 		if(saved.getFormat() == AcquisitionSaveResult.Format.OCB) {
 			IChromatogramCSD loaded = new ChromatogramReaderCSD().read(saved.getFile(), new NullProgressMonitor());
 			assertEquals(points.size(), loaded.getNumberOfScans());
-			assertEquals(120f, loaded.getScan(5).getTotalSignal(), 0.01f);
-			assertEquals(40f, loaded.getScan(1).getTotalSignal(), 0.01f);
+			assertEquals(FidSignalScale.picoamps(120f), loaded.getScan(5).getTotalSignal(), Math.abs(FidSignalScale.picoamps(120f)) * 1.0e-4f);
+			assertEquals(FidSignalScale.picoamps(40f), loaded.getScan(1).getTotalSignal(), Math.abs(FidSignalScale.picoamps(40f)) * 1.0e-4f);
 			assertTrue(loaded.getScanInterval() > 0);
 		} else {
 			List<AcquisitionPoint> reread = ChemclipseXyCsdFiles.read(saved.getFile().toPath());
@@ -189,7 +189,7 @@ public class SimulatedAcquisitionTrace_1_Test {
 			assertEquals(points.get(i).retentionTimeMs(), time);
 			assertTrue(time > previous);
 			previous = time;
-			assertEquals(points.get(i).signal(), chromatogram.getScan(i + 1).getTotalSignal(), 0.001f);
+			assertEquals(FidSignalScale.picoamps(points.get(i).signal()), chromatogram.getScan(i + 1).getTotalSignal(), 0f);
 		}
 	}
 

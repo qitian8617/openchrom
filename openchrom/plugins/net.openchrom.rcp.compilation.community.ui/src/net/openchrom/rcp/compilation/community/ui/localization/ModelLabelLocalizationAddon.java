@@ -2660,6 +2660,7 @@ public class ModelLabelLocalizationAddon {
 		labels.put("Time [min]", "\u65F6\u95F4 [min]");
 		labels.put("time [min]", "\u65F6\u95F4 [min]");
 		labels.put("Intensity", "\u5F3A\u5EA6");
+		labels.put("Intensity [pA]", "\u5F3A\u5EA6 [pA]");
 		labels.put("Open Selected Measurements", "\u6253\u5F00\u6240\u9009\u6D4B\u91CF");
 		labels.put("File", "\u6587\u4EF6");
 		labels.put("Edit", "\u7F16\u8F91");
