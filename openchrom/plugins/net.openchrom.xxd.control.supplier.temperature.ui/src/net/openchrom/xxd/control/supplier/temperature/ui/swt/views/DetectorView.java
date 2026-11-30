@@ -31,6 +31,9 @@ import org.eclipse.swt.widgets.MessageBox;
 import org.eclipse.swt.widgets.Text;
 
 import net.openchrom.xxd.control.supplier.temperature.ui.Activator;
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidCurrentDisplay;
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidLiveCurrent;
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.RealtimeAcquisitionManager;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.FidReadiness;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.FidReadinessMonitor;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.FidReadinessSnapshot;
@@ -54,8 +57,23 @@ public class DetectorView extends Composite implements LanguageListener {
 
 	private final GcConnectionManager connectionManager = GcConnectionManager.getInstance();
 	private final FidReadinessMonitor readinessMonitor = FidReadinessMonitor.getInstance();
+	private final RealtimeAcquisitionManager acquisitionManager = RealtimeAcquisitionManager.getInstance();
 	private final IGcConnectionListener connectionListener = this::onConnectionChanged;
 	private final IFidReadinessListener readinessListener = this::onReadinessChanged;
+	private final FidLiveCurrent.Listener liveCurrentListener = new FidLiveCurrent.Listener() {
+
+		@Override
+		public void onDisplayedSample(float millivolts) {
+
+			onLiveCurrentSample(millivolts);
+		}
+
+		@Override
+		public void onRunEnded() {
+
+			restoreCachedCurrent();
+		}
+	};
 
 	private Label titleLabel;
 	private Label autoIgnitionTitle;
@@ -179,9 +197,11 @@ public class DetectorView extends Composite implements LanguageListener {
 
 		connectionManager.addConnectionListener(connectionListener);
 		readinessMonitor.addListener(readinessListener);
+		FidLiveCurrent.getInstance().addListener(liveCurrentListener);
 		addDisposeListener(e -> {
 			connectionManager.removeConnectionListener(connectionListener);
 			readinessMonitor.removeListener(readinessListener);
+			FidLiveCurrent.getInstance().removeListener(liveCurrentListener);
 			stopIgnitionCooldownTimer();
 			if(pressureValueFont != null && !pressureValueFont.isDisposed()) {
 				pressureValueFont.dispose();
@@ -486,6 +506,18 @@ public class DetectorView extends Composite implements LanguageListener {
 			statusLabel.setForeground(UiStyles.color(getDisplay(), UiColors.STATUS_RED));
 			return;
 		}
+		FidReadiness.Kind kind = FidReadiness.classify(true, status, null);
+		statusLabel.setForeground(UiStyles.color(getDisplay(), kindColor(kind)));
+		statusLabel.setText(statusDetail(status, displayedCurrent(status)));
+	}
+
+	private String displayedCurrent(GcTcpConnection.FidStatus status) {
+
+		return FidCurrentDisplay.text(acquisitionManager.isAcquiring(), FidLiveCurrent.getInstance().latestMillivolts(), status);
+	}
+
+	private String statusDetail(GcTcpConnection.FidStatus status, String currentNumber) {
+
 		String flame = status.isFlame() ? (chinese ? "已着火" : "Flame on") : (chinese ? "未着火" : "Flame out");
 		String valves = !valveKnown ? (chinese ? "空气阀未知" : "Air valve unknown") : (valvesOpen ? (chinese ? "空气阀开" : "Air valve open") : (chinese ? "空气阀关" : "Air valve closed"));
 		String state = switch(status.getState()) {
@@ -495,19 +527,72 @@ public class DetectorView extends Composite implements LanguageListener {
 			default -> chinese ? "待机" : "Idle";
 		};
 		String det = status.isDetectorValid() ? String.format(java.util.Locale.US, "%.1f°C", status.getDetectorC()) : "—";
-		FidReadiness.Kind kind = FidReadiness.classify(true, status, null);
-		statusLabel.setForeground(UiStyles.color(getDisplay(), kindColor(kind)));
 		String detail = (chinese ? "状态: " : "Status: ") + state
 				+ " · " + flame
 				+ " · " + valves
 				+ (chinese ? " · 检测器 " : " · Detector ") + det
-				+ (chinese ? " · 电流 " : " · I ") + status.getCurrentPa() + " pA"
+				+ (chinese ? " · 电流 " : " · I ") + currentNumber + " pA"
 				+ (status.isBusy() ? (chinese ? " · 加热中" : " · coil on") : "");
+		FidReadiness.Kind kind = FidReadiness.classify(true, status, null);
 		if(kind == FidReadiness.Kind.IGNITE_FAIL || kind == FidReadiness.Kind.FLAME_OUT) {
-			statusLabel.setText(detail + "\n" + FidReadiness.operatorTip(kind, chinese));
+			return detail + "\n" + FidReadiness.operatorTip(kind, chinese);
+		}
+		return detail;
+	}
+
+	private void onLiveCurrentSample(float millivolts) {
+
+		if(isDisposed() || !acquisitionManager.isAcquiring()) {
 			return;
 		}
-		statusLabel.setText(detail);
+		getDisplay().asyncExec(() -> paintLiveCurrent(millivolts));
+	}
+
+	/*
+	 * One status-label update per readiness poll. Samples themselves never reach
+	 * this method. Only the current token changes, and the page is not laid out.
+	 */
+	private void paintLiveCurrent(float millivolts) {
+
+		if(isDisposed() || busy || !acquisitionManager.isAcquiring()) {
+			return;
+		}
+		if(statusLabel == null || statusLabel.isDisposed()) {
+			return;
+		}
+		GcTcpConnection.FidStatus status = lastSnapshot == null ? null : lastSnapshot.getFidStatus();
+		if(status == null || !status.isOnline()) {
+			return;
+		}
+		Float latest = FidLiveCurrent.getInstance().latestMillivolts();
+		float sample = latest == null ? millivolts : latest.floatValue();
+		String number = FidCurrentDisplay.formatSample(sample);
+		String current = statusLabel.getText();
+		String marker = chinese ? " · 电流 " : " · I ";
+		String next = FidCurrentDisplay.replaceCurrent(current, number, chinese);
+		if(next.equals(current)) {
+			if(current.contains(marker)) {
+				return;
+			}
+			next = statusDetail(status, number);
+			if(next.equals(current)) {
+				return;
+			}
+			statusLabel.setForeground(UiStyles.color(getDisplay(), kindColor(FidReadiness.classify(true, status, null))));
+		}
+		statusLabel.setText(next);
+	}
+
+	private void restoreCachedCurrent() {
+
+		if(isDisposed()) {
+			return;
+		}
+		getDisplay().asyncExec(() -> {
+			if(!isDisposed()) {
+				applyReadiness(lastSnapshot);
+			}
+		});
 	}
 
 	private void onReadinessChanged(FidReadinessSnapshot snapshot) {

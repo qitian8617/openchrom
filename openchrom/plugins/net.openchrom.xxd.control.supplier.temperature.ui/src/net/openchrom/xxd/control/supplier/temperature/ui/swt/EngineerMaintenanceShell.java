@@ -22,6 +22,8 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidCurrentDisplay;
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidLiveCurrent;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.RealtimeAcquisitionManager;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.FidReadinessMonitor;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.FidReadinessSnapshot;
@@ -350,7 +352,8 @@ public final class EngineerMaintenanceShell {
 
 		GcConnectionManager connections = GcConnectionManager.getInstance();
 		FidReadinessSnapshot snapshot = FidReadinessMonitor.getInstance().getSnapshot();
-		return "安全状态｜连接：" + (connections.isConnected() ? "已连接" : "未连接") + "｜火焰：" + snapshot.flameText(true) + "｜FID 电流：" + snapshot.fidPaText() + " pA｜采集：" + acquisitionText();
+		String pa = FidCurrentDisplay.text(RealtimeAcquisitionManager.getInstance().isAcquiring(), FidLiveCurrent.getInstance().latestMillivolts(), snapshot.getFidStatus());
+		return "安全状态｜连接：" + (connections.isConnected() ? "已连接" : "未连接") + "｜火焰：" + snapshot.flameText(true) + "｜FID 电流：" + pa + " pA｜采集：" + acquisitionText();
 	}
 
 	private static String acquisitionText() {
