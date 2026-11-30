@@ -59,6 +59,7 @@ public final class AcquisitionChromatogramStore {
 		csd.setConverterId(Format.CONVERTER_ID_CHROMATOGRAM);
 		csd.setSampleName(DEFAULT_DATA_NAME);
 		csd.setDataName(DEFAULT_DATA_NAME);
+		csd.setIntensityUnit(FidSignalScale.UNIT);
 		return csd;
 	}
 
@@ -80,7 +81,7 @@ public final class AcquisitionChromatogramStore {
 		if(chromatogram == null || point == null) {
 			return;
 		}
-		IScanCSD scan = new ScanCSD(normalizeSignal(point.signal()));
+		IScanCSD scan = new ScanCSD(FidSignalScale.picoamps(point.signal()));
 		scan.setRetentionTime(Math.max(0, point.retentionTimeMs()));
 		chromatogram.addScan(scan);
 		/*
@@ -93,9 +94,14 @@ public final class AcquisitionChromatogramStore {
 		}
 	}
 
+	/**
+	 * Finite raw samples pass through, including the negative millivolt baseline
+	 * this electrometer reports before {@link FidSignalScale} converts it.
+	 * Non-finite samples become 0. This is not the stored unit.
+	 */
 	public static float normalizeSignal(float signal) {
 
-		if(!Float.isFinite(signal) || signal < 0f) {
+		if(!Float.isFinite(signal)) {
 			return 0f;
 		}
 		return signal;
