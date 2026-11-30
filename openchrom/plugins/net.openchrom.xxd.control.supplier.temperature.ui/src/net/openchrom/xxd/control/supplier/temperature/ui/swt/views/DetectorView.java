@@ -16,7 +16,6 @@ import java.nio.file.Path;
 
 import java.util.Locale;
 
-import org.eclipse.chemclipse.csd.model.core.IChromatogramCSD;
 import org.eclipse.chemclipse.logging.core.Logger;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.swt.SWT;
@@ -34,7 +33,6 @@ import org.eclipse.swt.widgets.Text;
 import net.openchrom.xxd.control.supplier.temperature.ui.Activator;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidCurrentDisplay;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidLiveCurrent;
-import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.IAcquisitionListener;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.RealtimeAcquisitionManager;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.FidReadiness;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.FidReadinessMonitor;
@@ -62,17 +60,16 @@ public class DetectorView extends Composite implements LanguageListener {
 	private final RealtimeAcquisitionManager acquisitionManager = RealtimeAcquisitionManager.getInstance();
 	private final IGcConnectionListener connectionListener = this::onConnectionChanged;
 	private final IFidReadinessListener readinessListener = this::onReadinessChanged;
-	private final FidLiveCurrent.Listener liveCurrentListener = this::onLiveCurrentSample;
-	private final IAcquisitionListener acquisitionListener = new IAcquisitionListener() {
+	private final FidLiveCurrent.Listener liveCurrentListener = new FidLiveCurrent.Listener() {
 
 		@Override
-		public void onAcquisitionCompleted(IChromatogramCSD chromatogram) {
+		public void onDisplayedSample(float millivolts) {
 
-			restoreCachedCurrent();
+			onLiveCurrentSample(millivolts);
 		}
 
 		@Override
-		public void onAcquisitionFailed(String reason, Throwable throwable) {
+		public void onRunEnded() {
 
 			restoreCachedCurrent();
 		}
@@ -201,12 +198,10 @@ public class DetectorView extends Composite implements LanguageListener {
 		connectionManager.addConnectionListener(connectionListener);
 		readinessMonitor.addListener(readinessListener);
 		FidLiveCurrent.getInstance().addListener(liveCurrentListener);
-		acquisitionManager.addListener(acquisitionListener);
 		addDisposeListener(e -> {
 			connectionManager.removeConnectionListener(connectionListener);
 			readinessMonitor.removeListener(readinessListener);
 			FidLiveCurrent.getInstance().removeListener(liveCurrentListener);
-			acquisitionManager.removeListener(acquisitionListener);
 			stopIgnitionCooldownTimer();
 			if(pressureValueFont != null && !pressureValueFont.isDisposed()) {
 				pressureValueFont.dispose();

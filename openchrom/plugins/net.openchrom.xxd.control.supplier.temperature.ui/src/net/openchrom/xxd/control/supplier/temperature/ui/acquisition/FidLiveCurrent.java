@@ -93,6 +93,18 @@ public final class FidLiveCurrent {
 		}
 	}
 
+	void endRun() {
+
+		reset();
+		for(Listener listener : List.copyOf(listeners)) {
+			try {
+				listener.onRunEnded();
+			} catch(RuntimeException ex) {
+				logger.warn("FID live current listener failed", ex);
+			}
+		}
+	}
+
 	/**
 	 * @return the latest sample since the previous poll, or {@code null} when the
 	 *         UI must not refresh. Listeners run only in that same case.
@@ -143,13 +155,13 @@ public final class FidLiveCurrent {
 			@Override
 			public void onAcquisitionCompleted(IChromatogramCSD chromatogram) {
 
-				reset();
+				endRun();
 			}
 
 			@Override
 			public void onAcquisitionFailed(String reason, Throwable throwable) {
 
-				reset();
+				endRun();
 			}
 		});
 	}
@@ -158,5 +170,13 @@ public final class FidLiveCurrent {
 	public interface Listener {
 
 		void onDisplayedSample(float millivolts);
+
+		/**
+		 * The run finished or failed and the live sample was cleared. The status
+		 * line should show the cached {@code READ_FID_STATUS} current again.
+		 */
+		default void onRunEnded() {
+
+		}
 	}
 }

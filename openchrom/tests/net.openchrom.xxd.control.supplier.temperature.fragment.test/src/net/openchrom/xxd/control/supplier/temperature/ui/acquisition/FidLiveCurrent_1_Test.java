@@ -83,6 +83,28 @@ public class FidLiveCurrent_1_Test {
 		assertNull(live.latestMillivolts());
 		assertNull(live.poll());
 		assertEquals(1, paints[0]);
+		int[] ended = {0};
+		live.addListener(new FidLiveCurrent.Listener() {
+
+			@Override
+			public void onDisplayedSample(float millivolts) {
+
+				if(Float.isNaN(millivolts)) {
+					paints[0]++;
+				}
+			}
+
+			@Override
+			public void onRunEnded() {
+
+				ended[0]++;
+			}
+		});
+		live.offer(BASELINE_MV);
+		live.endRun();
+		assertNull(live.latestMillivolts());
+		assertEquals(1, ended[0]);
+		assertEquals(1, paints[0]);
 	}
 
 	@Test
