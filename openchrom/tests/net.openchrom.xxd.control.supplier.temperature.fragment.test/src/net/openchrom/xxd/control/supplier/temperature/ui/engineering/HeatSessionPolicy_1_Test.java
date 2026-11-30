@@ -113,10 +113,10 @@ public class HeatSessionPolicy_1_Test {
 	}
 
 	@Test
-	public void adoptedSessionDropsWhenDutyIsAlreadyZero() {
+	public void adoptedHoldWithDutyZeroStaysRunning() {
 
 		RemoteDecision decision = HeatSessionPolicy.decide(input(false, false, true, true, true, true, 7, ZoneSample.aux(true, 0), ZoneSample.aux(true, 0), ZoneSample.oven(true, 0, 0, 0)));
-		assertEquals(RemoteAction.SHOW_STOPPED, decision.action());
+		assertEquals(RemoteAction.IGNORE, decision.action());
 		assertFalse(decision.releaseJustStopped());
 	}
 
@@ -131,24 +131,23 @@ public class HeatSessionPolicy_1_Test {
 	}
 
 	@Test
-	public void screenshotTemperaturesAreStoppedWhenDutyIsZero() {
+	public void endedSessionShowsStoppedEvenWhenActualIsBelowSetpoint() {
 
-		StatusText inlet = HeatSessionPolicy.auxStatus(true, ZoneSample.aux(true, 0), 164.5f, 180f, true);
-		StatusText detector = HeatSessionPolicy.auxStatus(true, ZoneSample.aux(true, 0), 164.1f, 180f, true);
+		StatusText inlet = HeatSessionPolicy.auxStatus(false, 164.5f, 180f, true);
+		StatusText detector = HeatSessionPolicy.auxStatus(false, 164.1f, 180f, true);
 		assertEquals("停止恒温", inlet.cn());
 		assertEquals("Stop", inlet.en());
 		assertEquals("停止恒温", detector.cn());
-		assertEquals("停止恒温", HeatSessionPolicy.auxStatus(false, ZoneSample.aux(true, 20), 164.5f, 180f, true).cn());
 	}
 
 	@Test
-	public void auxStatusFollowsDutyNotSetpointGap() {
+	public void holdAndOvershootWithDutyZeroStayActive() {
 
-		assertEquals("升温状态", HeatSessionPolicy.auxStatus(true, ZoneSample.aux(true, 40), 164.5f, 180f, true).cn());
-		assertEquals("恒温状态", HeatSessionPolicy.auxStatus(true, ZoneSample.aux(true, 5), 179.0f, 180f, true).cn());
-		assertEquals("降温状态", HeatSessionPolicy.auxStatus(true, ZoneSample.aux(true, 5), 186.0f, 180f, true).cn());
-		assertEquals("升温状态", HeatSessionPolicy.auxStatus(true, ZoneSample.aux(false, 0), 164.5f, 180f, true).cn());
-		assertEquals("停止恒温", HeatSessionPolicy.auxStatus(true, ZoneSample.aux(false, 0, Boolean.FALSE), 164.5f, 180f, true).cn());
+		assertEquals("恒温状态", HeatSessionPolicy.auxStatus(true, 179.2f, 180f, true).cn());
+		assertEquals("降温状态", HeatSessionPolicy.auxStatus(true, 185.0f, 180f, true).cn());
+		assertEquals("升温状态", HeatSessionPolicy.auxStatus(true, 164.5f, 180f, true).cn());
+		assertEquals("恒温状态", HeatSessionPolicy.ovenStatus(oven(true, true, true, true, 2, 2, true, 0, 60.2f, 60f)).cn());
+		assertEquals("降温状态", HeatSessionPolicy.ovenStatus(oven(true, true, true, true, 2, 2, true, 0, 62.0f, 60f)).cn());
 	}
 
 	@Test
@@ -162,9 +161,9 @@ public class HeatSessionPolicy_1_Test {
 	}
 
 	@Test
-	public void writeFailWithZeroDutyIsUnconfirmedStopNotAHeatingFailure() {
+	public void writeFailWellBelowSetpointShowsStoppedDespiteStaleHeat() {
 
-		StopResult result = HeatSessionPolicy.assessStop(true, true, ZoneSample.aux(true, 0), ZoneSample.aux(true, 0), ZoneSample.oven(true, 0, 0, 0), false, true, false, WRITE_FAIL, true);
+		StopResult result = HeatSessionPolicy.assessStop(true, true, ZoneSample.auxAt(true, 0, 164.5f, 180f), ZoneSample.auxAt(true, 0, 164.1f, 180f), ZoneSample.oven(true, 0, 0, 0), true, true, false, false, true, false, WRITE_FAIL, true);
 		assertTrue(result.displayStopped());
 		assertTrue(result.keepLatch());
 		assertFalse(result.inletHeating());
@@ -172,14 +171,29 @@ public class HeatSessionPolicy_1_Test {
 		assertEquals(HeatSessionPolicy.UNCONFIRMED_TITLE_CN, result.titleCn());
 		assertEquals(HeatSessionPolicy.UNCONFIRMED_MESSAGE_CN, result.messageCn());
 		assertTrue(result.messageCn().contains("加热功率已为 0"));
-		assertTrue(result.messageEn().contains("already 0"));
 		assertFalse(result.messageCn().contains("WRITE_FAIL"));
+	}
+
+	@Test
+	public void writeFailAtHoldOrOvershootKeepsTheSession() {
+
+		StopResult hold = HeatSessionPolicy.assessStop(true, true, ZoneSample.auxAt(true, 0, 179.2f, 180f), ZoneSample.auxAt(true, 0, 180.4f, 180f), ZoneSample.oven(true, 0, 0, 0), true, true, false, true, true, false, WRITE_FAIL, true);
+		assertFalse(hold.displayStopped());
+		assertFalse(hold.keepLatch());
+		assertTrue(hold.inletHeating());
+		assertTrue(hold.detectorHeating());
+		assertEquals(HeatSessionPolicy.FAIL_TITLE_CN, hold.titleCn());
+		assertEquals(WRITE_FAIL, hold.messageCn());
+		StopResult overshoot = HeatSessionPolicy.assessStop(true, true, ZoneSample.auxAt(true, 0, 186f, 180f), ZoneSample.aux(true, 0), ZoneSample.oven(true, 0, 0, 0), true, false, false, true, false, false, WRITE_FAIL, false);
+		assertFalse(overshoot.displayStopped());
+		assertTrue(overshoot.inletHeating());
+		assertFalse(overshoot.detectorHeating());
 	}
 
 	@Test
 	public void writeFailWithDetectorDutyStillHeatingLeavesInletOff() {
 
-		StopResult result = HeatSessionPolicy.assessStop(true, true, ZoneSample.aux(true, 0), ZoneSample.aux(true, 12), ZoneSample.oven(true, 0, 0, 0), false, true, false, WRITE_FAIL, true);
+		StopResult result = HeatSessionPolicy.assessStop(true, true, ZoneSample.aux(true, 0), ZoneSample.aux(true, 12), ZoneSample.oven(true, 0, 0, 0), true, true, false, false, true, false, WRITE_FAIL, true);
 		assertFalse(result.displayStopped());
 		assertFalse(result.keepLatch());
 		assertFalse(result.inletHeating());
@@ -192,27 +206,30 @@ public class HeatSessionPolicy_1_Test {
 	@Test
 	public void cleanStopKeepsLatchWithoutADialog() {
 
-		StopResult result = HeatSessionPolicy.assessStop(true, false, ZoneSample.aux(true, 0), ZoneSample.aux(true, 0), ZoneSample.oven(true, 0, 0, 0), false, false, false, null, true);
+		StopResult result = HeatSessionPolicy.assessStop(true, false, ZoneSample.auxAt(true, 0, 180f, 180f), ZoneSample.auxAt(true, 0, 180f, 180f), ZoneSample.oven(true, 0, 0, 0), true, true, false, false, false, false, null, true);
 		assertTrue(result.displayStopped());
 		assertTrue(result.keepLatch());
 		assertFalse(result.hasNotice());
 	}
 
 	@Test
-	public void staleHeatAfterSuccessfulCommandsStillExplainsPowerIsOff() {
+	public void staleHeatAfterSuccessfulStopStillShowsStopped() {
 
-		StopResult result = HeatSessionPolicy.assessStop(true, true, ZoneSample.aux(true, 0), ZoneSample.aux(true, 0), ZoneSample.oven(true, 0, 0, 0), false, false, false, null, false);
+		StopResult result = HeatSessionPolicy.assessStop(true, true, ZoneSample.auxAt(true, 0, 179.5f, 180f), ZoneSample.auxAt(true, 0, 180f, 180f), ZoneSample.oven(true, 0, 0, 0), true, true, false, false, false, false, null, false);
 		assertTrue(result.displayStopped());
 		assertTrue(result.keepLatch());
+		assertFalse(result.inletHeating());
 		assertEquals(HeatSessionPolicy.UNCONFIRMED_MESSAGE_CN, result.messageCn());
 	}
 
 	@Test
-	public void missingDutyDoesNotClaimPowerIsZero() {
+	public void missingDutyOnWriteFailDoesNotEndAPossibleHold() {
 
-		StopResult result = HeatSessionPolicy.assessStop(true, true, ZoneSample.aux(false, 0), ZoneSample.aux(false, 0), ZoneSample.oven(false, 0, 0, 0), false, true, false, WRITE_FAIL, true);
-		assertTrue(result.displayStopped());
-		assertTrue(result.keepLatch());
+		StopResult result = HeatSessionPolicy.assessStop(true, true, ZoneSample.aux(false, 0), ZoneSample.aux(false, 0), ZoneSample.oven(false, 0, 0, 0), true, true, false, false, true, false, WRITE_FAIL, true);
+		assertFalse(result.displayStopped());
+		assertFalse(result.keepLatch());
+		assertFalse(result.inletHeating());
+		assertTrue(result.detectorHeating());
 		assertEquals(HeatSessionPolicy.FAIL_TITLE_CN, result.titleCn());
 		assertEquals(WRITE_FAIL, result.messageCn());
 		assertFalse(result.messageCn().contains("加热功率已为 0"));
@@ -221,9 +238,10 @@ public class HeatSessionPolicy_1_Test {
 	@Test
 	public void unreadStatusDoesNotClaimPowerIsZero() {
 
-		StopResult result = HeatSessionPolicy.assessStop(false, true, null, null, null, false, true, false, WRITE_FAIL, true);
-		assertTrue(result.displayStopped());
-		assertTrue(result.keepLatch());
+		StopResult result = HeatSessionPolicy.assessStop(false, true, null, null, null, true, true, false, false, true, false, WRITE_FAIL, true);
+		assertFalse(result.displayStopped());
+		assertFalse(result.keepLatch());
+		assertTrue(result.detectorHeating());
 		assertEquals(HeatSessionPolicy.FAIL_TITLE_CN, result.titleCn());
 		assertEquals(WRITE_FAIL, result.messageCn());
 	}

@@ -116,7 +116,7 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 	/** False from the stop click until that stop's UI update has been applied. */
 	private boolean heatStopSettled = true;
 	private int heatStopGeneration;
-	/** True when the latest inlet or detector sample has heater duty above 0. */
+	/** True while the inlet or detector session is still in temperature control. Duty may be 0 during hold. */
 	private boolean auxHeaterLive;
 	private boolean suppressCheckNotify;
 	private boolean deferredOvenStartFailed;
@@ -719,8 +719,8 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 	private StatusLabels statusFromOven(GcTcpConnection.OvenLiveTemp live) {
 
 		/*
-		 * Heater power and program state decide the label. A queued oven shows
-		 * 等待前置 only while an aux heater duty is still above 0.
+		 * An active session follows setpoint vs actual, including duty 0 hold.
+		 * 等待前置 needs that aux session, not a non-zero duty sample.
 		 * F407 state: 0=IDLE … ; F103 mode: 0=IDLE 1=HEAT 2=HOLD 3=COOL
 		 */
 		HeatSessionPolicy.OvenStatusInput input = new HeatSessionPolicy.OvenStatusInput(tempControlRunning, sessionOvenStarted, sessionWantOven, auxHeaterLive, live.isFault(), live.getFaultReason(), live.isValid(), live.getState(), live.getMode(), live.isDutyKnown(), live.getDuty(), live.getActual(), live.getSetpoint());
@@ -732,10 +732,10 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 		/*
 		 * valid=0：读数陈旧。若 last-good 已在恒温带内显示恒温，否则显示升温/降温。
 		 * 实测列由 applyAuxLiveTemp 继续显示上次有效温度，不加「?」。
-		 * duty 为 0 时显示停止恒温，不用 164 < 180 推断升温。
+		 * 会话未结束时按设定与实测显示，duty 为 0 的恒温/过冲仍是升温、恒温或降温。
 		 */
 		if(live == null) {
-			return toStatusLabels(HeatSessionPolicy.auxStatus(heatingActive, null, Float.NaN, 0f, false));
+			return toStatusLabels(HeatSessionPolicy.auxStatus(heatingActive, Float.NaN, 0f, false));
 		}
 		float actual = Float.NaN;
 		boolean actualKnown = false;
@@ -746,8 +746,7 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 			actual = lastGoodActual;
 			actualKnown = true;
 		}
-		HeatSessionPolicy.ZoneSample sample = HeatSessionPolicy.ZoneSample.aux(live.isDutyKnown(), live.getDuty());
-		return toStatusLabels(HeatSessionPolicy.auxStatus(heatingActive, sample, actual, live.getSetpoint(), actualKnown));
+		return toStatusLabels(HeatSessionPolicy.auxStatus(heatingActive, actual, live.getSetpoint(), actualKnown));
 	}
 
 	private StatusLabels toStatusLabels(HeatSessionPolicy.StatusText text) {
@@ -974,7 +973,7 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 					logger.warn("Oven stop failed", ex);
 				}
 				final HeatRead read = readHeatAfterStop();
-				final HeatSessionPolicy.StopResult result = HeatSessionPolicy.assessStop(read.ok(), read.deviceHeat(), zoneSample(read.inlet()), zoneSample(read.detector()), zoneSample(read.oven()), inletFailed, detectorFailed, ovenFailed, firstError == null ? null : firstError.getMessage(), wantedOven);
+				final HeatSessionPolicy.StopResult result = HeatSessionPolicy.assessStop(read.ok(), read.deviceHeat(), zoneSample(read.inlet()), zoneSample(read.detector()), zoneSample(read.oven()), stopInlet, stopDetector, stopOven, inletFailed, detectorFailed, ovenFailed, firstError == null ? null : firstError.getMessage(), wantedOven);
 				getDisplay().asyncExec(() -> {
 					if(isDisposed()) {
 						return;
@@ -1247,7 +1246,8 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 		if(live == null) {
 			return null;
 		}
-		return HeatSessionPolicy.ZoneSample.aux(live.isDutyKnown(), live.getDuty());
+		boolean actualKnown = auxActualDisplayable(live);
+		return new HeatSessionPolicy.ZoneSample(live.isDutyKnown(), live.getDuty(), 0, 0, null, live.getActual(), live.getSetpoint(), actualKnown);
 	}
 
 	private static HeatSessionPolicy.ZoneSample zoneSample(GcTcpConnection.OvenLiveTemp live) {
@@ -1545,7 +1545,7 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 					if(!staleSample) {
 						syncChecksFromRemoteHeat(control, inlet, detector, oven);
 					}
-					auxHeaterLive = HeatSessionPolicy.auxHeaterOn(zoneSample(inlet)) || HeatSessionPolicy.auxHeaterOn(zoneSample(detector));
+					auxHeaterLive = sessionInletHeating || sessionDetectorHeating;
 					if(inletRow >= 0) {
 						applyAuxLiveTemp(inletRow, inlet, sessionInletHeating, sessionInletHeating);
 						if(tempControlRunning && sessionWantInlet) {
