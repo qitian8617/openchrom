@@ -18,6 +18,8 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidCurrentDisplay;
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidLiveCurrent;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.RealtimeAcquisitionManager;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.FidReadiness;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.FidReadinessMonitor;
@@ -128,7 +130,7 @@ public final class FidDiagnosticsView extends Composite {
 		acquiringValue.setForeground(UiStyles.color(getDisplay(), acquiring ? UiColors.STATUS_GREEN : UiColors.TEXT_SECONDARY));
 		h2Value.setText(snapshot.h2Text());
 		airValue.setText(snapshot.airText());
-		fidValue.setText(snapshot.fidPaText());
+		fidValue.setText(FidCurrentDisplay.text(acquiring, FidLiveCurrent.getInstance().latestMillivolts(), snapshot.getFidStatus()));
 		readinessTip.setText(snapshot.operatorTip(true));
 		readinessTip.setForeground(UiStyles.color(getDisplay(), color));
 		connectionValue.setForeground(UiStyles.color(getDisplay(), snapshot.isConnected() ? UiColors.STATUS_GREEN : UiColors.STATUS_RED));

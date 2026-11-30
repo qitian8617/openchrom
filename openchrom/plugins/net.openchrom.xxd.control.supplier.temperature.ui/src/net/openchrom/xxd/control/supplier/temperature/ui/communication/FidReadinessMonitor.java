@@ -15,6 +15,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.chemclipse.logging.core.Logger;
 
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.FidLiveCurrent;
+
 /**
  * Single poll loop for {@code READ_FID_STATUS} / {@code READ_GAS_PRESSURE} so Main
  * and Detector share one snapshot instead of racing duplicate TCP reads.
@@ -170,6 +172,11 @@ public final class FidReadinessMonitor {
 					return;
 				}
 				publish(new FidReadinessSnapshot(true, status, pressure, fidError, pressureError, deviceHeat));
+				/*
+				 * Same poll cycle, no extra TCP or RS485 read. Paint the detector
+				 * current from the latest ACQ sample when the F407 cache is unchanged.
+				 */
+				FidLiveCurrent.getInstance().poll();
 			} finally {
 				pollBusy.set(false);
 			}
