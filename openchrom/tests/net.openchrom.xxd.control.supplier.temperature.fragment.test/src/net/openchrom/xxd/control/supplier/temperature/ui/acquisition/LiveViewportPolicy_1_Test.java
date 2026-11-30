@@ -42,14 +42,28 @@ public class LiveViewportPolicy_1_Test {
 	}
 
 	@Test
-	public void userZoomSlidesToStopAndKeepsSignalRange() {
+	public void secondRunTightPicoampWindowResetsToTheWholeRun() {
 
-		Window followed = LiveViewportPolicy.follow(new Window(100d, 200d, 39d, 39.5d), 0, 600, 38f, 42f);
+		Window cropped = new Window(16_200d, 33_000d, 3.38e-7d, 3.54e-7d);
+		assertNull(LiveViewportPolicy.follow(cropped, 0, 33_000, 3.20e-7f, 3.54e-7f));
+		assertFalse(LiveViewportPolicy.coversDataAxis(cropped, 3.20e-7f, 3.54e-7f));
+	}
+
+	@Test
+	public void tightYThatMissesTheDataAxisIsNotAZoom() {
+
+		assertNull(LiveViewportPolicy.follow(new Window(100d, 200d, 39d, 39.5d), 0, 600, 38f, 42f));
+	}
+
+	@Test
+	public void xZoomSlidesWhenYStillCoversTheDataAxis() {
+
+		Window followed = LiveViewportPolicy.follow(new Window(100d, 200d, 37d, 43d), 0, 600, 38f, 42f);
 		assertNotNull(followed);
 		assertEquals(500d, followed.xMin(), 0.001d);
 		assertEquals(600d, followed.xMax(), 0.001d);
-		assertEquals(39d, followed.yMin(), 0.001d);
-		assertEquals(39.5d, followed.yMax(), 0.001d);
+		assertEquals(37d, followed.yMin(), 0.001d);
+		assertEquals(43d, followed.yMax(), 0.001d);
 	}
 
 	@Test

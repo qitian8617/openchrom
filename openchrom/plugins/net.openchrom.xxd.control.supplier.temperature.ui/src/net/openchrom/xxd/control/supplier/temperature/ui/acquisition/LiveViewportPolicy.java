@@ -12,12 +12,11 @@ package net.openchrom.xxd.control.supplier.temperature.ui.acquisition;
 /**
  * Decides whether a live chromatogram is still showing the whole run.
  * <p>
- * ChemClipse can open a CSD axis with Y forced through 0. That range does not
- * match {@link AcquisitionTraceGeometry#signalAxis(float, float)}, so it must
- * not be treated as a user zoom: doing so keeps the zero anchor and slides a
- * short X window forward, which crops the start of the next run.
- * A real zoom is an X window inside the run whose Y does not include 0 unless
- * the data-following axis does too.
+ * ChemClipse can open the next run on a leftover axis: Y through 0, or a tight
+ * positive picoamp window from the previous autoscale. Neither matches
+ * {@link AcquisitionTraceGeometry#signalAxis(float, float)}. Treating either as
+ * a user zoom slides X and freezes Y, so a drifting baseline leaves the plot.
+ * A real zoom is an X window whose Y still contains that data axis.
  */
 public final class LiveViewportPolicy {
 
@@ -31,20 +30,32 @@ public final class LiveViewportPolicy {
 	 * @return {@code null} when the editor should show the whole run so far,
 	 *         with Y taken from the data-following axis. Otherwise the user's
 	 *         X window, slid so its right edge stays on the latest retention
-	 *         time, and the user's Y range.
+	 *         time, and the user's Y range. Y is kept only when it still
+	 *         contains {@code [axisMin, axisMax]}.
 	 */
 	public static Window follow(Window actual, int startRetentionTime, int stopRetentionTime, float axisMin, float axisMax) {
 
 		if(!usable(actual)) {
 			return null;
 		}
-		if(zeroAnchored(actual, axisMin, axisMax) || coversRun(actual, startRetentionTime, stopRetentionTime)) {
+		if(zeroAnchored(actual, axisMin, axisMax) || coversRun(actual, startRetentionTime, stopRetentionTime) || !coversDataAxis(actual, axisMin, axisMax)) {
 			return null;
 		}
 		double window = actual.xMax() - actual.xMin();
 		double right = stopRetentionTime;
 		double left = Math.max(startRetentionTime, right - window);
 		return new Window(left, right, actual.yMin(), actual.yMax());
+	}
+
+	/**
+	 * True when the visible Y range contains the data-following axis. A tiny
+	 * slack absorbs float noise; a window that clips the baseline does not.
+	 */
+	static boolean coversDataAxis(Window actual, float axisMin, float axisMax) {
+
+		double scale = Math.max(Math.abs(axisMin), Math.abs(axisMax));
+		double slack = Math.max(1.0e-12d, scale * 1.0e-6d);
+		return actual.yMin() <= axisMin + slack && actual.yMax() >= axisMax - slack;
 	}
 
 	static boolean zeroAnchored(Window actual, float axisMin, float axisMax) {

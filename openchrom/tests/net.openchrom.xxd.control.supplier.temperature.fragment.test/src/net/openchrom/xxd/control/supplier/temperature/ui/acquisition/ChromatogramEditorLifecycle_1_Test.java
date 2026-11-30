@@ -75,17 +75,20 @@ public class ChromatogramEditorLifecycle_1_Test {
 			assertEquals(initialArea, isAreaEnabled(editor), "Native reset must retain the series style");
 			assertTrue(preferences.getBoolean(PreferenceSupplier.P_ENABLE_CHROMATOGRAM_AREA), "The editor must not change the global preference");
 
-			setViewport(editor, 100d, 200d, 39d, 39.5d);
+			AcquisitionTraceGeometry.SignalAxis axis = AcquisitionTraceGeometry.signalAxis(chromatogram.getMinSignal(), chromatogram.getMaxSignal());
+			double yMin = axis.min();
+			double yMax = axis.max();
+			setViewport(editor, 100d, 200d, yMin, yMax);
 			ChromatogramEditorNotifier.bindEditorViewport(part);
 			AcquisitionChromatogramStore.appendPoint(chromatogram, new AcquisitionPoint(600, 40f));
 			ChromatogramEditorNotifier.updateEditor(part, selection, false);
-			assertViewport(editor, 500d, 600d, 39d, 39.5d);
+			assertViewport(editor, 500d, 600d, yMin, yMax);
 			assertNativeSliderAtLatestViewport(editor);
 			assertEquals(initialArea, isAreaEnabled(editor));
 
 			ChromatogramEditorNotifier.bindEditorViewport(part);
 			ChromatogramEditorNotifier.updateEditor(part, selection, true);
-			assertViewport(editor, 500d, 600d, 39d, 39.5d);
+			assertViewport(editor, 500d, 600d, yMin, yMax);
 			ISeries<?> stoppedSeries = chromatogramSeries(editor);
 			ChromatogramEditorNotifier.updateEditor(part, selection, true);
 			assertSame(stoppedSeries, chromatogramSeries(editor), "Repeated stop/save notifications must not rebuild an unchanged chart");
