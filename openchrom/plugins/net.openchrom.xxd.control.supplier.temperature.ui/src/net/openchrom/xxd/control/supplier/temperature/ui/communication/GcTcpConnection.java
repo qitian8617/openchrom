@@ -871,6 +871,8 @@ public class GcTcpConnection {
 		private final Boolean fan;
 		/** {@code null} when READ_OVEN_TEMP has no boolean {@code vent} token. */
 		private final Boolean vent;
+		/** {@code false} when the JSON omitted {@code duty}. A missing duty is not heater-off. */
+		private final boolean dutyKnown;
 
 		public OvenLiveTemp(float setpoint, float actual, boolean valid, int state, int stage, int duty, int mode, boolean fault, String faultReason) {
 
@@ -878,6 +880,11 @@ public class GcTcpConnection {
 		}
 
 		public OvenLiveTemp(float setpoint, float actual, boolean valid, int state, int stage, int duty, int mode, boolean fault, String faultReason, Boolean fan, Boolean vent) {
+
+			this(setpoint, actual, valid, state, stage, duty, mode, fault, faultReason, fan, vent, true);
+		}
+
+		public OvenLiveTemp(float setpoint, float actual, boolean valid, int state, int stage, int duty, int mode, boolean fault, String faultReason, Boolean fan, Boolean vent, boolean dutyKnown) {
 
 			this.setpoint = setpoint;
 			this.actual = actual;
@@ -890,6 +897,7 @@ public class GcTcpConnection {
 			this.faultReason = faultReason == null ? "" : faultReason;
 			this.fan = fan;
 			this.vent = vent;
+			this.dutyKnown = dutyKnown;
 		}
 
 		public float getSetpoint() {
@@ -920,6 +928,12 @@ public class GcTcpConnection {
 		public int getDuty() {
 
 			return duty;
+		}
+
+		/** {@code false} when this sample's JSON had no {@code duty} key. */
+		public boolean isDutyKnown() {
+
+			return dutyKnown;
 		}
 
 		public int getMode() {
@@ -955,7 +969,8 @@ public class GcTcpConnection {
 			boolean valid = (int)OvenPid.parseQuotedFloat(json, "valid") != 0;
 			int state = (int)OvenPid.parseQuotedFloat(json, "state");
 			int stage = (int)OvenPid.parseQuotedFloat(json, "stage");
-			int duty = json.contains("\"duty\"") ? (int)OvenPid.parseQuotedFloat(json, "duty") : 0;
+			boolean dutyKnown = json.contains("\"duty\"");
+			int duty = dutyKnown ? (int)OvenPid.parseQuotedFloat(json, "duty") : 0;
 			int mode = json.contains("\"mode\"") ? (int)OvenPid.parseQuotedFloat(json, "mode") : 0;
 			boolean fault = false;
 			String faultReason = "";
@@ -965,7 +980,7 @@ public class GcTcpConnection {
 			if(json.contains("\"faultReason\"")) {
 				faultReason = OvenPid.parseQuotedString(json, "faultReason");
 			}
-			return new OvenLiveTemp(setpoint, actual, valid, state, stage, duty, mode, fault, faultReason, net.openchrom.xxd.control.supplier.temperature.ui.engineering.OvenSignalSample.fan(json), net.openchrom.xxd.control.supplier.temperature.ui.engineering.OvenSignalSample.vent(json));
+			return new OvenLiveTemp(setpoint, actual, valid, state, stage, duty, mode, fault, faultReason, net.openchrom.xxd.control.supplier.temperature.ui.engineering.OvenSignalSample.fan(json), net.openchrom.xxd.control.supplier.temperature.ui.engineering.OvenSignalSample.vent(json), dutyKnown);
 		}
 	}
 
@@ -979,13 +994,21 @@ public class GcTcpConnection {
 		private final float actual;
 		private final boolean valid;
 		private final int duty;
+		/** {@code false} when the JSON omitted {@code duty}. A missing duty is not heater-off. */
+		private final boolean dutyKnown;
 
 		public AuxLiveTemp(float setpoint, float actual, boolean valid, int duty) {
+
+			this(setpoint, actual, valid, duty, true);
+		}
+
+		public AuxLiveTemp(float setpoint, float actual, boolean valid, int duty, boolean dutyKnown) {
 
 			this.setpoint = setpoint;
 			this.actual = actual;
 			this.valid = valid;
 			this.duty = duty;
+			this.dutyKnown = dutyKnown;
 		}
 
 		public float getSetpoint() {
@@ -1008,6 +1031,12 @@ public class GcTcpConnection {
 			return duty;
 		}
 
+		/** {@code false} when this sample's JSON had no {@code duty} key. */
+		public boolean isDutyKnown() {
+
+			return dutyKnown;
+		}
+
 		public static String toDeviceJson(float setpointC) {
 
 			return "{\n"
@@ -1021,8 +1050,9 @@ public class GcTcpConnection {
 			float setpoint = OvenPid.parseQuotedFloat(json, "setpoint");
 			float actual = OvenPid.parseQuotedFloat(json, "actual");
 			boolean valid = json.contains("\"valid\"") && (int)OvenPid.parseQuotedFloat(json, "valid") != 0;
-			int duty = json.contains("\"duty\"") ? (int)OvenPid.parseQuotedFloat(json, "duty") : 0;
-			return new AuxLiveTemp(setpoint, actual, valid, duty);
+			boolean dutyKnown = json.contains("\"duty\"");
+			int duty = dutyKnown ? (int)OvenPid.parseQuotedFloat(json, "duty") : 0;
+			return new AuxLiveTemp(setpoint, actual, valid, duty, dutyKnown);
 		}
 	}
 
