@@ -48,6 +48,7 @@ import net.openchrom.xxd.control.supplier.temperature.ui.communication.GcDeviceE
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.GcTcpConnection;
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.IGcConnectionListener;
 import net.openchrom.xxd.control.supplier.temperature.ui.engineering.ConsoleControlPolicy;
+import net.openchrom.xxd.control.supplier.temperature.ui.engineering.HeatSessionPolicy;
 import net.openchrom.xxd.control.supplier.temperature.ui.engineering.LiveTemperatureTrace;
 import net.openchrom.xxd.control.supplier.temperature.ui.events.GcEventListModel;
 import net.openchrom.xxd.control.supplier.temperature.ui.sequence.InjectionSequenceManager;
@@ -66,7 +67,7 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 	/** Consecutive invalid inlet polls (~1s) before Events latch + stop heat. */
 	private static final int INLET_SENSOR_FAULT_POLLS = 5;
 	/** |actual-setpoint| band for inlet/detector isothermal (℃). */
-	private static final float AUX_STABLE_BAND_C = 3.0f;
+	private static final float AUX_STABLE_BAND_C = HeatSessionPolicy.AUX_STABLE_BAND_C;
 	/** Consecutive stable polls (~1s) before oven may start. */
 	private static final int AUX_STABLE_POLLS_REQUIRED = 10;
 
@@ -107,6 +108,16 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 	private boolean sessionOvenStarted;
 	/** True while this panel is mirroring heat started on the Android HMI. */
 	private boolean remoteHeatAdopted;
+	/**
+	 * Operator (or a fault stop) just turned heat off. A stale {@code heat=1}
+	 * must not flip the button back to 停止.
+	 */
+	private boolean justStoppedHeat;
+	/** False from the stop click until that stop's UI update has been applied. */
+	private boolean heatStopSettled = true;
+	private int heatStopGeneration;
+	/** True when the latest inlet or detector sample has heater duty above 0. */
+	private boolean auxHeaterLive;
 	private boolean suppressCheckNotify;
 	private boolean deferredOvenStartFailed;
 	private int inletStablePolls;
@@ -569,9 +580,11 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 		markChannelStopped(findChannelRowIndex("inlet1"));
 		boolean stillRunning = sessionDetectorHeating || sessionOvenStarted || sessionWantOven || sessionWantDetector;
 		if(!stillRunning) {
+			latchHeatStop();
 			tempControlRunning = false;
 			stopTempPolling();
 			clearTempSession();
+			auxHeaterLive = false;
 		}
 		updateTempControlButtonLabel();
 		Thread.ofVirtual().name("gc-inlet-sensor-fault-stop").start(() -> {
@@ -585,6 +598,9 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 				getDisplay().asyncExec(() -> {
 					if(isDisposed()) {
 						return;
+					}
+					if(!tempControlRunning) {
+						settleHeatStop(true);
 					}
 					tempControlBusy = false;
 					updateTempControlButtonLabel();
@@ -650,6 +666,7 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 	private void forceStopOnFault() {
 
 		tempControlBusy = true;
+		latchHeatStop();
 		final boolean stopInlet = sessionInletHeating;
 		final boolean stopDetector = sessionDetectorHeating;
 		tempControlRunning = false;
@@ -677,6 +694,8 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 					if(isDisposed()) {
 						return;
 					}
+					settleHeatStop(true);
+					auxHeaterLive = false;
 					tempControlBusy = false;
 					updateTempControlButtonLabel();
 					updateTempControlButtonEnabled();
@@ -699,86 +718,48 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 
 	private StatusLabels statusFromOven(GcTcpConnection.OvenLiveTemp live) {
 
-		if(live.isFault()) {
-			String reason = live.getFaultReason();
-			if("sensor".equalsIgnoreCase(reason)) {
-				return new StatusLabels("传感器故障", "Sensor Fault", UiColors.STATUS_RED);
-			}
-			if("overtemp".equalsIgnoreCase(reason)) {
-				return new StatusLabels("超温保护", "Overtemp", UiColors.STATUS_RED);
-			}
-			if("deadman".equalsIgnoreCase(reason)) {
-				return new StatusLabels("通信超时保护", "Comm Timeout", UiColors.STATUS_RED);
-			}
-			return new StatusLabels("柱箱故障", "Oven Fault", UiColors.STATUS_RED);
-		}
 		/*
-		 * Stopped (host or device idle): always grey stop — do not infer Heating
-		 * from setpoint > actual (that leftover setpoint after stop caused the bug).
+		 * Heater power and program state decide the label. A queued oven shows
+		 * 等待前置 only while an aux heater duty is still above 0.
 		 * F407 state: 0=IDLE … ; F103 mode: 0=IDLE 1=HEAT 2=HOLD 3=COOL
 		 */
-		if(!tempControlRunning || !sessionOvenStarted || live.getState() == 0) {
-			if(tempControlRunning && sessionWantOven && !sessionOvenStarted) {
-				return new StatusLabels("\u7B49\u5F85\u524D\u7F6E", "Wait Aux", UiColors.STATUS_BLUE);
-			}
-			return new StatusLabels("\u505C\u6B62\u6052\u6E29", "Stop", UiColors.STATUS_GREY);
-		}
-		if(!live.isValid()) {
-			return new StatusLabels("\u505C\u6B62\u6052\u6E29", "Stop", UiColors.STATUS_GREY);
-		}
-		switch(live.getMode()) {
-			case 1:
-				return new StatusLabels("\u5347\u6E29\u72B6\u6001", "Heating", UiColors.STATUS_ORANGE);
-			case 2: {
-				float delta = live.getActual() - live.getSetpoint();
-				if(delta > 1.0f) {
-					return new StatusLabels("\u964D\u6E29\u72B6\u6001", "Cooling", UiColors.STATUS_BLUE);
-				}
-				if(delta < -1.0f) {
-					return new StatusLabels("\u5347\u6E29\u72B6\u6001", "Heating", UiColors.STATUS_ORANGE);
-				}
-				return new StatusLabels("\u6052\u6E29\u72B6\u6001", "Stable", UiColors.STATUS_GREEN);
-			}
-			case 3:
-				return new StatusLabels("\u964D\u6E29\u72B6\u6001", "Cooling", UiColors.STATUS_BLUE);
-			default:
-				break;
-		}
-		float delta = live.getActual() - live.getSetpoint();
-		if(Math.abs(delta) <= 1.0f) {
-			return new StatusLabels("\u6052\u6E29\u72B6\u6001", "Stable", UiColors.STATUS_GREEN);
-		}
-		if(delta < 0) {
-			return new StatusLabels("\u5347\u6E29\u72B6\u6001", "Heating", UiColors.STATUS_ORANGE);
-		}
-		return new StatusLabels("\u964D\u6E29\u72B6\u6001", "Cooling", UiColors.STATUS_BLUE);
+		HeatSessionPolicy.OvenStatusInput input = new HeatSessionPolicy.OvenStatusInput(tempControlRunning, sessionOvenStarted, sessionWantOven, auxHeaterLive, live.isFault(), live.getFaultReason(), live.isValid(), live.getState(), live.getMode(), live.isDutyKnown(), live.getDuty(), live.getActual(), live.getSetpoint());
+		return toStatusLabels(HeatSessionPolicy.ovenStatus(input));
 	}
 
 	private StatusLabels statusFromAux(GcTcpConnection.AuxLiveTemp live, boolean heatingActive, float lastGoodActual) {
 
-		if(!heatingActive) {
-			return new StatusLabels("\u505C\u6B62\u6052\u6E29", "Stop", UiColors.STATUS_GREY);
-		}
 		/*
 		 * valid=0：读数陈旧。若 last-good 已在恒温带内显示恒温，否则显示升温/降温。
 		 * 实测列由 applyAuxLiveTemp 继续显示上次有效温度，不加「?」。
+		 * duty 为 0 时显示停止恒温，不用 164 < 180 推断升温。
 		 */
-		float actual;
+		if(live == null) {
+			return toStatusLabels(HeatSessionPolicy.auxStatus(heatingActive, null, Float.NaN, 0f, false));
+		}
+		float actual = Float.NaN;
+		boolean actualKnown = false;
 		if(auxActualDisplayable(live)) {
 			actual = live.getActual();
+			actualKnown = true;
 		} else if(!Float.isNaN(lastGoodActual)) {
 			actual = lastGoodActual;
-		} else {
-			return new StatusLabels("\u5347\u6E29\u72B6\u6001", "Heating", UiColors.STATUS_ORANGE);
+			actualKnown = true;
 		}
-		float delta = actual - live.getSetpoint();
-		if(Math.abs(delta) <= AUX_STABLE_BAND_C) {
-			return new StatusLabels("\u6052\u6E29\u72B6\u6001", "Stable", UiColors.STATUS_GREEN);
-		}
-		if(delta < 0) {
-			return new StatusLabels("\u5347\u6E29\u72B6\u6001", "Heating", UiColors.STATUS_ORANGE);
-		}
-		return new StatusLabels("\u964D\u6E29\u72B6\u6001", "Cooling", UiColors.STATUS_BLUE);
+		HeatSessionPolicy.ZoneSample sample = HeatSessionPolicy.ZoneSample.aux(live.isDutyKnown(), live.getDuty());
+		return toStatusLabels(HeatSessionPolicy.auxStatus(heatingActive, sample, actual, live.getSetpoint(), actualKnown));
+	}
+
+	private StatusLabels toStatusLabels(HeatSessionPolicy.StatusText text) {
+
+		RGB color = switch(text.tone()) {
+			case GREY -> UiColors.STATUS_GREY;
+			case ORANGE -> UiColors.STATUS_ORANGE;
+			case GREEN -> UiColors.STATUS_GREEN;
+			case BLUE -> UiColors.STATUS_BLUE;
+			case RED -> UiColors.STATUS_RED;
+		};
+		return new StatusLabels(text.cn(), text.en(), color);
 	}
 
 	private void showInfo(String title, String message) {
@@ -951,21 +932,31 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 			final boolean stopInlet = sessionInletHeating;
 			final boolean stopDetector = sessionDetectorHeating;
 			final boolean stopOven = sessionOvenStarted;
+			final boolean wantedOven = sessionWantOven;
+			final int inletRow = findChannelRowIndex("inlet1");
+			final int detectorRow = findChannelRowIndex("detector1");
+			final int ovenRow = findOvenRowIndex();
+			latchHeatStop();
 			Thread.ofVirtual().name("gc-temp-stop").start(() -> {
 				Exception firstError = null;
+				boolean inletFailed = false;
+				boolean detectorFailed = false;
+				boolean ovenFailed = false;
 				try {
 					if(stopInlet) {
 						connectionManager.stopInletHeat(OVEN_TEMP_IO_TIMEOUT_MS);
 					}
 				} catch(Exception ex) {
+					inletFailed = true;
 					firstError = ex;
 					logger.warn("Inlet heat stop failed", ex);
 				}
 				try {
 					if(stopDetector) {
-						connectionManager.stopDetectorHeat(OVEN_TEMP_IO_TIMEOUT_MS);
+						HeatSessionPolicy.stopDetectorHeat(() -> connectionManager.stopDetectorHeat(OVEN_TEMP_IO_TIMEOUT_MS));
 					}
 				} catch(Exception ex) {
+					detectorFailed = true;
 					if(firstError == null) {
 						firstError = ex;
 					}
@@ -976,31 +967,19 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 						connectionManager.stopOvenControl(OVEN_TEMP_IO_TIMEOUT_MS);
 					}
 				} catch(Exception ex) {
+					ovenFailed = true;
 					if(firstError == null) {
 						firstError = ex;
 					}
 					logger.warn("Oven stop failed", ex);
 				}
-				final Exception error = firstError;
+				final HeatRead read = readHeatAfterStop();
+				final HeatSessionPolicy.StopResult result = HeatSessionPolicy.assessStop(read.ok(), read.deviceHeat(), zoneSample(read.inlet()), zoneSample(read.detector()), zoneSample(read.oven()), inletFailed, detectorFailed, ovenFailed, firstError == null ? null : firstError.getMessage(), wantedOven);
 				getDisplay().asyncExec(() -> {
 					if(isDisposed()) {
 						return;
 					}
-					clearTempSession();
-					tempControlRunning = false;
-					tempControlBusy = false;
-					updateTempControlButtonLabel();
-					updateTempControlButtonEnabled();
-					stopTempPolling();
-					markChannelStopped(findChannelRowIndex("inlet1"));
-					markChannelStopped(findChannelRowIndex("detector1"));
-					markOvenStopped();
-					if(temperatureTrace.isRecording()) {
-						stopTrendRecording(chinese ? "温度控制已停止" : "Temp control stopped");
-					}
-					if(error != null) {
-						showInfo(chinese ? "\u505C\u6B62\u5931\u8D25" : "Stop failed", error.getMessage());
-					}
+					applyStopResult(result, read, inletRow, detectorRow, ovenRow);
 				});
 			});
 			return;
@@ -1064,6 +1043,8 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 					detectorStablePolls = 0;
 					inletIsothermal = !sel.wantInlet;
 					detectorIsothermal = !sel.wantDetector;
+					justStoppedHeat = false;
+					heatStopSettled = true;
 					tempControlRunning = true;
 					tempControlBusy = false;
 					updateTempControlButtonLabel();
@@ -1171,86 +1152,193 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 		deferredOvenStartFailed = false;
 	}
 
+	private record HeatRead(boolean ok, boolean deviceHeat, GcTcpConnection.AuxLiveTemp inlet, GcTcpConnection.AuxLiveTemp detector, GcTcpConnection.OvenLiveTemp oven) {
+	}
+
+	private void latchHeatStop() {
+
+		heatStopGeneration++;
+		justStoppedHeat = true;
+		heatStopSettled = false;
+	}
+
+	private void settleHeatStop(boolean keepLatch) {
+
+		heatStopSettled = true;
+		justStoppedHeat = keepLatch;
+	}
+
+	private HeatRead readHeatAfterStop() {
+
+		for(int attempt = 0; attempt < 2; attempt++) {
+			try {
+				GcTcpConnection.ControlStatus control = connectionManager.readControlStatus(OVEN_TEMP_IO_TIMEOUT_MS);
+				GcTcpConnection.AuxLiveTemp inlet = connectionManager.readInletTemp(OVEN_TEMP_IO_TIMEOUT_MS);
+				GcTcpConnection.AuxLiveTemp detector = connectionManager.readDetectorTemp(OVEN_TEMP_IO_TIMEOUT_MS);
+				GcTcpConnection.OvenLiveTemp oven = connectionManager.readOvenTemp(OVEN_TEMP_IO_TIMEOUT_MS);
+				boolean heat = control != null && control.isHeatRunning();
+				return new HeatRead(true, heat, inlet, detector, oven);
+			} catch(Exception ex) {
+				logger.warn("Heat status re-read failed", ex);
+			}
+		}
+		return new HeatRead(false, false, null, null, null);
+	}
+
+	private void applyStopResult(HeatSessionPolicy.StopResult result, HeatRead read, int inletRow, int detectorRow, int ovenRow) {
+
+		if(result.displayStopped()) {
+			clearTempSession();
+			tempControlRunning = false;
+			auxHeaterLive = false;
+			settleHeatStop(result.keepLatch());
+			updateTempControlButtonLabel();
+			updateTempControlButtonEnabled();
+			stopTempPolling();
+			paintStoppedZones(read, inletRow, detectorRow, ovenRow);
+			if(temperatureTrace.isRecording()) {
+				stopTrendRecording(chinese ? "温度控制已停止" : "Temp control stopped");
+			}
+		} else {
+			sessionWantInlet = result.inletHeating();
+			sessionWantDetector = result.detectorHeating();
+			sessionWantOven = result.ovenRunning() || result.ovenQueued();
+			sessionInletHeating = result.inletHeating();
+			sessionDetectorHeating = result.detectorHeating();
+			sessionOvenStarted = result.ovenRunning();
+			inletIsothermal = !result.inletHeating();
+			detectorIsothermal = !result.detectorHeating();
+			remoteHeatAdopted = false;
+			auxHeaterLive = result.inletHeating() || result.detectorHeating();
+			tempControlRunning = result.inletHeating() || result.detectorHeating() || result.ovenRunning() || result.ovenQueued();
+			settleHeatStop(false);
+			updateTempControlButtonLabel();
+			updateTempControlButtonEnabled();
+			paintStoppedZones(read, inletRow, detectorRow, ovenRow);
+		}
+		tempControlBusy = false;
+		updateTempControlButtonEnabled();
+		if(result.hasNotice()) {
+			showInfo(chinese ? result.titleCn() : result.titleEn(), chinese ? result.messageCn() : result.messageEn());
+		}
+	}
+
+	private void paintStoppedZones(HeatRead read, int inletRow, int detectorRow, int ovenRow) {
+
+		if(read.inlet() != null && inletRow >= 0) {
+			applyAuxLiveTemp(inletRow, read.inlet(), sessionInletHeating, false);
+		} else {
+			markChannelStopped(inletRow);
+		}
+		if(read.detector() != null && detectorRow >= 0) {
+			applyAuxLiveTemp(detectorRow, read.detector(), sessionDetectorHeating, false);
+		} else {
+			markChannelStopped(detectorRow);
+		}
+		if(read.oven() != null && ovenRow >= 0) {
+			applyOvenLiveTemp(ovenRow, read.oven());
+		} else {
+			markOvenStopped();
+		}
+	}
+
+	private static HeatSessionPolicy.ZoneSample zoneSample(GcTcpConnection.AuxLiveTemp live) {
+
+		if(live == null) {
+			return null;
+		}
+		return HeatSessionPolicy.ZoneSample.aux(live.isDutyKnown(), live.getDuty());
+	}
+
+	private static HeatSessionPolicy.ZoneSample zoneSample(GcTcpConnection.OvenLiveTemp live) {
+
+		if(live == null) {
+			return null;
+		}
+		return HeatSessionPolicy.ZoneSample.oven(live.isDutyKnown(), live.getDuty(), live.getState(), live.getMode());
+	}
+
 	private void abandonHeatSessionAfterDisconnect() {
 
 		tempControlBusy = false;
 		deferredOvenStartFailed = false;
+		justStoppedHeat = false;
+		heatStopSettled = true;
 		if(!tempControlRunning && !remoteHeatAdopted) {
 			return;
 		}
 		tempControlRunning = false;
 		clearTempSession();
+		auxHeaterLive = false;
 		updateTempControlButtonLabel();
 		updateTempControlButtonEnabled();
 	}
 
 	/**
 	 * When the Android HMI already started heat, or this panel reconnects mid-run,
-	 * F407 reports heat=1 plus the zone bitmask {@code sel}. Mirror checkboxes from
-	 * {@code sel} so oven stays selected during 等待前置. Do not send START_OVEN
-	 * again if the oven is already running or the instrument is sequencing it.
+	 * mirror a session only for zones whose heater duty is actually on.
+	 * {@code sel} updates checkboxes. It does not mean those zones are heating.
+	 * Do not send START_OVEN again if the oven is already running.
 	 */
 	private void syncChecksFromRemoteHeat(GcTcpConnection.ControlStatus control, GcTcpConnection.AuxLiveTemp inlet, GcTcpConnection.AuxLiveTemp detector, GcTcpConnection.OvenLiveTemp oven) {
 
-		boolean deviceHeat = control != null && control.isHeatRunning();
-		if(tempControlBusy && deviceHeat) {
-			return;
+		boolean haveSel = false;
+		int selMask = 0;
+		boolean deviceHeat = false;
+		if(control != null) {
+			deviceHeat = control.isHeatRunning();
+			haveSel = control.hasSel();
+			if(haveSel) {
+				selMask = control.getSelMask();
+			}
 		}
-		boolean haveSel = control != null && control.hasSel();
-		int sel = haveSel ? control.getSelMask() : -1;
-		boolean selInlet = haveSel && (sel & 1) != 0;
-		boolean selDetector = haveSel && (sel & 2) != 0;
-		boolean selOven = haveSel && (sel & 4) != 0;
-		boolean inletOn = haveSel ? selInlet : inferRemoteAuxHeating(inlet, deviceHeat);
-		boolean detectorOn = haveSel ? selDetector : inferRemoteAuxHeating(detector, deviceHeat);
-		boolean ovenRun = deviceHeat && oven != null && oven.getState() != 0;
-		boolean ovenWant = haveSel ? selOven : ovenRun;
-		if(!deviceHeat) {
-			if(tempControlRunning || remoteHeatAdopted) {
+		HeatSessionPolicy.RemoteInput input = new HeatSessionPolicy.RemoteInput(justStoppedHeat, tempControlBusy, tempControlRunning, remoteHeatAdopted, deviceHeat, haveSel, selMask, channelMapped("inlet1"), channelMapped("detector1"), channelMapped("oven"), zoneSample(inlet), zoneSample(detector), zoneSample(oven));
+		HeatSessionPolicy.RemoteDecision decision = HeatSessionPolicy.decide(input);
+		if(decision.releaseJustStopped()) {
+			justStoppedHeat = false;
+		}
+		switch(decision.action()) {
+			case IGNORE:
+				return;
+			case SHOW_STOPPED:
 				tempControlRunning = false;
 				clearTempSession();
+				auxHeaterLive = false;
 				markChannelStopped(findChannelRowIndex("inlet1"));
 				markChannelStopped(findChannelRowIndex("detector1"));
 				markOvenStopped();
 				updateTempControlButtonLabel();
 				updateTempControlButtonEnabled();
-			}
-			return;
+				return;
+			case ADOPT:
+				remoteHeatAdopted = true;
+				tempControlRunning = true;
+				applyRemoteZoneChecks(decision);
+				updateTempControlButtonLabel();
+				updateTempControlButtonEnabled();
+				return;
+			default:
+				return;
 		}
-		if(remoteHeatAdopted) {
-			applyRemoteZoneChecks(inletOn, detectorOn, ovenWant, ovenRun);
-			return;
-		}
-		if(tempControlRunning) {
-			return;
-		}
-		remoteHeatAdopted = true;
-		tempControlRunning = true;
-		applyRemoteZoneChecks(inletOn, detectorOn, ovenWant, ovenRun);
-		updateTempControlButtonLabel();
-		updateTempControlButtonEnabled();
 	}
 
-	private void applyRemoteZoneChecks(boolean inletOn, boolean detectorOn, boolean ovenWant, boolean ovenRun) {
+	private void applyRemoteZoneChecks(HeatSessionPolicy.RemoteDecision decision) {
 
-		boolean inletMapped = channelMapped("inlet1");
-		boolean detectorMapped = channelMapped("detector1");
-		boolean ovenMapped = channelMapped("oven");
-		if(inletMapped) {
-			setChannelChecked("inlet1", inletOn);
+		if(channelMapped("inlet1")) {
+			setChannelChecked("inlet1", decision.checkInlet());
 		}
-		if(detectorMapped) {
-			setChannelChecked("detector1", detectorOn);
+		if(channelMapped("detector1")) {
+			setChannelChecked("detector1", decision.checkDetector());
 		}
-		if(ovenMapped) {
-			setChannelChecked("oven", ovenWant);
+		if(channelMapped("oven")) {
+			setChannelChecked("oven", decision.checkOven());
 		}
-		sessionWantInlet = inletMapped && inletOn;
-		sessionWantDetector = detectorMapped && detectorOn;
-		sessionWantOven = ovenMapped && ovenWant;
-		sessionInletHeating = inletMapped && inletOn;
-		sessionDetectorHeating = detectorMapped && detectorOn;
-		sessionOvenStarted = ovenMapped && ovenRun;
+		sessionWantInlet = decision.inletHeating();
+		sessionWantDetector = decision.detectorHeating();
+		sessionWantOven = decision.ovenRunning() || decision.ovenQueued();
+		sessionInletHeating = decision.inletHeating();
+		sessionDetectorHeating = decision.detectorHeating();
+		sessionOvenStarted = decision.ovenRunning();
 	}
 
 	private void setChannelChecked(String channelId, boolean checked) {
@@ -1329,23 +1417,6 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 			}
 		}
 		return false;
-	}
-
-	private static boolean inferRemoteAuxHeating(GcTcpConnection.AuxLiveTemp live, boolean deviceHeat) {
-
-		if(!deviceHeat || live == null) {
-			return false;
-		}
-		if(live.getDuty() > 0) {
-			return true;
-		}
-		if(!live.isValid()) {
-			return false;
-		}
-		if(live.getSetpoint() < 30f || live.getActual() < 40f) {
-			return false;
-		}
-		return Math.abs(live.getActual() - live.getSetpoint()) <= 5f;
 	}
 
 	private void updateTempControlButtonEnabled() {
@@ -1454,6 +1525,8 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 		final int inletRow = findChannelRowIndex("inlet1");
 		final int detectorRow = findChannelRowIndex("detector1");
 		final int ovenRow = findOvenRowIndex();
+		final int seenGeneration = heatStopGeneration;
+		final boolean seenSettled = heatStopSettled;
 		Thread.ofVirtual().name("gc-live-temp-poll").start(() -> {
 			try {
 				GcTcpConnection.ControlStatus control = connectionManager.readControlStatus(OVEN_TEMP_IO_TIMEOUT_MS);
@@ -1464,7 +1537,15 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 					if(isDisposed()) {
 						return;
 					}
-					syncChecksFromRemoteHeat(control, inlet, detector, oven);
+					/*
+					 * A sample that started before this stop settled still has the
+					 * old duty. It must not adopt a heating session or clear the latch.
+					 */
+					boolean staleSample = seenGeneration != heatStopGeneration || (justStoppedHeat && !seenSettled);
+					if(!staleSample) {
+						syncChecksFromRemoteHeat(control, inlet, detector, oven);
+					}
+					auxHeaterLive = HeatSessionPolicy.auxHeaterOn(zoneSample(inlet)) || HeatSessionPolicy.auxHeaterOn(zoneSample(detector));
 					if(inletRow >= 0) {
 						applyAuxLiveTemp(inletRow, inlet, sessionInletHeating, sessionInletHeating);
 						if(tempControlRunning && sessionWantInlet) {
@@ -1484,7 +1565,9 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 						handleOvenFaultState(oven);
 					}
 					if(tempControlRunning && sessionWantOven && !sessionOvenStarted) {
-						markOvenWaiting();
+						if(auxHeaterLive) {
+							markOvenWaiting();
+						}
 						if(!remoteHeatAdopted) {
 							tryStartOvenAfterAuxStable();
 						}
