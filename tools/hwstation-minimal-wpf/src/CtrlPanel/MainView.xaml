@@ -1,0 +1,879 @@
+<UserControl x:Class="HwMinimal.CtrlPanel.MainView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:HwMinimal.CtrlPanel"
+             Background="#FFFFFF" Foreground="#1A1A1A">
+  <UserControl.Resources>
+    <Style TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#1A1A1A"/>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#1A1A1A"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="#1A1A1A"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="CaretBrush" Value="#1A1A1A"/>
+    </Style>
+    <Style TargetType="ListBox">
+      <Setter Property="Foreground" Value="#1A1A1A"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Foreground" Value="#1A1A1A"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+    </Style>
+    <ControlTemplate x:Key="FlatButton" TargetType="Button">
+      <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" SnapsToDevicePixels="True">
+        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter TargetName="Bd" Property="Opacity" Value="0.90"/>
+        </Trigger>
+        <Trigger Property="IsPressed" Value="True">
+          <Setter TargetName="Bd" Property="Opacity" Value="0.76"/>
+        </Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter TargetName="Bd" Property="BorderBrush" Value="#1A243A"/>
+          <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
+        </Trigger>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter TargetName="Bd" Property="Background" Value="#ECEFF4"/>
+          <Setter Property="Foreground" Value="#5C6570"/>
+          <Setter TargetName="Bd" Property="BorderBrush" Value="#DAE1EA"/>
+          <Setter TargetName="Bd" Property="Opacity" Value="1"/>
+        </Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#16243A"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="BorderBrush" Value="#DAE1EA"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Template" Value="{StaticResource FlatButton}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    </Style>
+    <Style x:Key="NavButton" TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Height" Value="90"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="0,7,0,5">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#E4E7EC"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#3D638A"/>
+                <Setter TargetName="Bd" Property="BorderThickness" Value="1"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="SettingTabButton" TargetType="Button">
+      <Setter Property="Height" Value="44"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="#4E5C6B"/>
+      <Setter Property="Background" Value="#ECEFF2"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="4,0">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#3D638A"/>
+                <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="PidBox" TargetType="TextBox">
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Margin" Value="6,6"/>
+      <Setter Property="Padding" Value="4,0"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="BorderBrush" Value="#D5DDE6"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="TableBox" TargetType="TextBox">
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="Padding" Value="6,0"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="BorderBrush" Value="#D5DDE6"/>
+      <Setter Property="BorderThickness" Value="0,0,1,1"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+  </UserControl.Resources>
+  <DockPanel Width="600" LastChildFill="True" Background="#FFFFFF">
+      <StackPanel DockPanel.Dock="Top" Background="#F7FAFD">
+        <DockPanel Height="28" Background="#F7FAFD">
+          <Border Width="28" Height="20" Margin="12,0,0,0" Background="#E7EEF4" CornerRadius="4" VerticalAlignment="Center" HorizontalAlignment="Left">
+            <TextBlock Text="GC" FontSize="12" FontWeight="Bold" Foreground="#3D638A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+        </DockPanel>
+        <UniformGrid Columns="6" Height="90" Background="#EEF2F7">
+          <Button Tag="0" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon0" Type="0" Width="42" Height="42" Active="True"/><TextBlock x:Name="NavLabel0" local:Loc.Zh="主界面" local:Loc.En="Main" Text="主界面" FontSize="13" Foreground="#3D638A" FontWeight="Bold" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="1" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon1" Type="1" Width="42" Height="42"/><TextBlock x:Name="NavLabel1" local:Loc.Zh="进样" local:Loc.En="Inlet" Text="进样" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="2" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon2" Type="2" Width="42" Height="42"/><TextBlock x:Name="NavLabel2" local:Loc.Zh="柱箱" local:Loc.En="Oven" Text="柱箱" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="3" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon3" Type="3" Width="42" Height="42"/><TextBlock x:Name="NavLabel3" local:Loc.Zh="检测器" local:Loc.En="Detector" Text="检测器" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="4" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon4" Type="4" Width="42" Height="42"/><TextBlock x:Name="NavLabel4" local:Loc.Zh="事件" local:Loc.En="Events" Text="事件" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="5" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon5" Type="5" Width="42" Height="42"/><TextBlock x:Name="NavLabel5" local:Loc.Zh="设置" local:Loc.En="Settings" Text="设置" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+        </UniformGrid>
+      </StackPanel>
+      <Grid>
+        <Grid x:Name="PageMain">
+          <DockPanel Background="#F4F5F7" LastChildFill="True">
+            <Border DockPanel.Dock="Bottom" Background="#F7FAFD" Padding="12,2,12,4">
+              <StackPanel>
+                <DockPanel Margin="6,0,6,4" LastChildFill="False">
+                  <Grid x:Name="LinkMonitor" DockPanel.Dock="Right" Width="26" Height="26" ToolTip="未联机" VerticalAlignment="Center">
+                    <Border x:Name="MonitorBezel" Width="18" Height="13" CornerRadius="2" Background="#2E343C" BorderBrush="#7E8C9E" BorderThickness="1.5" VerticalAlignment="Top" Margin="0,1,0,0" HorizontalAlignment="Center"/>
+                    <Border x:Name="MonitorNeck" Width="4" Height="3" Background="#7E8C9E" VerticalAlignment="Top" Margin="0,14,0,0" HorizontalAlignment="Center"/>
+                    <Border x:Name="MonitorBase" Width="12" Height="2" Background="#7E8C9E" CornerRadius="1" VerticalAlignment="Top" Margin="0,17,0,0" HorizontalAlignment="Center"/>
+                  </Grid>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Ellipse x:Name="FaultDot" Width="12" Height="12" Fill="#BAC4D0" VerticalAlignment="Center"/>
+                    <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="Bold" local:Loc.Zh="故障" local:Loc.En="Fault" Text="故障"/>
+                  </StackPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <Ellipse x:Name="ReadyDot" Width="12" Height="12" Fill="#BAC4D0" VerticalAlignment="Center"/>
+                    <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="Bold" local:Loc.Zh="准备" local:Loc.En="Ready" Text="准备"/>
+                  </StackPanel>
+                </DockPanel>
+                <TextBlock x:Name="StatusText" Margin="6,0,6,2" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" Visibility="Collapsed" local:Loc.Zh="就绪" local:Loc.En="Ready" Text="就绪"/>
+                <Grid Margin="0,0,0,4">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <StackPanel>
+                      <DockPanel Height="44">
+                        <Button x:Name="HeatButton" DockPanel.Dock="Right" Width="64" Height="44" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="HeatToggle_Click" local:Loc.Zh="启动" local:Loc.En="Start" Content="启动"/>
+                        <TextBlock local:Loc.Zh="温度控制" local:Loc.En="Temperature Control" Text="温度控制" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                      </DockPanel>
+                      <DockPanel Height="44" Margin="0,8,0,0">
+                        <Button x:Name="AnalysisButton" DockPanel.Dock="Right" Width="64" Height="44" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="AnalysisToggle_Click" local:Loc.Zh="启动" local:Loc.En="Start" Content="启动"/>
+                        <TextBlock local:Loc.Zh="开始分析" local:Loc.En="Start Analysis" Text="开始分析" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Column="2" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <StackPanel>
+                      <Button x:Name="ValveButton" Height="44" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#7E8C9E" BorderThickness="0" Click="ValveToggle_Click" local:Loc.Zh="空气阀状态未知" local:Loc.En="Air valve unknown" Content="空气阀状态未知"/>
+                      <Button x:Name="IgniteButton" Margin="0,8,0,0" Height="44" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#FF7018" BorderThickness="0" Click="IgniteMain_Click" local:Loc.Zh="执行点火流程" local:Loc.En="Execute Ignition" Content="执行点火流程"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.6*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <DockPanel VerticalAlignment="Center" LastChildFill="False">
+                      <TextBlock local:Loc.Zh="秒表" local:Loc.En="Stopwatch" Text="秒表" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="ClockText" Margin="6,0,0,0" MinWidth="72" FontSize="18" FontWeight="Bold" FontFamily="Consolas" TextAlignment="Center" VerticalAlignment="Center" Text="00:00"/>
+                      <Button DockPanel.Dock="Right" Width="64" Height="36" Margin="4,0,0,0" FontSize="14" Click="WatchReset_Click" local:Loc.Zh="自清" local:Loc.En="Clear" Content="自清"/>
+                      <Button x:Name="WatchStartButton" DockPanel.Dock="Right" Width="64" Height="36" Margin="4,0,0,0" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="HomeWatch_Click" local:Loc.Zh="启动" local:Loc.En="Start" Content="启动"/>
+                    </DockPanel>
+                  </Border>
+                  <Border Grid.Column="2" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" Padding="10,6">
+                    <StackPanel>
+                      <TextBlock FontSize="14" FontWeight="Bold" local:Loc.Zh="气体压力 (MPa)" local:Loc.En="Gas Pressure (MPa)" Text="气体压力 (MPa)"/>
+                      <DockPanel Margin="0,2,0,0">
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" local:Loc.Zh="氢气" local:Loc.En="Hydrogen" Text="氢气"/>
+                        <TextBlock x:Name="H2Value" DockPanel.Dock="Right" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" Text="—"/>
+                      </DockPanel>
+                      <DockPanel Margin="0,2,0,0">
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" local:Loc.Zh="空气" local:Loc.En="Air" Text="空气"/>
+                        <TextBlock x:Name="AirValue" DockPanel.Dock="Right" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" Text="—"/>
+                      </DockPanel>
+                      <DockPanel Margin="0,2,0,0">
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" local:Loc.Zh="载气" local:Loc.En="Carrier" Text="载气"/>
+                        <TextBlock x:Name="CarrierValue" DockPanel.Dock="Right" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" Text="—"/>
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+                <DockPanel Margin="4,4,0,0">
+                  <Border DockPanel.Dock="Right" Padding="6,1" BorderBrush="#8A1C1C" BorderThickness="1" Background="#F8ECEC" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Foreground="#8A1C1C" local:Loc.Zh="未验证新鲜度" local:Loc.En="Freshness unverified" Text="未验证新鲜度"/>
+                  </Border>
+                  <TextBlock FontSize="12" Foreground="#7E8C9E" VerticalAlignment="Center" local:Loc.Zh="版本: CtrlPanel" local:Loc.En="Version: CtrlPanel" Text="版本: CtrlPanel"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+            <TextBlock DockPanel.Dock="Top" Margin="22,4,12,0" FontSize="13" FontWeight="Bold" Foreground="#3D638A" local:Loc.Zh="进样 → 色谱柱 → 检测器" local:Loc.En="Inlet → Column → Detector" Text="进样 → 色谱柱 → 检测器"/>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Background="#F4F5F7" VerticalAlignment="Stretch">
+              <StackPanel Width="600" Margin="0,8,0,0" VerticalAlignment="Top" Background="#F4F5F7">
+              <Canvas x:Name="SchematicCanvas" Width="556" Height="430" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#F4F5F7">
+                <Image x:Name="FidImage" Source="Assets/gc_fid.png" Stretch="Uniform"/>
+                <Image x:Name="FilamentImage" Source="Assets/gc_fid_filament_hot.png" Stretch="Uniform" Visibility="Collapsed"/>
+                <Image x:Name="FlameImage" Source="Assets/gc_blue_flame.png" Stretch="Uniform" Visibility="Collapsed"/>
+                <Image x:Name="InletImage" Source="Assets/gc_inlet.png" Stretch="Uniform"/>
+                <Image x:Name="ColumnImage" Source="Assets/gc_column.png" Stretch="Uniform"/>
+                <TextBlock x:Name="ColumnCaption" FontSize="13" Foreground="#191C20" local:Loc.Zh="色谱柱" local:Loc.En="Column" Text="色谱柱"/>
+                <Path x:Name="LeftPipe" Stroke="#8A6236" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                <Path x:Name="RightPipe" Stroke="#8A6236" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                <Ellipse x:Name="GasDotA" Width="6" Height="6" Fill="#3D638A" Visibility="Collapsed"/>
+                <Ellipse x:Name="GasDotB" Width="6" Height="6" Fill="#3D638A" Visibility="Collapsed"/>
+                <Border x:Name="DetBorder" Background="#FFF7E8" BorderBrush="#D68910" BorderThickness="1" CornerRadius="8" Padding="4,6,4,6">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <Border Width="14" Height="14" Margin="0,0,4,0" CornerRadius="2" Background="#3D638A" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock Text="✓" FontSize="10" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <TextBlock local:Loc.Zh="检测温度" local:Loc.En="Detector temperature" Text="检测温度" FontSize="11" Foreground="#8A5A00" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock x:Name="DetActual" FontSize="18" FontWeight="Bold" Foreground="#C0392B" Text="—"/>
+                    <TextBlock x:Name="DetSetText" FontSize="11" Foreground="#7E8C9E" local:Loc.Zh="设定℃ —" local:Loc.En="Set °C —" Text="设定℃ —"/>
+                    <TextBlock x:Name="DetStatus" FontSize="10" Foreground="#FF7018" local:Loc.Zh="状态未知" local:Loc.En="Unknown" Text="状态未知"/>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="InletBorder" Background="#EEF6FB" BorderBrush="#5A9BC8" BorderThickness="1" CornerRadius="8" Padding="4,6,4,6">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <Border Width="14" Height="14" Margin="0,0,4,0" CornerRadius="2" Background="#3D638A" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock Text="✓" FontSize="10" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <TextBlock local:Loc.Zh="进样温度" local:Loc.En="Inlet temperature" Text="进样温度" FontSize="11" Foreground="#5A7A90" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock x:Name="InletActual" FontSize="18" FontWeight="Bold" Foreground="#C0392B" Text="—"/>
+                    <TextBlock x:Name="InletSetText" FontSize="11" Foreground="#7E8C9E" local:Loc.Zh="设定℃ —" local:Loc.En="Set °C —" Text="设定℃ —"/>
+                    <TextBlock x:Name="InletStatus" FontSize="10" Foreground="#FF7018" local:Loc.Zh="状态未知" local:Loc.En="Unknown" Text="状态未知"/>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="OvenBorder" Background="#EEF6FB" BorderBrush="#5A9BC8" BorderThickness="1" CornerRadius="8" Padding="4,6,4,6">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <Border Width="14" Height="14" Margin="0,0,4,0" CornerRadius="2" Background="#3D638A" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock Text="✓" FontSize="10" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <TextBlock local:Loc.Zh="柱箱温度" local:Loc.En="Oven temperature" Text="柱箱温度" FontSize="11" Foreground="#5A7A90" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock x:Name="OvenActual" FontSize="18" FontWeight="Bold" Foreground="#C0392B" Text="—"/>
+                    <TextBlock x:Name="OvenSet" FontSize="11" Foreground="#7E8C9E" local:Loc.Zh="设定℃ —" local:Loc.En="Set °C —" Text="设定℃ —"/>
+                    <TextBlock x:Name="OvenStatus" FontSize="10" Foreground="#FF7018" local:Loc.Zh="状态未知" local:Loc.En="Unknown" Text="状态未知"/>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="VentBorder" Background="#F7F8FA" BorderBrush="#D0D5DD" BorderThickness="1" Padding="4">
+                  <StackPanel>
+                    <TextBlock FontSize="11" Foreground="#5A7A90" HorizontalAlignment="Center" local:Loc.Zh="散热口" local:Loc.En="Exhaust vent" Text="散热口"/>
+                    <Grid Width="64" Height="64" HorizontalAlignment="Center" Margin="0,2,0,0">
+                      <Image Source="Assets/gc_oven_vent_frame.png" Stretch="Uniform"/>
+                      <Image x:Name="VentDoor" Source="Assets/gc_oven_vent_door.png" Stretch="Uniform" RenderTransformOrigin="0.5,0">
+                        <Image.RenderTransform>
+                          <RotateTransform x:Name="VentDoorRotate" Angle="0"/>
+                        </Image.RenderTransform>
+                      </Image>
+                    </Grid>
+                    <TextBlock x:Name="VentCard" FontSize="11" Foreground="#7E8C9E" HorizontalAlignment="Center" local:Loc.Zh="未知" local:Loc.En="Unknown" Text="未知"/>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="FanBorder" Background="#F7F8FA" BorderBrush="#D0D5DD" BorderThickness="1" Padding="4">
+                  <StackPanel>
+                    <TextBlock FontSize="11" Foreground="#5A7A90" HorizontalAlignment="Center" local:Loc.Zh="柱箱风扇" local:Loc.En="Oven fan" Text="柱箱风扇"/>
+                    <Image x:Name="FanImage" Source="Assets/gc_oven_fan.png" Width="72" Height="72" HorizontalAlignment="Center" Margin="0,4,0,0" RenderTransformOrigin="0.5,0.5">
+                      <Image.RenderTransform>
+                        <RotateTransform x:Name="FanRotate" Angle="0"/>
+                      </Image.RenderTransform>
+                    </Image>
+                    <TextBlock x:Name="FanCard" FontSize="11" Foreground="#7E8C9E" HorizontalAlignment="Center" local:Loc.Zh="未知" local:Loc.En="Unknown" Text="未知"/>
+                  </StackPanel>
+                </Border>
+              </Canvas>
+              <TextBlock x:Name="AcqStatusText" Margin="22,2,12,0" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" local:Loc.Zh="采集状态: 待机" local:Loc.En="Acquisition: Idle" Text="采集状态: 待机"/>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </Grid>
+        <Grid x:Name="PageInlet" Visibility="Collapsed" Background="#F4F7FA">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="14,12,14,12">
+              <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" local:Loc.Zh="进样" local:Loc.En="Inlet" Text="进样"/>
+              <Border x:Name="Inlet1Card" Margin="0,10,0,8" Padding="14,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="132"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="32"/>
+                    <ColumnDefinition Width="88"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="36"/>
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.ColumnSpan="3" local:Loc.Zh="进样1" local:Loc.En="Inlet 1" Text="进样1" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                  <Button x:Name="InletHeatButton" Grid.Column="3" Width="88" Height="36" local:Loc.Zh="启动" local:Loc.En="Start" Content="启动" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="InletHeat_Click"/>
+                  <TextBlock Grid.Row="1" local:Loc.Zh="温度设置值" local:Loc.En="Setpoint" Text="温度设置值" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                  <TextBox x:Name="InletSet" Grid.Row="1" Grid.Column="1" Height="32" VerticalContentAlignment="Center" Padding="8,0" BorderBrush="#3D638A" BorderThickness="1" HorizontalContentAlignment="Right"/>
+                  <TextBlock Grid.Row="1" Grid.Column="2" Text="℃" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#7E8C9E"/>
+                  <Button Grid.Row="1" Grid.Column="3" Width="88" Height="36" local:Loc.Zh="确认" local:Loc.En="OK" Content="确认" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteInletSet_Click"/>
+                  <TextBlock Grid.Row="2" local:Loc.Zh="温度当前值" local:Loc.En="Actual" Text="温度当前值" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                  <Border Grid.Row="2" Grid.Column="1" Background="#FAFCFF" BorderBrush="#D5DDE6" BorderThickness="1" CornerRadius="4" Height="32">
+                    <TextBlock x:Name="InletPageActual" Margin="8,0" FontSize="16" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Text="—"/>
+                  </Border>
+                  <TextBlock Grid.Row="2" Grid.Column="2" Text="℃" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#7E8C9E"/>
+                  <TextBlock Grid.Row="3" local:Loc.Zh="加热状态" local:Loc.En="Heat" Text="加热状态" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                  <Border Grid.Row="3" Grid.Column="1" CornerRadius="14" Background="#7E8C9E" HorizontalAlignment="Right" Padding="10,0" Height="24">
+                    <TextBlock x:Name="InletPageStatus" FontSize="12" Foreground="#FFFFFF" VerticalAlignment="Center" local:Loc.Zh="状态未知" local:Loc.En="Unknown" Text="状态未知"/>
+                  </Border>
+                </Grid>
+              </Border>
+              <Border x:Name="Inlet1Off" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12" Visibility="Collapsed">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock local:Loc.Zh="进样1" local:Loc.En="Inlet 1" Text="进样1" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Border x:Name="Inlet2Card" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <DockPanel>
+                  <TextBlock x:Name="Inlet2Mark" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock x:Name="Inlet2Title" local:Loc.Zh="进样2" local:Loc.En="Inlet 2" Text="进样2" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Border x:Name="AuxCard" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <DockPanel>
+                  <TextBlock x:Name="AuxMark" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock x:Name="AuxTitle" local:Loc.Zh="辅助" local:Loc.En="Aux" Text="辅助" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+        <Grid x:Name="PageOven" Visibility="Collapsed" Background="#F4F7FA">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="8,8,8,12">
+              <TextBlock Margin="6,4,0,0" FontSize="22" FontWeight="Bold" Foreground="#16243A" local:Loc.Zh="柱箱升温程序" local:Loc.En="Column Oven Heating Program" Text="柱箱升温程序"/>
+              <Grid Margin="6,12,6,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock FontSize="13" local:Loc.Zh="最高温度限制" local:Loc.En="Max Temperature Limit" Text="最高温度限制"/>
+                  <DockPanel Margin="0,4,8,0">
+                    <TextBlock DockPanel.Dock="Right" Width="28" VerticalAlignment="Center" Text="℃"/>
+                    <TextBox x:Name="OvenMax" Height="36"/>
+                  </DockPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock FontSize="13" local:Loc.Zh="平衡时间" local:Loc.En="Equilibrium Time" Text="平衡时间"/>
+                  <DockPanel Margin="0,4,0,0">
+                    <TextBlock DockPanel.Dock="Right" Width="36" VerticalAlignment="Center" Text="min"/>
+                    <TextBox x:Name="OvenEquil" Height="36"/>
+                  </DockPanel>
+                </StackPanel>
+              </Grid>
+              <Grid Margin="6,8,6,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock FontSize="13" local:Loc.Zh="连续稳定时间" local:Loc.En="Stable Time" Text="连续稳定时间"/>
+                  <DockPanel Margin="0,4,8,0">
+                    <TextBlock DockPanel.Dock="Right" Width="28" VerticalAlignment="Center" Text="s"/>
+                    <TextBox x:Name="OvenStable" Height="36"/>
+                  </DockPanel>
+                </StackPanel>
+                <CheckBox x:Name="OvenLoop" Grid.Column="1" VerticalAlignment="Bottom" Margin="8,0,0,8" FontSize="14" local:Loc.Zh="循环" local:Loc.En="Loop" Content="循环"/>
+              </Grid>
+              <TextBlock Margin="6,14,0,6" FontSize="16" FontWeight="Bold" local:Loc.Zh="升温阶段设置" local:Loc.En="Heating Phase Settings" Text="升温阶段设置"/>
+              <Border Margin="6,0" Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="1" CornerRadius="4">
+                <StackPanel>
+                  <Grid Height="42" Background="#EEF2F7">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="0.8*"/>
+                      <ColumnDefinition Width="1.1*"/>
+                      <ColumnDefinition Width="1.1*"/>
+                      <ColumnDefinition Width="1.1*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock local:Loc.Zh="阶数" local:Loc.En="Stage" Text="阶数" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="1" local:Loc.Zh="速率(℃/min)" local:Loc.En="Rate (°C/min)" Text="速率(℃/min)" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="2" local:Loc.Zh="温度(℃)" local:Loc.En="Temp (°C)" Text="温度(℃)" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="3" local:Loc.Zh="保持(min)" local:Loc.En="Hold (min)" Text="保持(min)" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                  </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock local:Loc.Zh="初温" local:Loc.En="Initial" Text="初温" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <Border Grid.Column="1" Background="#F4F7FA" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1"/>
+                <TextBox x:Name="OvenT0" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH0" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR1" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT1" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH1" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR2" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT2" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH2" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="4" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR3" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT3" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH3" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="5" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR4" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT4" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH4" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="6" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR5" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT5" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH5" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="7" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR6" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT6" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH6" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="8" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR7" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT7" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH7" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+                </StackPanel>
+              </Border>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                <Button local:Loc.Zh="应用配置" local:Loc.En="Apply Configuration" Content="应用配置" Width="160" Height="44" Margin="0,0,16,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteProgram_Click"/>
+                <Button local:Loc.Zh="重置" local:Loc.En="Reset" Content="重置" Width="120" Height="44" Click="ResetProgram_Click"/>
+                <Button local:Loc.Zh="读取" local:Loc.En="Read" Content="读取" Width="88" Height="44" Margin="16,0,0,0" Click="ReadProgram_Click"/>
+              </StackPanel>
+              <TextBlock x:Name="OvenText" Margin="12,8,12,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+        <Grid x:Name="PageDetector" Visibility="Collapsed" Background="#F4F7FA">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="14,12,14,12">
+              <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" local:Loc.Zh="检测器设置 (FID)" local:Loc.En="Detector Settings (FID)" Text="检测器设置 (FID)"/>
+              <Border x:Name="Det1Card" Margin="0,10,0,8" Padding="14,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="132"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="32"/>
+                    <ColumnDefinition Width="88"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="40"/>
+                    <RowDefinition Height="36"/>
+                  </Grid.RowDefinitions>
+                  <StackPanel Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock local:Loc.Zh="检测器1" local:Loc.En="Detector 1" Text="检测器1" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <Border Margin="8,0,0,0" Padding="8,0" Height="24" CornerRadius="4" Background="#E7EEF4" VerticalAlignment="Center">
+                      <TextBlock Text="FID" FontSize="12" FontWeight="Bold" Foreground="#3D638A" VerticalAlignment="Center"/>
+                    </Border>
+                  </StackPanel>
+                  <Button x:Name="DetectorHeatButton" Grid.Column="3" Width="88" Height="36" local:Loc.Zh="启动" local:Loc.En="Start" Content="启动" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="DetectorHeat_Click"/>
+                  <TextBlock Grid.Row="1" local:Loc.Zh="温度设置值" local:Loc.En="Setpoint" Text="温度设置值" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                  <TextBox x:Name="DetSet" Grid.Row="1" Grid.Column="1" Height="32" VerticalContentAlignment="Center" Padding="8,0" BorderBrush="#3D638A" BorderThickness="1" HorizontalContentAlignment="Right"/>
+                  <TextBlock Grid.Row="1" Grid.Column="2" Text="℃" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#7E8C9E"/>
+                  <Button Grid.Row="1" Grid.Column="3" Width="88" Height="36" local:Loc.Zh="确认" local:Loc.En="OK" Content="确认" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteDetectorSet_Click"/>
+                  <TextBlock Grid.Row="2" local:Loc.Zh="温度当前值" local:Loc.En="Actual" Text="温度当前值" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                  <Border Grid.Row="2" Grid.Column="1" Background="#FAFCFF" BorderBrush="#D5DDE6" BorderThickness="1" CornerRadius="4" Height="32">
+                    <TextBlock x:Name="DetPageActual" Margin="8,0" FontSize="16" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Text="—"/>
+                  </Border>
+                  <TextBlock Grid.Row="2" Grid.Column="2" Text="℃" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#7E8C9E"/>
+                  <TextBlock Grid.Row="3" local:Loc.Zh="加热状态" local:Loc.En="Heat" Text="加热状态" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                  <Border Grid.Row="3" Grid.Column="1" CornerRadius="14" Background="#7E8C9E" HorizontalAlignment="Right" Padding="10,0" Height="24">
+                    <TextBlock x:Name="DetPageStatus" FontSize="12" Foreground="#FFFFFF" VerticalAlignment="Center" local:Loc.Zh="状态未知" local:Loc.En="Unknown" Text="状态未知"/>
+                  </Border>
+                </Grid>
+              </Border>
+              <Border x:Name="Det1Off" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12" Visibility="Collapsed">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock local:Loc.Zh="检测器1" local:Loc.En="Detector 1" Text="检测器1" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Border x:Name="Det2Card" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <DockPanel>
+                  <TextBlock x:Name="Det2Mark" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock x:Name="Det2Title" local:Loc.Zh="检测器2" local:Loc.En="Detector 2" Text="检测器2" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Border x:Name="Det3Card" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <DockPanel>
+                  <TextBlock x:Name="Det3Mark" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock x:Name="Det3Title" local:Loc.Zh="检测器3" local:Loc.En="Detector 3" Text="检测器3" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Border Padding="20,14" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
+                <StackPanel>
+                  <DockPanel Height="42">
+                    <CheckBox x:Name="AutoIgnite" DockPanel.Dock="Right" VerticalAlignment="Center" Checked="AutoIgnite_Checked" Unchecked="AutoIgnite_Unchecked"/>
+                    <TextBlock local:Loc.Zh="自动点火" local:Loc.En="Auto Ignition" Text="自动点火" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="#7E8C9E" TextWrapping="Wrap" local:Loc.Zh="当检测器温度 &gt; 150°C 时自动执行点火逻辑" local:Loc.En="Auto ignition when detector temperature &gt; 150°C" Text="当检测器温度 &gt; 150°C 时自动执行点火逻辑"/>
+                  <TextBlock x:Name="DetText" Margin="0,8,0,0" FontSize="13" Foreground="#7E8C9E" local:Loc.Zh="火焰 —    电流 —" local:Loc.En="Flame —    I —" Text="火焰 —    电流 —"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+        <Grid x:Name="PageEvents" Visibility="Collapsed" Background="#F4F7FA">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="14,12,14,12">
+              <DockPanel>
+                <TextBlock x:Name="EventCount" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="13" Foreground="#7E8C9E" local:Loc.Zh="0 / 8 组" local:Loc.En="0 / 8 groups" Text="0 / 8 组"/>
+                <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" local:Loc.Zh="时间事件" local:Loc.En="Time Events" Text="时间事件"/>
+              </DockPanel>
+              <Border Margin="0,8,0,0" Padding="0,8,12,8" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Width="3" Margin="0,0,12,0" Background="#3D638A"/>
+                  <StackPanel>
+                    <TextBlock FontWeight="Bold" local:Loc.Zh="预留 / 待协议接入" local:Loc.En="Reserved / protocol pending" Text="预留 / 待协议接入"/>
+                    <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap" local:Loc.Zh="时间从分析开始 00:00 计。六路输出只留在本机。" local:Loc.En="Times run from analysis start 00:00. The six outputs stay on this panel." Text="时间从分析开始 00:00 计。六路输出只留在本机。"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <UniformGrid x:Name="EventChannels" Columns="6" Margin="0,10,0,0" Height="42"/>
+              <Border Margin="0,10,0,0" Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="1" CornerRadius="8">
+                <StackPanel>
+                  <Grid Height="36" Background="#EEF2F7">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="0.7*"/>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="1.2*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock local:Loc.Zh="组" local:Loc.En="Group" Text="组" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" local:Loc.Zh="开启" local:Loc.En="On" Text="开启" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" local:Loc.Zh="关闭" local:Loc.En="Off" Text="关闭" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Grid>
+                  <StackPanel x:Name="EventTable"/>
+                </StackPanel>
+              </Border>
+              <Border Margin="0,10,0,0" Padding="8" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Width="72" Height="34" local:Loc.Zh="应用" local:Loc.En="Apply" Content="应用" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="EventLoopApply_Click"/>
+                  <TextBox x:Name="EventPeriod" DockPanel.Dock="Right" Width="84" Height="34" Margin="8,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Text="00:00"/>
+                  <TextBlock DockPanel.Dock="Right" Width="48" VerticalAlignment="Center" Foreground="#7E8C9E" local:Loc.Zh="周期" local:Loc.En="Period" Text="周期"/>
+                  <CheckBox x:Name="EventLoop" VerticalAlignment="Center" FontSize="14" local:Loc.Zh="循环" local:Loc.En="Loop" Content="循环"/>
+                </DockPanel>
+              </Border>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                <Button local:Loc.Zh="添加" local:Loc.En="Add" Content="添加" Width="88" Height="40" Margin="0,0,8,0" Click="EventAdd_Click"/>
+                <Button local:Loc.Zh="编辑" local:Loc.En="Edit" Content="编辑" Width="88" Height="40" Margin="0,0,8,0" Click="EventEdit_Click"/>
+                <Button local:Loc.Zh="删除" local:Loc.En="Delete" Content="删除" Width="88" Height="40" Margin="0,0,8,0" Click="EventDelete_Click"/>
+                <Button local:Loc.Zh="立即触发" local:Loc.En="Trigger Now" Content="立即触发" Width="110" Height="40" Click="EventTrigger_Click"/>
+              </StackPanel>
+              <TextBlock x:Name="EventNote" Margin="0,8,0,0" FontSize="12" Foreground="#7E8C9E" TextAlignment="Center" TextWrapping="Wrap" local:Loc.Zh="立即触发和开始分析都不会驱动这六路输出。" local:Loc.En="Trigger Now and analysis start do not drive these six outputs." Text="立即触发和开始分析都不会驱动这六路输出。"/>
+              <Border x:Name="EventEditor" Visibility="Collapsed" Margin="0,10,0,0" Padding="12" Background="#FFFFFF" BorderBrush="#3D638A" BorderThickness="1" CornerRadius="8">
+                <StackPanel>
+                  <TextBlock x:Name="EventEditorTitle" FontSize="16" FontWeight="Bold" local:Loc.Zh="添加时间点" local:Loc.En="Add time point" Text="添加时间点"/>
+                  <DockPanel Margin="0,8,0,0">
+                    <TextBlock Width="48" VerticalAlignment="Center" local:Loc.Zh="开启" local:Loc.En="On" Text="开启"/>
+                    <TextBox x:Name="EventOn" Height="34" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                  </DockPanel>
+                  <DockPanel Margin="0,6,0,0">
+                    <TextBlock Width="48" VerticalAlignment="Center" local:Loc.Zh="关闭" local:Loc.En="Off" Text="关闭"/>
+                    <TextBox x:Name="EventOff" Height="34" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                  </DockPanel>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                    <Button local:Loc.Zh="取消" local:Loc.En="Cancel" Content="取消" Width="72" Height="34" Margin="0,0,8,0" Click="EventEditorCancel_Click"/>
+                    <Button local:Loc.Zh="确认" local:Loc.En="OK" Content="确认" Width="72" Height="34" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="EventEditorOk_Click"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+        <Grid x:Name="PageSettings" Visibility="Collapsed" Background="#F1F5FA">
+          <DockPanel>
+            <UniformGrid DockPanel.Dock="Top" Columns="4" Height="44" Background="#FFFFFF">
+              <Button x:Name="SettingTab0" Tag="0" Style="{StaticResource SettingTabButton}" Content="PID" Click="SettingTab_Click" Foreground="#FFFFFF" Background="#3D638A"/>
+              <Button x:Name="SettingTab1" Tag="1" Style="{StaticResource SettingTabButton}" local:Loc.Zh="参数" local:Loc.En="Params" Content="参数" Click="SettingTab_Click"/>
+              <Button x:Name="SettingTab2" Tag="2" Style="{StaticResource SettingTabButton}" local:Loc.Zh="通讯" local:Loc.En="Comm" Content="通讯" Click="SettingTab_Click"/>
+              <Button x:Name="SettingTab3" Tag="3" Style="{StaticResource SettingTabButton}" local:Loc.Zh="日志" local:Loc.En="Log" Content="日志" Click="SettingTab_Click"/>
+            </UniformGrid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <Grid Margin="8,8,8,12">
+                <StackPanel x:Name="SettingsPid">
+                  <Border BorderBrush="#D5DDE6" BorderThickness="1" Background="#FFFFFF" ClipToBounds="True">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.3*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="36"/>
+                        <RowDefinition Height="44"/>
+                        <RowDefinition Height="44"/>
+                        <RowDefinition Height="44"/>
+                      </Grid.RowDefinitions>
+                      <Border Grid.ColumnSpan="4" Background="#EEF2F7"/>
+                      <TextBlock local:Loc.Zh="通道" local:Loc.En="Channel" Text="通道" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="1" local:Loc.Zh="P值" local:Loc.En="P" Text="P值" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="2" local:Loc.Zh="I值" local:Loc.En="I" Text="I值" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="3" local:Loc.Zh="D值" local:Loc.En="D" Text="D值" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Row="1" local:Loc.Zh="进样1" local:Loc.En="Inlet 1" Text="进样1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <TextBox x:Name="InletP" Grid.Row="1" Grid.Column="1" Style="{StaticResource PidBox}"/>
+                      <TextBox x:Name="InletI" Grid.Row="1" Grid.Column="2" Style="{StaticResource PidBox}"/>
+                      <TextBox x:Name="InletD" Grid.Row="1" Grid.Column="3" Style="{StaticResource PidBox}"/>
+                      <TextBlock Grid.Row="2" local:Loc.Zh="检测器1" local:Loc.En="Detector 1" Text="检测器1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <TextBox x:Name="DetP" Grid.Row="2" Grid.Column="1" Style="{StaticResource PidBox}"/>
+                      <TextBox x:Name="DetI" Grid.Row="2" Grid.Column="2" Style="{StaticResource PidBox}"/>
+                      <TextBox x:Name="DetD" Grid.Row="2" Grid.Column="3" Style="{StaticResource PidBox}"/>
+                      <TextBlock Grid.Row="3" local:Loc.Zh="柱箱" local:Loc.En="Oven" Text="柱箱" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <TextBox x:Name="OvenP" Grid.Row="3" Grid.Column="1" Style="{StaticResource PidBox}"/>
+                      <TextBox x:Name="OvenI" Grid.Row="3" Grid.Column="2" Style="{StaticResource PidBox}"/>
+                      <TextBox x:Name="OvenD" Grid.Row="3" Grid.Column="3" Style="{StaticResource PidBox}"/>
+                    </Grid>
+                  </Border>
+                  <DockPanel Margin="8,16,8,0">
+                    <Button DockPanel.Dock="Right" local:Loc.Zh="解锁" local:Loc.En="Unlock" Content="解锁" Width="72" Height="34" Margin="8,0,0,0" Click="Unlock_Click"/>
+                    <Button DockPanel.Dock="Right" local:Loc.Zh="锁定" local:Loc.En="Lock" Content="锁定" Width="72" Height="34" Margin="8,0,0,0" Click="Lock_Click"/>
+                    <PasswordBox x:Name="EngineerPassword" Height="34" VerticalContentAlignment="Center"/>
+                  </DockPanel>
+                  <Button local:Loc.Zh="建立" local:Loc.En="Create" Content="建立" Width="72" Height="32" HorizontalAlignment="Left" Margin="8,6,0,0" Click="Enroll_Click"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                    <Button local:Loc.Zh="下载PID参数" local:Loc.En="Download PID" Content="下载PID参数" Width="180" Height="46" Margin="0,0,20,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WritePid_Click"/>
+                    <Button local:Loc.Zh="读取PID参数" local:Loc.En="Read PID" Content="读取PID参数" Width="180" Height="46" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="ReadPid_Click"/>
+                  </StackPanel>
+                  <TextBlock x:Name="PidStatus" Margin="8,10,8,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel x:Name="SettingsParams" Visibility="Collapsed">
+                  <Border Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <DockPanel Height="36">
+                      <Button x:Name="ParamSaveTop" DockPanel.Dock="Right" Width="80" Height="32" Margin="12,0,0,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" local:Loc.Zh="保存" local:Loc.En="Save" Content="保存" Click="SaveParams_Click"/>
+                      <TextBlock x:Name="SamplingLabel" DockPanel.Dock="Left" Width="128" VerticalAlignment="Center" local:Loc.Zh="采样时间(秒):" local:Loc.En="Sampling time (s):" Text="采样时间(秒):"/>
+                      <TextBox x:Name="SamplingBox" Height="32" VerticalContentAlignment="Center" Padding="8,0"/>
+                    </DockPanel>
+                  </Border>
+                  <Border Margin="0,12,0,0" Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                      <StackPanel x:Name="ChannelRows"/>
+                      <Button x:Name="ParamSaveList" Margin="0,10,0,0" Width="82" Height="34" HorizontalAlignment="Center" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" local:Loc.Zh="保存" local:Loc.En="Save" Content="保存" Click="SaveParams_Click"/>
+                    </StackPanel>
+                  </Border>
+                  <TextBlock x:Name="ParamStatus" Margin="8,8,8,0" FontSize="12" Foreground="#7E8C9E" local:Loc.Zh="尚未保存配置" local:Loc.En="Not saved yet" Text="尚未保存配置"/>
+                </StackPanel>
+                <StackPanel x:Name="SettingsComm" Visibility="Collapsed">
+                  <Border Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                      <DockPanel>
+                        <Border x:Name="CommPill" DockPanel.Dock="Right" Padding="10,4" CornerRadius="12" Background="#EEF0F3">
+                          <TextBlock x:Name="LinkText" FontSize="12" Foreground="#7E8C9E" local:Loc.Zh="未连接" local:Loc.En="Not connected" Text="未连接"/>
+                        </Border>
+                        <TextBlock FontSize="15" FontWeight="Bold" VerticalAlignment="Center" local:Loc.Zh="连接仪器" local:Loc.En="Connect" Text="连接仪器"/>
+                      </DockPanel>
+                      <TextBlock Margin="0,6,0,8" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap" local:Loc.Zh="连接后本面板取得写锁。启动不会自动连接。" local:Loc.En="Connecting takes the write lock. Launch does not connect." Text="连接后本面板取得写锁。启动不会自动连接。"/>
+                      <DockPanel Margin="0,6,0,0" Height="34">
+                        <TextBlock Width="88" VerticalAlignment="Center" local:Loc.Zh="主机" local:Loc.En="Host" Text="主机"/>
+                        <TextBox x:Name="HostBox" Height="34" VerticalContentAlignment="Center" Padding="8,0"/>
+                      </DockPanel>
+                      <DockPanel Margin="0,6,0,0" Height="34">
+                        <TextBlock Width="88" VerticalAlignment="Center" local:Loc.Zh="端口" local:Loc.En="Port" Text="端口"/>
+                        <TextBox x:Name="PortBox" Height="34" VerticalContentAlignment="Center" Padding="8,0"/>
+                      </DockPanel>
+                      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                        <Button local:Loc.Zh="连接" local:Loc.En="Connect" Content="连接" Width="100" Height="36" Margin="0,0,16,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="Connect_Click"/>
+                        <Button local:Loc.Zh="断开" local:Loc.En="Disconnect" Content="断开" Width="100" Height="36" Margin="0,0,16,0" Click="Disconnect_Click"/>
+                        <Button x:Name="ScanButton" local:Loc.Zh="扫描" local:Loc.En="Scan" Content="扫描" Width="100" Height="36" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="Scan_Click"/>
+                      </StackPanel>
+                      <CheckBox x:Name="AcceptBox" Margin="0,12,0,0" FontSize="14" local:Loc.Zh="已知晓，开始分析不再询问" local:Loc.En="Acknowledged. Start analysis will not ask again." Content="已知晓，开始分析不再询问"/>
+                      <TextBlock x:Name="CommStatus" Margin="0,12,0,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Margin="0,12,0,0" Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                      <TextBlock FontSize="15" FontWeight="Bold" local:Loc.Zh="IP设备列表" local:Loc.En="IP Device List" Text="IP设备列表"/>
+                      <TextBlock x:Name="ScanStatus" Margin="0,6,0,8" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
+                      <ListBox x:Name="DeviceList" Height="148" BorderBrush="#DAE1EA" MouseDoubleClick="DeviceList_DoubleClick"/>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+                <StackPanel x:Name="SettingsLog" Visibility="Collapsed">
+                  <Border Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" local:Loc.Zh="清除" local:Loc.En="Clear" Content="清除" Width="84" Height="32" Click="ClearEvents_Click"/>
+                        <TextBlock FontSize="16" FontWeight="Bold" VerticalAlignment="Center" local:Loc.Zh="状态与操作记录" local:Loc.En="Status and operation log" Text="状态与操作记录"/>
+                      </DockPanel>
+                      <TextBlock x:Name="LogCount" Margin="0,6,0,0" FontSize="13" local:Loc.Zh="0 条" local:Loc.En="0 records" Text="0 条"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="LogFilter0" local:Loc.Zh="全部" local:Loc.En="All" Content="全部" Width="72" Height="28" Margin="0,0,8,0" Click="LogFilter_Click" Tag="0"/>
+                        <Button x:Name="LogFilter1" local:Loc.Zh="状态" local:Loc.En="Status" Content="状态" Width="72" Height="28" Margin="0,0,8,0" Click="LogFilter_Click" Tag="1"/>
+                        <Button x:Name="LogFilter2" local:Loc.Zh="操作" local:Loc.En="Action" Content="操作" Width="72" Height="28" Click="LogFilter_Click" Tag="2"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                  <Border Margin="0,10,0,0" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" MinHeight="220">
+                    <DockPanel>
+                      <Grid DockPanel.Dock="Top" Height="36" Background="#EEF2F7">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="108"/>
+                          <ColumnDefinition Width="72"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Margin="12,0,0,0" FontWeight="Bold" VerticalAlignment="Center" local:Loc.Zh="时间" local:Loc.En="Time" Text="时间"/>
+                        <TextBlock Grid.Column="1" FontWeight="Bold" VerticalAlignment="Center" local:Loc.Zh="类型" local:Loc.En="Type" Text="类型"/>
+                        <TextBlock Grid.Column="2" Margin="8,0,0,0" FontWeight="Bold" VerticalAlignment="Center" local:Loc.Zh="记录" local:Loc.En="Record" Text="记录"/>
+                      </Grid>
+                      <StackPanel x:Name="LogRows" DockPanel.Dock="Top"/>
+                      <TextBlock x:Name="LogEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#7E8C9E" local:Loc.Zh="暂无记录" local:Loc.En="No records yet" Text="暂无记录"/>
+                    </DockPanel>
+                  </Border>
+                </StackPanel>
+              </Grid>
+            </ScrollViewer>
+          </DockPanel>
+          <Grid x:Name="SettingsLock" Background="#F7FAFD">
+            <DockPanel Margin="18,8,18,8">
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button x:Name="LangZh" Content="中文" Width="108" Height="36" Margin="0,0,10,0" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="LangZh_Click"/>
+                <Button x:Name="LangEn" Content="English" Width="108" Height="36" FontWeight="Bold" Foreground="#2A3542" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" Click="LangEn_Click"/>
+              </StackPanel>
+              <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="8" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
+                <UniformGrid Columns="3">
+                  <Button Content="1" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="1"/>
+                  <Button Content="2" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="2"/>
+                  <Button Content="3" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="3"/>
+                  <Button Content="4" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="4"/>
+                  <Button Content="5" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="5"/>
+                  <Button Content="6" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="6"/>
+                  <Button Content="7" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="7"/>
+                  <Button Content="8" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="8"/>
+                  <Button Content="9" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="9"/>
+                  <Button Content="·" Height="40" Margin="3" FontSize="18" IsEnabled="False"/>
+                  <Button Content="0" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="0"/>
+                  <Button x:Name="PinBackKey" local:Loc.Zh="退格" local:Loc.En="Del" Content="退格" Height="40" Margin="3" FontSize="16" Click="PinBack_Click"/>
+                  <Button x:Name="PinClearKey" local:Loc.Zh="清除" local:Loc.En="Clear" Content="清除" Height="40" Margin="3" FontSize="16" Click="PinClear_Click"/>
+                  <Button x:Name="PinOkKey" local:Loc.Zh="确认" local:Loc.En="OK" Content="确认" Height="40" Margin="3" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="PinOk_Click"/>
+                  <Button x:Name="PinLeaveKey" local:Loc.Zh="返回" local:Loc.En="Back" Content="返回" Height="40" Margin="3" FontSize="16" Click="PinLeave_Click"/>
+                </UniformGrid>
+              </Border>
+              <Border Margin="0,12,0,0" Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                <StackPanel>
+                  <TextBlock x:Name="PinPrompt" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" local:Loc.Zh="请输入6位数字密码" local:Loc.En="Enter 6-digit PIN" Text="请输入6位数字密码"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin0" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin1" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin2" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin3" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin4" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin5" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                  </StackPanel>
+                  <TextBlock x:Name="PinError" Margin="0,6,0,0" Height="18" Foreground="#EB5384" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+            </DockPanel>
+          </Grid>
+        </Grid>
+      </Grid>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,53 @@
+在装有 Inno Setup 6 的电脑上生成 setup.exe。这台编译环境没有 ISCC，也没有厂商的 HW 文件，所以仓库里只有脚本。
+
+不要把安装目录改成 D:\HWGMP。脚本默认装到 C:\HW-2000。不要覆盖已经在用的 D:\HWGMP。
+
+1. 安装 Inno Setup 6。工程机上常见路径是：
+   C:\Program Files (x86)\Inno Setup 6\ISCC.exe
+
+2. 在本目录下建两个文件夹：
+   installer\staging\hw
+   installer\staging\panel
+
+3. 把一份现有的厂商安装内容放进 staging\hw。
+   可以来自原来的 C:\HWdevsou，或从已经装好的 HW 里按脚本点名的文件拷出来。
+   至少要有 HW.exe，以及脚本里列出的 dll、示例和数据库。
+   不要从 D:\HWGMP 里覆盖回去。
+
+4. 检查 staging\hw\HWFrequence.txt。
+   第一行必须是 10,10。
+   如果拷来的是 20,20，只改 staging 里的这一份，改成 10,10。
+   不要改 D:\HWGMP 里的那份。
+   安装时这个文件是 onlyifdoesntexist：目标里还没有才写入，已经有的不覆盖。
+
+5. ChromResults.mdb 和 色谱分析结果.mdb 也是 onlyifdoesntexist，重装不覆盖已有结果。
+   CDS_USER.mdb 仍是 onlyifdoesntexist 且卸载不删除。
+
+6. 如果手头有 hw.reg，放进 staging\hw\hw.reg。
+   安装时把它复制到 {app}\program\hw.reg，再从这里静默导入。
+   没有这个文件时脚本仍能编译，安装会跳过导入。不要自己编一份注册表。
+
+7. 编译面板（在 tools\hwstation-minimal-wpf 下）：
+   dotnet build src\CtrlPanel\CtrlPanel.csproj -c Release -r win-x86 --self-contained false -p:PlatformTarget=x86 -p:EnableWindowsTargeting=true
+
+   把下面这些文件拷进 staging\panel，不要带 pdb，不要带 HWSendData.dll：
+   CtrlPanel.exe
+   CtrlPanel.dll
+   HwMinimal.Core.dll
+   CtrlPanel.deps.json
+   CtrlPanel.runtimeconfig.json
+
+   目标电脑需要已安装的 x86 .NET 8 桌面运行时。发布不是自包含的。
+
+8. 把厂商的 HWSendData.dll 放进 staging\hw，不要放进 staging\panel。
+   安装脚本会把它装到 {app}\program，和 HW.exe、CtrlPanel.exe 放在一起，并仍按原脚本装一份到 {sys}。
+   面板只认程序目录里这份，或已经保存的路径。它不搜索 PATH，也不从 System32 拷贝。
+
+9. 编译：
+   "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\HW-2000.iss
+
+   产物是 installer\output\setup.exe。
+   CtrlPanel.exe 和 HW.exe 都在安装后的 C:\HW-2000\program。
+   窗口类名仍是 ControlPanelClass。
+
+10. 用这份 setup.exe 做联机测试。启动面板不会自动连接，也不会改 HWFrequence.txt。
