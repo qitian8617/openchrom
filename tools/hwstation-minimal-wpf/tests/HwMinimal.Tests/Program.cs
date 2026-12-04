@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using HwMinimal;
 
@@ -230,6 +232,7 @@ Check(Gcws.Rejection("WRITE_INLET_PID", false, "{}") != null && Gcws.Rejection("
 await RunLink();
 await RunAnalysis();
 await RunPairStop();
+await RunScan();
 Check(failed == 0, "all checks");
 return failed == 0 ? 0 : 1;
 
@@ -428,6 +431,156 @@ async Task WaitUntil(Func<bool> ready)
         await Task.Delay(20);
     }
     Check(ready(), "wait elapsed");
+}
+
+async Task RunScan()
+{
+    Check(Encoding.ASCII.GetString(GcCodec.Hello) == "GCWS\tHELLO\r\n" && !GcCodec.Hello.AsSpan().SequenceEqual(GcCodec.HelloPc), "Hello is the non-PC handshake");
+    int[] one = GcDeviceScanner.ResolvePorts(8234);
+    int[] common = GcDeviceScanner.ResolvePorts(0);
+    int[] invalid = GcDeviceScanner.ResolvePorts(70000);
+    Check(one.Length == 1 && one[0] == 8234 && common.SequenceEqual(GcDeviceScanner.CommonPorts) && invalid.SequenceEqual(GcDeviceScanner.CommonPorts), "a valid port is the only probe port");
+    Check(GcDeviceScanner.PrefixesOrFallback(Array.Empty<string>()).SequenceEqual(new[] { "192.168.1", "192.168.0", "10.0.0" }), "no local subnet falls back to the three prefixes");
+
+    (TcpListener okListener, int okPort, Task<byte[]> okBytes) = Listen(replyOk: true);
+    (TcpListener muteListener, int mutePort, Task<byte[]> muteBytes) = Listen(replyOk: false);
+    var gate = new HomePollGate();
+    using var scanner = new GcDeviceScanner();
+    try
+    {
+        IReadOnlyList<GcDeviceEndpoint> found = await Must(scanner, okPort);
+        byte[] seen = await okBytes.WaitAsync(TimeSpan.FromSeconds(3));
+        GcDeviceEndpoint? hit = found.Count == 1 ? found[0] : null;
+        Check(hit != null && hit.Host == "127.0.0.1" && hit.Port == okPort && hit.ToDisplayString() == "127.0.0.1: " + okPort, "a loopback HELLO_OK listener is found");
+        Check(seen.AsSpan().SequenceEqual(GcCodec.Hello) && !seen.AsSpan().SequenceEqual(GcCodec.HelloPc), "the probe bytes are the non-PC hello");
+        Check(!gate.Active && gate.NoteHelloOk(), "scan does not mark the panel connected and does not call NoteHelloOk");
+
+        IReadOnlyList<GcDeviceEndpoint> mute = await Must(scanner, mutePort);
+        byte[] muteSeen = await muteBytes.WaitAsync(TimeSpan.FromSeconds(3));
+        Check(mute.Count == 0 && muteSeen.AsSpan().SequenceEqual(GcCodec.Hello), "an open port that does not speak GCWS is not listed");
+
+        int otherAccepts = 0;
+        var other = new TcpListener(IPAddress.Loopback, 0);
+        other.Start();
+        using var otherStop = new CancellationTokenSource();
+        Task otherTask = Task.Run(async () =>
+        {
+            try
+            {
+                while (!otherStop.IsCancellationRequested)
+                {
+                    using TcpClient client = await other.AcceptTcpClientAsync(otherStop.Token);
+                    Interlocked.Increment(ref otherAccepts);
+                    _ = client;
+                }
+            }
+            catch (Exception)
+            {
+            }
+        });
+        (TcpListener onlyListener, int onlyPort, Task<byte[]> onlyBytes) = Listen(replyOk: true);
+        try
+        {
+            IReadOnlyList<GcDeviceEndpoint> exclusive = await Must(scanner, onlyPort);
+            _ = await onlyBytes.WaitAsync(TimeSpan.FromSeconds(3));
+            await Task.Delay(150);
+            GcDeviceEndpoint? onlyHit = exclusive.Count == 1 ? exclusive[0] : null;
+            Check(onlyHit != null && onlyHit.Port == onlyPort && otherAccepts == 0, "preferred port is the only port probed");
+        }
+        finally
+        {
+            otherStop.Cancel();
+            other.Stop();
+            onlyListener.Stop();
+            try
+            {
+                await otherTask.WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception)
+            {
+            }
+        }
+    }
+    finally
+    {
+        okListener.Stop();
+        muteListener.Stop();
+    }
+
+    var hang = new TcpListener(IPAddress.Loopback, 0);
+    hang.Start();
+    int hangPort = ((IPEndPoint)hang.LocalEndpoint).Port;
+    _ = Task.Run(async () =>
+    {
+        try
+        {
+            using TcpClient client = await hang.AcceptTcpClientAsync();
+            await using NetworkStream stream = client.GetStream();
+            byte[] buf = new byte[32];
+            _ = await stream.ReadAsync(buf);
+            await Task.Delay(5000);
+        }
+        catch (Exception)
+        {
+        }
+    });
+    using var second = new GcDeviceScanner();
+    Task<IReadOnlyList<GcDeviceEndpoint>>? running = second.TryScanAsync(hangPort, new[] { "127.0.0.1" });
+    await Task.Delay(80);
+    Check(running != null && second.IsScanning && second.TryScanAsync(1, new[] { "127.0.0.1" }) == null, "a second scan is ignored while one is running");
+    second.Dispose();
+    bool cancelled = false;
+    try
+    {
+        if (running != null)
+        {
+            await running.WaitAsync(TimeSpan.FromSeconds(3));
+        }
+    }
+    catch (OperationCanceledException)
+    {
+        cancelled = true;
+    }
+    hang.Stop();
+    Check(cancelled, "dispose cancels the scanner");
+
+    static async Task<IReadOnlyList<GcDeviceEndpoint>> Must(GcDeviceScanner scanner, int port)
+    {
+        Task<IReadOnlyList<GcDeviceEndpoint>>? scan = scanner.TryScanAsync(port, new[] { "127.0.0.1" });
+        if (scan == null)
+        {
+            return Array.Empty<GcDeviceEndpoint>();
+        }
+        return await scan;
+    }
+
+    static (TcpListener Listener, int Port, Task<byte[]> Bytes) Listen(bool replyOk)
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var bytes = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = Accept(listener, bytes, replyOk);
+        return (listener, port, bytes.Task);
+    }
+
+    static async Task Accept(TcpListener listener, TaskCompletionSource<byte[]> bytes, bool replyOk)
+    {
+        try
+        {
+            using TcpClient client = await listener.AcceptTcpClientAsync();
+            await using NetworkStream stream = client.GetStream();
+            byte[] buf = new byte[64];
+            int n = await stream.ReadAsync(buf);
+            bytes.TrySetResult(buf.AsSpan(0, n).ToArray());
+            byte[] reply = Encoding.ASCII.GetBytes(replyOk ? "HELLO_OK\n" : "NOPE\n");
+            await stream.WriteAsync(reply);
+        }
+        catch (Exception ex)
+        {
+            bytes.TrySetException(ex);
+        }
+    }
 }
 
 sealed class ThrowTransport : IByteTransport

@@ -39,6 +39,7 @@ public static class GcCodec
     public const byte CmdAck = 0x80;
     public const byte CmdNack = 0x81;
 
+    public static readonly byte[] Hello = Encoding.ASCII.GetBytes("GCWS\tHELLO\r\n");
     public static readonly byte[] HelloPc = Encoding.ASCII.GetBytes("GCWS\tHELLO\tPC\r\n");
 
     public static byte[] Encode(byte command, byte sequence, ReadOnlySpan<byte> payload)

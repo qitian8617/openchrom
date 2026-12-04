@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 
@@ -54,6 +55,9 @@ public partial class MainView : UserControl
     private readonly System.Text.StringBuilder _pin = new();
     private const string SettingsPin = "888888";
     private readonly HomePollGate _homePoll = new();
+    private readonly GcDeviceScanner _scanner = new();
+    private string _scanZh = "";
+    private string _scanEn = "";
 
     public MainView()
     {
@@ -78,6 +82,7 @@ public partial class MainView : UserControl
         ShowPage(0);
         ShowSettings(0);
         ApplyLanguage(save: false);
+        Unloaded += (_, _) => Shutdown();
         _watch.Tick += (_, _) =>
         {
             ShowWatch();
@@ -150,6 +155,83 @@ public partial class MainView : UserControl
     {
         await ReleaseAsync();
         SetStatus("已断开");
+    }
+
+    public void Shutdown() => _scanner.Dispose();
+
+    private async void Scan_Click(object sender, RoutedEventArgs e)
+    {
+        if (_scanner.IsScanning)
+        {
+            return;
+        }
+        int preferred = 0;
+        if (int.TryParse(PortBox.Text.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int parsed) && parsed is >= 1 and <= 65535)
+        {
+            preferred = parsed;
+        }
+        ScanButton.IsEnabled = false;
+        DeviceList.Items.Clear();
+        ShowScan("正在扫描设备...", "Scanning for devices...");
+        Task<IReadOnlyList<GcDeviceEndpoint>>? scan = _scanner.TryScanAsync(preferred);
+        if (scan == null)
+        {
+            ScanButton.IsEnabled = true;
+            return;
+        }
+        try
+        {
+            IReadOnlyList<GcDeviceEndpoint> found = await scan;
+            DeviceList.Items.Clear();
+            foreach (GcDeviceEndpoint endpoint in found)
+            {
+                DeviceList.Items.Add(endpoint.ToDisplayString());
+            }
+            if (found.Count == 0)
+            {
+                ShowScan("未发现设备，请检查网络或端口", "No devices found. Check network or port.");
+            }
+            else
+            {
+                ShowScan("发现 " + found.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " 台设备", "Found " + found.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " device(s)");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            ShowScan("扫描失败: " + ex.Message, "Scan failed: " + ex.Message);
+        }
+        finally
+        {
+            ScanButton.IsEnabled = true;
+        }
+    }
+
+    private void DeviceList_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source)
+        {
+            return;
+        }
+        if (ItemsControl.ContainerFromElement(DeviceList, source) is not ListBoxItem item || item.Content is not string text)
+        {
+            return;
+        }
+        if (!GcDeviceEndpoint.TryParse(text, out GcDeviceEndpoint endpoint))
+        {
+            return;
+        }
+        HostBox.Text = endpoint.Host;
+        PortBox.Text = endpoint.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private void ShowScan(string zh, string en)
+    {
+        _scanZh = zh;
+        _scanEn = en;
+        ScanStatus.Text = Loc.S(zh, en);
     }
 
     private void OnStatus(string text)
@@ -1483,6 +1565,10 @@ public partial class MainView : UserControl
         BuildChannelRows();
         ApplyInstalled();
         ShowParam(_paramZh, _paramEn);
+        if (_scanZh.Length != 0)
+        {
+            ShowScan(_scanZh, _scanEn);
+        }
         if (PinError.Text.Length != 0)
         {
             PinError.Text = Loc.S("密码不正确", "Incorrect PIN");

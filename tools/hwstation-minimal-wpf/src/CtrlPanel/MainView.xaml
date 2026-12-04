@@ -782,10 +782,18 @@
                       </DockPanel>
                       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
                         <Button local:Loc.Zh="连接" local:Loc.En="Connect" Content="连接" Width="100" Height="36" Margin="0,0,16,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="Connect_Click"/>
-                        <Button local:Loc.Zh="断开" local:Loc.En="Disconnect" Content="断开" Width="100" Height="36" Click="Disconnect_Click"/>
+                        <Button local:Loc.Zh="断开" local:Loc.En="Disconnect" Content="断开" Width="100" Height="36" Margin="0,0,16,0" Click="Disconnect_Click"/>
+                        <Button x:Name="ScanButton" local:Loc.Zh="扫描" local:Loc.En="Scan" Content="扫描" Width="100" Height="36" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="Scan_Click"/>
                       </StackPanel>
                       <CheckBox x:Name="AcceptBox" Margin="0,12,0,0" FontSize="14" local:Loc.Zh="已知晓，开始分析不再询问" local:Loc.En="Acknowledged. Start analysis will not ask again." Content="已知晓，开始分析不再询问"/>
                       <TextBlock x:Name="CommStatus" Margin="0,12,0,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Margin="0,12,0,0" Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                      <TextBlock FontSize="15" FontWeight="Bold" local:Loc.Zh="IP设备列表" local:Loc.En="IP Device List" Text="IP设备列表"/>
+                      <TextBlock x:Name="ScanStatus" Margin="0,6,0,8" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
+                      <ListBox x:Name="DeviceList" Height="148" BorderBrush="#DAE1EA" MouseDoubleClick="DeviceList_DoubleClick"/>
                     </StackPanel>
                   </Border>
                 </StackPanel>

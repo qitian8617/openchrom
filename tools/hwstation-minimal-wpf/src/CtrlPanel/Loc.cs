@@ -123,6 +123,8 @@ public static class Loc
         ["采样时间不能为空"] = "Sampling time cannot be empty",
         ["采样时间须大于或等于 0"] = "Sampling time must be at least 0",
         ["请为每个通道选择一个选项"] = "Select an option for every channel",
+        ["正在扫描设备..."] = "Scanning for devices...",
+        ["未发现设备，请检查网络或端口"] = "No devices found. Check network or port.",
     };
 
     public static void Apply(DependencyObject root)

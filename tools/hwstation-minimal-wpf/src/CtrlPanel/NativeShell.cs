@@ -36,6 +36,7 @@ internal static class NativeShell
     private static IntPtr _background;
     private static IntPtr _hwnd;
     private static HwndSource? _source;
+    private static MainView? _view;
     private static int _trackW;
     private static int _trackMinH;
     private static int _trackMaxH;
@@ -122,9 +123,10 @@ internal static class NativeShell
             Width = createdW,
             Height = createdH
         };
+        _view = new MainView();
         _source = new HwndSource(parameters)
         {
-            RootVisual = new MainView()
+            RootVisual = _view
         };
         ShowWindow(_hwnd, 5);
         UpdateWindow(_hwnd);
@@ -152,6 +154,7 @@ internal static class NativeShell
                 DestroyWindow(hwnd);
                 return IntPtr.Zero;
             case WM_DESTROY:
+                _view?.Shutdown();
                 System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(() => Application.Current?.Shutdown());
                 return IntPtr.Zero;
         }
