@@ -98,7 +98,7 @@ public static class TempCards
         {
             return ("\u5347\u6e29\u72b6\u6001", "#FFF3E0", "#FF7018", "#FF7018");
         }
-        return ("\u964d\u6e29\u72b6\u6001", "#E8F2FC", "#2F6FEB", "#2F6FEB");
+        return ("\u964d\u6e29\u72b6\u6001", "#E7EEF4", "#3D638A", "#3D638A");
     }
 
     private static (string Status, string Fill, string Stroke, string Color) OvenFace(string json, double? actual, double? setpoint)
@@ -114,13 +114,13 @@ public static class TempCards
         }
         if (mode == 3)
         {
-            return ("\u964d\u6e29\u72b6\u6001", "#E8F2FC", "#2F6FEB", "#2F6FEB");
+            return ("\u964d\u6e29\u72b6\u6001", "#E7EEF4", "#3D638A", "#3D638A");
         }
         if (actual != null && setpoint != null)
         {
             return actual.Value < setpoint.Value
                 ? ("\u5347\u6e29\u72b6\u6001", "#FFF3E0", "#FF7018", "#FF7018")
-                : ("\u964d\u6e29\u72b6\u6001", "#E8F2FC", "#2F6FEB", "#2F6FEB");
+                : ("\u964d\u6e29\u72b6\u6001", "#E7EEF4", "#3D638A", "#3D638A");
         }
         return ("\u72b6\u6001\u672a\u77e5", "#EEF0F3", "#7E8C9E", "#FF7018");
     }

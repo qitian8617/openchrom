@@ -70,10 +70,10 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#D6E2F6"/>
+                <Setter TargetName="Bd" Property="Background" Value="#E4E7EC"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#2F6FEB"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#3D638A"/>
                 <Setter TargetName="Bd" Property="BorderThickness" Value="1"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -100,7 +100,7 @@
                 <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#2F6FEB"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#3D638A"/>
                 <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -111,62 +111,100 @@
   </UserControl.Resources>
   <DockPanel Width="600" LastChildFill="True" Background="#FFFFFF">
       <StackPanel DockPanel.Dock="Top" Background="#F7FAFD">
-        <DockPanel Height="36" Background="#F8FAFD">
-          <Border Width="28" Height="22" Margin="12,0,8,0" Background="#E0EDFF" CornerRadius="4" VerticalAlignment="Center">
-            <TextBlock Text="GC" FontSize="12" FontWeight="Bold" Foreground="#2F6FEB" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <DockPanel Height="28" Background="#F7FAFD">
+          <Border Width="28" Height="20" Margin="12,0,0,0" Background="#E7EEF4" CornerRadius="4" VerticalAlignment="Center" HorizontalAlignment="Left">
+            <TextBlock Text="GC" FontSize="12" FontWeight="Bold" Foreground="#3D638A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
-          <TextBlock Text="气相色谱仪控制平台" FontSize="16" FontWeight="Bold" Foreground="#16243A" VerticalAlignment="Center"/>
         </DockPanel>
         <UniformGrid Columns="6" Height="90" Background="#EEF2F7">
-          <Button Tag="0" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon0" Type="0" Width="42" Height="42" Active="True"/><TextBlock x:Name="NavLabel0" Text="主界面" FontSize="13" Foreground="#2F6FEB" FontWeight="Bold" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
-          <Button Tag="1" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon1" Type="1" Width="42" Height="42"/><TextBlock x:Name="NavLabel1" Text="柱箱" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
-          <Button Tag="2" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon2" Type="2" Width="42" Height="42"/><TextBlock x:Name="NavLabel2" Text="检测器" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
-          <Button Tag="3" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon3" Type="3" Width="42" Height="42"/><TextBlock x:Name="NavLabel3" Text="事件" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
-          <Button Tag="4" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon4" Type="4" Width="42" Height="42"/><TextBlock x:Name="NavLabel4" Text="秒表" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="0" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon0" Type="0" Width="42" Height="42" Active="True"/><TextBlock x:Name="NavLabel0" Text="主界面" FontSize="13" Foreground="#3D638A" FontWeight="Bold" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="1" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon1" Type="1" Width="42" Height="42"/><TextBlock x:Name="NavLabel1" Text="进样" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="2" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon2" Type="2" Width="42" Height="42"/><TextBlock x:Name="NavLabel2" Text="柱箱" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="3" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon3" Type="3" Width="42" Height="42"/><TextBlock x:Name="NavLabel3" Text="检测器" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
+          <Button Tag="4" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon4" Type="4" Width="42" Height="42"/><TextBlock x:Name="NavLabel4" Text="事件" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
           <Button Tag="5" Style="{StaticResource NavButton}" Click="Nav_Click"><StackPanel><local:NavIcon x:Name="NavIcon5" Type="5" Width="42" Height="42"/><TextBlock x:Name="NavLabel5" Text="设置" FontSize="13" Foreground="#7E8C9E" HorizontalAlignment="Center" Height="28" TextAlignment="Center"/></StackPanel></Button>
         </UniformGrid>
       </StackPanel>
       <Grid>
         <Grid x:Name="PageMain">
           <DockPanel Background="#F4F5F7" LastChildFill="True">
-            <DockPanel DockPanel.Dock="Top" Margin="8,6,8,4" LastChildFill="True">
-              <Border DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,1" BorderBrush="#8A1C1C" BorderThickness="1" Background="#F8ECEC" VerticalAlignment="Center">
-                <TextBlock FontSize="12" Foreground="#8A1C1C" Text="未验证新鲜度"/>
-              </Border>
-              <TextBlock x:Name="StatusText" FontSize="13" VerticalAlignment="Center" Text="未连接  192.168.1.30:8234"/>
-            </DockPanel>
-            <Border DockPanel.Dock="Bottom" Background="#F1F5FA" BorderBrush="#DAE1EA" BorderThickness="0,1,0,0" Padding="8,4,8,6">
+            <Border DockPanel.Dock="Bottom" Background="#F7FAFD" Padding="12,2,12,4">
               <StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                  <Button Content="设置" Width="62" Height="32" FontSize="13" Margin="0,0,8,0" Click="OpenSettings_Click"/>
-                  <Button Content="读取" Width="62" Height="32" FontSize="13" Click="ReadTemps_Click"/>
-                </StackPanel>
-                <TextBlock x:Name="AcqStatusText" Margin="2,6,2,0" FontSize="13" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" Text="采集状态: 待机"/>
-                <Border Margin="4,8,4,0" Padding="12,8" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1">
-                  <StackPanel>
-                    <Grid Margin="0,0,0,8">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="*"/>
-                      </Grid.ColumnDefinitions>
-                      <Button x:Name="ValveButton" Height="48" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" Background="#7E8C9E" BorderThickness="0" Click="ValveToggle_Click" Content="空气阀状态未知"/>
-                      <Button x:Name="IgniteButton" Grid.Column="2" Height="48" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" Background="#A32020" BorderThickness="0" Click="IgniteMain_Click" Content="执行点火流程"/>
-                    </Grid>
-                    <DockPanel Height="40" LastChildFill="True">
-                      <Button x:Name="HeatButton" DockPanel.Dock="Right" Width="150" Height="36" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" Background="#2F6FEB" BorderThickness="0" Click="HeatToggle_Click" Content="启动"/>
-                      <TextBlock Text="温度控制" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                <DockPanel Margin="6,0,6,4" LastChildFill="True">
+                  <Border x:Name="LinkLamp" DockPanel.Dock="Right" Width="44" Height="28" CornerRadius="3" Background="#9CA7B5" BorderBrush="#6B7380" BorderThickness="2" ToolTip="未联机">
+                    <TextBlock x:Name="LinkLampText" Text="离线" FontSize="10" FontWeight="Bold" Foreground="#F4F5F7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <Button DockPanel.Dock="Right" Content="读取" Width="62" Height="28" FontSize="13" Margin="0,0,8,0" Click="ReadTemps_Click"/>
+                  <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="#2A3542" Text="准备 / 故障"/>
+                </DockPanel>
+                <TextBlock x:Name="AcqStatusText" Margin="6,0,6,4" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" Text="采集状态: 待机"/>
+                <TextBlock x:Name="StatusText" Margin="6,0,6,4" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" Text="就绪"/>
+                <Grid Margin="0,0,0,4">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <StackPanel>
+                      <DockPanel Height="44">
+                        <Button x:Name="HeatButton" DockPanel.Dock="Right" Width="64" Height="44" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="HeatToggle_Click" Content="启动"/>
+                        <TextBlock Text="温度控制" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                      </DockPanel>
+                      <DockPanel Height="44" Margin="0,8,0,0">
+                        <Button x:Name="AnalysisButton" DockPanel.Dock="Right" Width="64" Height="44" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="AnalysisToggle_Click" Content="启动"/>
+                        <TextBlock Text="开始分析" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Column="2" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <StackPanel>
+                      <Button x:Name="ValveButton" Height="44" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#7E8C9E" BorderThickness="0" Click="ValveToggle_Click" Content="空气阀状态未知"/>
+                      <Button x:Name="IgniteButton" Margin="0,8,0,0" Height="44" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#FF7018" BorderThickness="0" Click="IgniteMain_Click" Content="执行点火流程"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.6*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <DockPanel VerticalAlignment="Center" LastChildFill="False">
+                      <TextBlock Text="秒表" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="ClockText" Margin="6,0,0,0" MinWidth="72" FontSize="18" FontWeight="Bold" FontFamily="Consolas" TextAlignment="Center" VerticalAlignment="Center" Text="00:00"/>
+                      <Button DockPanel.Dock="Right" Width="64" Height="36" Margin="4,0,0,0" FontSize="14" Click="WatchReset_Click" Content="自清"/>
+                      <Button x:Name="WatchStartButton" DockPanel.Dock="Right" Width="64" Height="36" Margin="4,0,0,0" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="HomeWatch_Click" Content="启动"/>
                     </DockPanel>
-                    <TextBlock x:Name="HeatText" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" Text="温控状态未知。停止仍可发送。"/>
-                    <TextBlock x:Name="ZoneText" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" Text="气压未读取。"/>
-                    <DockPanel Height="40" Margin="0,4,0,0" LastChildFill="True">
-                      <Button x:Name="AnalysisButton" DockPanel.Dock="Right" Width="150" Height="36" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" Background="#2F6FEB" BorderThickness="0" Click="AnalysisToggle_Click" Content="启动"/>
-                      <TextBlock Text="开始分析" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
-                    </DockPanel>
-                  </StackPanel>
-                </Border>
+                  </Border>
+                  <Border Grid.Column="2" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" Padding="10,6">
+                    <StackPanel>
+                      <TextBlock FontSize="14" FontWeight="Bold" Text="气体压力 (MPa)"/>
+                      <DockPanel Margin="0,2,0,0">
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" Text="氢气"/>
+                        <TextBlock x:Name="H2Value" DockPanel.Dock="Right" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" Text="—"/>
+                      </DockPanel>
+                      <DockPanel Margin="0,2,0,0">
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" Text="空气"/>
+                        <TextBlock x:Name="AirValue" DockPanel.Dock="Right" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" Text="—"/>
+                      </DockPanel>
+                      <DockPanel Margin="0,2,0,0">
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" Text="载气"/>
+                        <TextBlock x:Name="CarrierValue" DockPanel.Dock="Right" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" Text="—"/>
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+                <DockPanel Margin="4,4,0,0">
+                  <Border DockPanel.Dock="Right" Padding="6,1" BorderBrush="#8A1C1C" BorderThickness="1" Background="#F8ECEC" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Foreground="#8A1C1C" Text="未验证新鲜度"/>
+                  </Border>
+                  <TextBlock FontSize="12" Foreground="#7E8C9E" VerticalAlignment="Center" Text="版本: CtrlPanel"/>
+                </DockPanel>
               </StackPanel>
             </Border>
+            <TextBlock DockPanel.Dock="Top" Margin="22,4,12,0" FontSize="13" FontWeight="Bold" Foreground="#3D638A" Text="进样 → 色谱柱 → 检测器"/>
             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Background="#F4F5F7" VerticalAlignment="Stretch">
               <Grid Width="600" Margin="0,8,0,0" VerticalAlignment="Top" Background="#F4F5F7">
               <Canvas x:Name="SchematicCanvas" Width="556" Height="430" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#F4F5F7">
@@ -178,12 +216,12 @@
                 <TextBlock x:Name="ColumnCaption" FontSize="13" Foreground="#191C20" Text="色谱柱"/>
                 <Path x:Name="LeftPipe" Stroke="#8A6236" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                 <Path x:Name="RightPipe" Stroke="#8A6236" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                <Ellipse x:Name="GasDotA" Width="6" Height="6" Fill="#2F6FED" Visibility="Collapsed"/>
-                <Ellipse x:Name="GasDotB" Width="6" Height="6" Fill="#2F6FED" Visibility="Collapsed"/>
+                <Ellipse x:Name="GasDotA" Width="6" Height="6" Fill="#3D638A" Visibility="Collapsed"/>
+                <Ellipse x:Name="GasDotB" Width="6" Height="6" Fill="#3D638A" Visibility="Collapsed"/>
                 <Border x:Name="DetBorder" Background="#FFF7E8" BorderBrush="#D68910" BorderThickness="1" CornerRadius="8" Padding="4,6,4,6">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                      <Border Width="14" Height="14" Margin="0,0,4,0" CornerRadius="2" Background="#2F6FEB" VerticalAlignment="Center" IsHitTestVisible="False">
+                      <Border Width="14" Height="14" Margin="0,0,4,0" CornerRadius="2" Background="#3D638A" VerticalAlignment="Center" IsHitTestVisible="False">
                         <TextBlock Text="✓" FontSize="10" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Border>
                       <TextBlock Text="检测温度" FontSize="11" Foreground="#8A5A00" VerticalAlignment="Center"/>
@@ -196,7 +234,7 @@
                 <Border x:Name="InletBorder" Background="#EEF6FB" BorderBrush="#5A9BC8" BorderThickness="1" CornerRadius="8" Padding="4,6,4,6">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                      <Border Width="14" Height="14" Margin="0,0,4,0" CornerRadius="2" Background="#2F6FEB" VerticalAlignment="Center" IsHitTestVisible="False">
+                      <Border Width="14" Height="14" Margin="0,0,4,0" CornerRadius="2" Background="#3D638A" VerticalAlignment="Center" IsHitTestVisible="False">
                         <TextBlock Text="✓" FontSize="10" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Border>
                       <TextBlock Text="进样温度" FontSize="11" Foreground="#5A7A90" VerticalAlignment="Center"/>
@@ -209,7 +247,7 @@
                 <Border x:Name="OvenBorder" Background="#EEF6FB" BorderBrush="#5A9BC8" BorderThickness="1" CornerRadius="8" Padding="4,6,4,6">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                      <Border Width="14" Height="14" Margin="0,0,4,0" CornerRadius="2" Background="#2F6FEB" VerticalAlignment="Center" IsHitTestVisible="False">
+                      <Border Width="14" Height="14" Margin="0,0,4,0" CornerRadius="2" Background="#3D638A" VerticalAlignment="Center" IsHitTestVisible="False">
                         <TextBlock Text="✓" FontSize="10" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Border>
                       <TextBlock Text="柱箱温度" FontSize="11" Foreground="#5A7A90" VerticalAlignment="Center"/>
@@ -249,12 +287,38 @@
             </ScrollViewer>
           </DockPanel>
         </Grid>
+        <Grid x:Name="PageInlet" Visibility="Collapsed">
+          <StackPanel Margin="12">
+            <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="进样"/>
+            <Border Margin="0,8,0,0" Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+              <StackPanel>
+                <TextBlock FontSize="16" FontWeight="Bold" Text="进样1"/>
+                <TextBlock x:Name="InletPageActual" Margin="0,6,0,0" FontSize="18" FontWeight="Bold" Foreground="#C0392B" Text="—"/>
+                <TextBlock x:Name="InletPageStatus" FontSize="12" Foreground="#7E8C9E" Text="状态未知"/>
+                <TextBlock Margin="0,8,0,0" Text="温度设置值（℃）"/>
+                <DockPanel Margin="0,2,0,0">
+                  <Button DockPanel.Dock="Right" Content="确认" Width="72" Height="36" Margin="8,0,0,0" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteInletSet_Click"/>
+                  <TextBox x:Name="InletSet"/>
+                </DockPanel>
+                <Button Margin="0,8,0,0" HorizontalAlignment="Left" Width="120" Height="36" Content="加热" Click="InletHeat_Click"/>
+              </StackPanel>
+            </Border>
+            <Border Margin="0,8,0,0" Padding="12,10" Background="#F4F5F7" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+              <TextBlock Text="进样2  未安装"/>
+            </Border>
+            <Border Margin="0,8,0,0" Padding="12,10" Background="#F4F5F7" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+              <TextBlock Text="辅助  未安装"/>
+            </Border>
+            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#7E8C9E" Text="确认只下发进样设定。主界面的温度控制仍会同时启动进样、检测器和柱箱。"/>
+          </StackPanel>
+        </Grid>
         <Grid x:Name="PageOven" Visibility="Collapsed">
           <StackPanel Margin="8">
-            <TextBlock TextWrapping="Wrap" Text="只发送操作者填入的温程。空表不发送，也不填一套默认程序。"/>
+            <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="柱箱程序"/>
+            <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="只发送操作者填入的温程。空表不发送，也不填一套默认程序。初温那一行速率留空，不可改；写入时这一格固定为 0。后面的阶梯仍要写速率。"/>
             <TextBlock Margin="0,6,0,0" Text="最高温度 / 平衡 / 稳定秒 / 循环0或1"/>
             <TextBox x:Name="OvenHead" Margin="0,2,0,0"/>
-            <TextBlock Margin="0,6,0,0" Text="阶梯：每行 速率 温度 保持，最多 8 行"/>
+            <TextBlock Margin="0,6,0,0" Text="阶梯：第一行只写 温度 保持。后面每行 速率 温度 保持，最多 8 行"/>
             <TextBox x:Name="OvenRows" AcceptsReturn="True" Height="90" Margin="0,2,0,0"/>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
               <Button Content="读取温程" Width="100" Margin="0,0,8,0" Click="ReadProgram_Click"/>
@@ -264,58 +328,72 @@
           </StackPanel>
         </Grid>
         <Grid x:Name="PageDetector" Visibility="Collapsed">
-          <StackPanel Margin="8">
-            <TextBlock x:Name="DetText" TextWrapping="Wrap" Text="氢气、空气、火焰、电流：未读取。点火应答不代表火焰已着。"/>
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-              <Button Content="读取气压和FID" Width="130" Margin="0,0,8,0" Click="ReadDetector_Click"/>
-              <Button Content="点火" Width="70" Margin="0,0,8,0" Click="Ignite_Click"/>
-              <Button Content="开空气阀" Width="90" Margin="0,0,8,0" Click="ValveOn_Click"/>
-              <Button Content="关空气阀" Width="90" Margin="0,0,8,0" Click="ValveOff_Click"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-              <Button Content="自动点火开" Width="110" Margin="0,0,8,0" Click="AutoOn_Click"/>
-              <Button Content="自动点火关" Width="110" Click="AutoOff_Click"/>
-            </StackPanel>
+          <StackPanel Margin="12">
+            <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="检测器"/>
+            <Border Margin="0,8,0,0" Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+              <StackPanel>
+                <TextBlock FontSize="16" FontWeight="Bold" Text="检测器1  FID"/>
+                <TextBlock x:Name="DetPageActual" Margin="0,6,0,0" FontSize="18" FontWeight="Bold" Foreground="#C0392B" Text="—"/>
+                <TextBlock x:Name="DetPageStatus" FontSize="12" Foreground="#7E8C9E" Text="状态未知"/>
+                <TextBlock Margin="0,8,0,0" Text="温度设置值（℃）"/>
+                <DockPanel Margin="0,2,0,0">
+                  <Button DockPanel.Dock="Right" Content="确认" Width="72" Height="36" Margin="8,0,0,0" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteDetectorSet_Click"/>
+                  <TextBox x:Name="DetSet"/>
+                </DockPanel>
+                <Button Margin="0,8,0,0" HorizontalAlignment="Left" Width="120" Height="36" Content="加热" Click="DetectorHeat_Click"/>
+              </StackPanel>
+            </Border>
+            <Border Margin="0,8,0,0" Padding="12,10" Background="#F4F5F7" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+              <TextBlock Text="检测器2  未安装"/>
+            </Border>
+            <Border Margin="0,8,0,0" Padding="12,10" Background="#F4F5F7" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+              <TextBlock Text="检测器3  未安装"/>
+            </Border>
+            <Border Margin="0,8,0,0" Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+              <StackPanel>
+                <TextBlock FontSize="16" FontWeight="Bold" Text="自动点火"/>
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="#7E8C9E" Text="空气阀和点火在主界面。这一页不再放这两颗按钮。"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                  <Button Content="自动点火开" Width="110" Margin="0,0,8,0" Click="AutoOn_Click"/>
+                  <Button Content="自动点火关" Width="110" Click="AutoOff_Click"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="DetText" Margin="0,8,0,0" TextWrapping="Wrap" Text="氢气、空气、火焰、电流：未读取。点火应答不代表火焰已着。"/>
+            <Button Content="读取气压和FID" HorizontalAlignment="Left" Margin="0,8,0,0" Click="ReadDetector_Click"/>
           </StackPanel>
         </Grid>
         <Grid x:Name="PageEvents" Visibility="Collapsed">
-          <StackPanel Margin="8">
-            <TextBlock TextWrapping="Wrap" Text="这里只保存已经读到的故障记录，不向仪器发送定时或触发命令，也不放入示例事件。"/>
-            <ListBox x:Name="Events" Height="180" Margin="0,6,0,0"/>
+          <StackPanel Margin="12">
+            <DockPanel>
+              <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="时间事件"/>
+              <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#7E8C9E" Text="0 / 8 组"/>
+            </DockPanel>
+            <Border Margin="0,8,0,0" Padding="0,8,12,8" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Width="3" Margin="0,0,12,0" Background="#3D638A"/>
+                <StackPanel>
+                  <TextBlock FontWeight="Bold" Text="预留 / 待协议接入"/>
+                  <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#7E8C9E" Text="时间从分析开始 00:00 计。六路输出只留在本机，待协议接入，不会下发仪器。"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Text="下面是已经读到的本机故障记录，不是时间事件表，也不向仪器发送定时或触发命令。"/>
+            <ListBox x:Name="Events" Height="160" Margin="0,6,0,0"/>
             <Button Content="清除本机记录" HorizontalAlignment="Left" Margin="0,6,0,0" Click="ClearEvents_Click"/>
-          </StackPanel>
-        </Grid>
-        <Grid x:Name="PageWatch" Visibility="Collapsed">
-          <StackPanel Margin="8">
-            <TextBlock Text="本机计时，不向仪器发送命令。"/>
-            <TextBlock x:Name="WatchText" Margin="0,8,0,0" FontSize="20" Text="00:00"/>
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-              <Button Content="开始" Width="70" Margin="0,0,8,0" Click="WatchStart_Click"/>
-              <Button Content="停止" Width="70" Margin="0,0,8,0" Click="WatchStop_Click"/>
-              <Button Content="归零" Width="70" Click="WatchReset_Click"/>
-            </StackPanel>
           </StackPanel>
         </Grid>
         <Grid x:Name="PageSettings" Visibility="Collapsed" Background="#F1F5FA">
           <DockPanel>
             <UniformGrid DockPanel.Dock="Top" Columns="4" Height="44" Background="#FFFFFF">
-              <Button x:Name="SettingTab0" Tag="0" Style="{StaticResource SettingTabButton}" Content="温度校准" Click="SettingTab_Click" Foreground="#FFFFFF" Background="#2A3542"/>
-              <Button x:Name="SettingTab1" Tag="1" Style="{StaticResource SettingTabButton}" Content="PID设置" Click="SettingTab_Click"/>
-              <Button x:Name="SettingTab2" Tag="2" Style="{StaticResource SettingTabButton}" Content="参数设置" Click="SettingTab_Click"/>
-              <Button x:Name="SettingTab3" Tag="3" Style="{StaticResource SettingTabButton}" Content="通讯" Click="SettingTab_Click"/>
+              <Button x:Name="SettingTab0" Tag="0" Style="{StaticResource SettingTabButton}" Content="PID" Click="SettingTab_Click" Foreground="#FFFFFF" Background="#2A3542"/>
+              <Button x:Name="SettingTab1" Tag="1" Style="{StaticResource SettingTabButton}" Content="参数" Click="SettingTab_Click"/>
+              <Button x:Name="SettingTab2" Tag="2" Style="{StaticResource SettingTabButton}" Content="通讯" Click="SettingTab_Click"/>
+              <Button x:Name="SettingTab3" Tag="3" Style="{StaticResource SettingTabButton}" Content="日志" Click="SettingTab_Click"/>
             </UniformGrid>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
               <Grid Margin="8">
-                <StackPanel x:Name="SettingsCalib">
-                  <TextBlock FontSize="18" FontWeight="Bold" Foreground="#16243A" Text="温度校准"/>
-                  <TextBlock Margin="0,8,0,0" Text="温度校准设定（℃），空着不发送"/>
-                  <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                    <TextBox x:Name="InletSet" Width="80" Margin="0,0,8,0"/>
-                    <TextBox x:Name="DetSet" Width="80" Margin="0,0,8,0"/>
-                    <Button Content="写入进样口/检测器设定" Click="WriteCalibration_Click"/>
-                  </StackPanel>
-                </StackPanel>
-                <StackPanel x:Name="SettingsPid" Visibility="Collapsed">
+                <StackPanel x:Name="SettingsPid">
                   <TextBlock FontSize="18" FontWeight="Bold" Foreground="#16243A" Text="PID设置"/>
                   <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="PID 写入需要本进程口令。不读取 OpenChrom 口令，没有默认口令。"/>
                   <PasswordBox x:Name="EngineerPassword" Width="180" HorizontalAlignment="Left" Margin="0,2,0,0"/>
@@ -373,13 +451,60 @@
                     <Button Content="仅 A 归零 (1,0,5)" Width="140" Margin="0,0,0,4" Click="HwZero_Click"/>
                   </WrapPanel>
                   <TextBlock x:Name="DllText" Margin="0,8,0,0" TextWrapping="Wrap" Text="尚未加载 DLL。返回 1 只表示找到 HWClass 并发出消息，不是采集成功，也不是 HW 已在记录。返回 0 表示没有找到该窗口。"/>
-                  <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="通信页不发送 READ_NET_CONFIG 或写网络。那些命令没有列入可发送集合。"/>
+                  <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="这一页是 PC 反控，不是安卓本机联网页。点连接才发送 HELLO PC 并取得写锁。启动不会自动连接，也不会再发一次 HELLO 去抢已经在线的 PC。安卓在 PC 在线时只读，急停仍可发。断开后固件把所有者设回 NONE。这里不发送 READ_NET_CONFIG 或写网络。"/>
                   <Button Content="读取控制状态" HorizontalAlignment="Left" Margin="0,4,0,0" Click="ReadStatus_Click"/>
                   <TextBlock x:Name="LinkText" Margin="0,4,0,0" TextWrapping="Wrap" Text="控制状态未读取"/>
+                </StackPanel>
+                <StackPanel x:Name="SettingsLog" Visibility="Collapsed">
+                  <TextBlock FontSize="18" FontWeight="Bold" Foreground="#16243A" Text="日志"/>
+                  <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="时间、类型和记录都来自本机已经读到的故障。离开设置会重新锁上。"/>
+                  <ListBox x:Name="SettingsEvents" Height="180" Margin="0,6,0,0"/>
+                  <Button Content="清除本机记录" HorizontalAlignment="Left" Margin="0,6,0,0" Click="ClearEvents_Click"/>
                 </StackPanel>
               </Grid>
             </ScrollViewer>
           </DockPanel>
+          <Grid x:Name="SettingsLock" Background="#F7FAFD">
+            <DockPanel Margin="18,8,18,8">
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button x:Name="LangZh" Content="中文" Width="108" Height="36" Margin="0,0,10,0" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="LangZh_Click"/>
+                <Button x:Name="LangEn" Content="English" Width="108" Height="36" FontWeight="Bold" Foreground="#2A3542" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" Click="LangEn_Click"/>
+              </StackPanel>
+              <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="8" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
+                <UniformGrid Columns="3">
+                  <Button Content="1" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="1"/>
+                  <Button Content="2" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="2"/>
+                  <Button Content="3" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="3"/>
+                  <Button Content="4" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="4"/>
+                  <Button Content="5" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="5"/>
+                  <Button Content="6" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="6"/>
+                  <Button Content="7" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="7"/>
+                  <Button Content="8" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="8"/>
+                  <Button Content="9" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="9"/>
+                  <Button Content="·" Height="40" Margin="3" FontSize="18" IsEnabled="False"/>
+                  <Button Content="0" Height="40" Margin="3" FontSize="18" Click="PinDigit_Click" Tag="0"/>
+                  <Button x:Name="PinBackKey" Content="退格" Height="40" Margin="3" FontSize="16" Click="PinBack_Click"/>
+                  <Button x:Name="PinClearKey" Content="清除" Height="40" Margin="3" FontSize="16" Click="PinClear_Click"/>
+                  <Button x:Name="PinOkKey" Content="确认" Height="40" Margin="3" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="PinOk_Click"/>
+                  <Button x:Name="PinLeaveKey" Content="返回" Height="40" Margin="3" FontSize="16" Click="PinLeave_Click"/>
+                </UniformGrid>
+              </Border>
+              <Border Margin="0,12,0,0" Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                <StackPanel>
+                  <TextBlock x:Name="PinPrompt" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Text="请输入6位数字密码"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin0" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin1" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin2" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin3" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin4" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <Border Width="36" Height="40" Margin="3,0" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="6" Background="#F7FAFD"><TextBlock x:Name="Pin5" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                  </StackPanel>
+                  <TextBlock x:Name="PinError" Margin="0,6,0,0" Height="18" Foreground="#EB5384" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+            </DockPanel>
+          </Grid>
         </Grid>
       </Grid>
     </DockPanel>

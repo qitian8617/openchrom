@@ -4,7 +4,7 @@ using System.Windows.Media;
 namespace HwMinimal.CtrlPanel;
 
 /// <summary>
-/// The six strokes from MainActivity.NavIconView. Active fills a blue rounded square and draws white.
+/// The six strokes from the 2026-12-04 NavIconView. Active fills a steel rounded square and draws white.
 /// </summary>
 public sealed class NavIcon : FrameworkElement
 {
@@ -44,9 +44,9 @@ public sealed class NavIcon : FrameworkElement
         pen.Freeze();
         if (Active)
         {
-            var fill = new SolidColorBrush(Color.FromRgb(0x2F, 0x6F, 0xEB));
+            var fill = new SolidColorBrush(Color.FromRgb(0x3D, 0x63, 0x8A));
             fill.Freeze();
-            dc.DrawRoundedRectangle(fill, null, new Rect(0, 0, ActualWidth, ActualHeight), s * 0.12, s * 0.12);
+            dc.DrawRoundedRectangle(fill, null, new Rect(0, 0, ActualWidth, ActualHeight), s * 0.14, s * 0.14);
         }
         switch (Type)
         {
@@ -54,21 +54,30 @@ public sealed class NavIcon : FrameworkElement
                 DrawHome(dc, pen, s);
                 break;
             case 1:
-                DrawHeat(dc, pen, s);
+                DrawInlet(dc, pen, s);
                 break;
             case 2:
-                DrawDetector(dc, pen, s);
+                DrawHeat(dc, pen, s);
                 break;
             case 3:
-                DrawClipboard(dc, pen, s);
+                DrawDetector(dc, pen, s);
                 break;
             case 4:
-                DrawTimer(dc, pen, s);
+                DrawClipboard(dc, pen, s);
                 break;
             default:
                 DrawGear(dc, pen, s);
                 break;
         }
+    }
+
+    private static void DrawInlet(DrawingContext dc, Pen pen, double s)
+    {
+        dc.DrawRoundedRectangle(null, pen, new Rect(s * 0.34, s * 0.22, s * 0.32, s * 0.34), s * 0.06, s * 0.06);
+        dc.DrawLine(pen, P(s, 0.42, 0.14), P(s, 0.58, 0.14));
+        dc.DrawLine(pen, P(s, 0.50, 0.14), P(s, 0.50, 0.24));
+        dc.DrawLine(pen, P(s, 0.50, 0.56), P(s, 0.50, 0.76));
+        dc.DrawLine(pen, P(s, 0.38, 0.76), P(s, 0.62, 0.76));
     }
 
     private static void DrawHome(DrawingContext dc, Pen pen, double s)
@@ -118,14 +127,6 @@ public sealed class NavIcon : FrameworkElement
         dc.DrawRoundedRectangle(null, pen, new Rect(s * 0.38, s * 0.12, s * 0.24, s * 0.13), s * 0.04, s * 0.04);
         dc.DrawLine(pen, P(s, 0.36, 0.42), P(s, 0.64, 0.42));
         dc.DrawLine(pen, P(s, 0.36, 0.56), P(s, 0.64, 0.56));
-    }
-
-    private static void DrawTimer(DrawingContext dc, Pen pen, double s)
-    {
-        dc.DrawEllipse(null, pen, P(s, 0.5, 0.52), s * 0.28, s * 0.28);
-        dc.DrawLine(pen, P(s, 0.5, 0.52), P(s, 0.5, 0.34));
-        dc.DrawLine(pen, P(s, 0.5, 0.52), P(s, 0.64, 0.58));
-        dc.DrawLine(pen, P(s, 0.42, 0.16), P(s, 0.58, 0.16));
     }
 
     private static void DrawGear(DrawingContext dc, Pen pen, double s)
