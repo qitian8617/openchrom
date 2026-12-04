@@ -108,6 +108,17 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="TableBox" TargetType="TextBox">
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="Padding" Value="6,0"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="BorderBrush" Value="#D5DDE6"/>
+      <Setter Property="BorderThickness" Value="0,0,1,1"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
   </UserControl.Resources>
   <DockPanel Width="600" LastChildFill="True" Background="#FFFFFF">
       <StackPanel DockPanel.Dock="Top" Background="#F7FAFD">
@@ -287,179 +298,527 @@
             </ScrollViewer>
           </DockPanel>
         </Grid>
-        <Grid x:Name="PageInlet" Visibility="Collapsed">
-          <StackPanel Margin="12">
-            <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="进样"/>
-            <Border Margin="0,8,0,0" Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
-              <StackPanel>
-                <TextBlock FontSize="16" FontWeight="Bold" Text="进样1"/>
-                <TextBlock x:Name="InletPageActual" Margin="0,6,0,0" FontSize="18" FontWeight="Bold" Foreground="#C0392B" Text="—"/>
-                <TextBlock x:Name="InletPageStatus" FontSize="12" Foreground="#7E8C9E" Text="状态未知"/>
-                <TextBlock Margin="0,8,0,0" Text="温度设置值（℃）"/>
-                <DockPanel Margin="0,2,0,0">
-                  <Button DockPanel.Dock="Right" Content="确认" Width="72" Height="36" Margin="8,0,0,0" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteInletSet_Click"/>
-                  <TextBox x:Name="InletSet"/>
-                </DockPanel>
-                <Button Margin="0,8,0,0" HorizontalAlignment="Left" Width="120" Height="36" Content="加热" Click="InletHeat_Click"/>
-              </StackPanel>
-            </Border>
-            <Border Margin="0,8,0,0" Padding="12,10" Background="#F4F5F7" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
-              <TextBlock Text="进样2  未安装"/>
-            </Border>
-            <Border Margin="0,8,0,0" Padding="12,10" Background="#F4F5F7" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
-              <TextBlock Text="辅助  未安装"/>
-            </Border>
-            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#7E8C9E" Text="确认只下发进样设定。主界面的温度控制仍会同时启动进样、检测器和柱箱。"/>
-          </StackPanel>
-        </Grid>
-        <Grid x:Name="PageOven" Visibility="Collapsed">
-          <StackPanel Margin="8">
-            <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="柱箱程序"/>
-            <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="只发送操作者填入的温程。空表不发送，也不填一套默认程序。初温那一行速率留空，不可改；写入时这一格固定为 0。后面的阶梯仍要写速率。"/>
-            <TextBlock Margin="0,6,0,0" Text="最高温度 / 平衡 / 稳定秒 / 循环0或1"/>
-            <TextBox x:Name="OvenHead" Margin="0,2,0,0"/>
-            <TextBlock Margin="0,6,0,0" Text="阶梯：第一行只写 温度 保持。后面每行 速率 温度 保持，最多 8 行"/>
-            <TextBox x:Name="OvenRows" AcceptsReturn="True" Height="90" Margin="0,2,0,0"/>
-            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-              <Button Content="读取温程" Width="100" Margin="0,0,8,0" Click="ReadProgram_Click"/>
-              <Button Content="写入温程" Width="100" Click="WriteProgram_Click"/>
-            </StackPanel>
-            <TextBlock x:Name="OvenText" Margin="0,6,0,0" TextWrapping="Wrap" Text="温程未读取"/>
-          </StackPanel>
-        </Grid>
-        <Grid x:Name="PageDetector" Visibility="Collapsed">
-          <StackPanel Margin="12">
-            <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="检测器"/>
-            <Border Margin="0,8,0,0" Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
-              <StackPanel>
-                <TextBlock FontSize="16" FontWeight="Bold" Text="检测器1  FID"/>
-                <TextBlock x:Name="DetPageActual" Margin="0,6,0,0" FontSize="18" FontWeight="Bold" Foreground="#C0392B" Text="—"/>
-                <TextBlock x:Name="DetPageStatus" FontSize="12" Foreground="#7E8C9E" Text="状态未知"/>
-                <TextBlock Margin="0,8,0,0" Text="温度设置值（℃）"/>
-                <DockPanel Margin="0,2,0,0">
-                  <Button DockPanel.Dock="Right" Content="确认" Width="72" Height="36" Margin="8,0,0,0" FontWeight="Bold" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteDetectorSet_Click"/>
-                  <TextBox x:Name="DetSet"/>
-                </DockPanel>
-                <Button Margin="0,8,0,0" HorizontalAlignment="Left" Width="120" Height="36" Content="加热" Click="DetectorHeat_Click"/>
-              </StackPanel>
-            </Border>
-            <Border Margin="0,8,0,0" Padding="12,10" Background="#F4F5F7" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
-              <TextBlock Text="检测器2  未安装"/>
-            </Border>
-            <Border Margin="0,8,0,0" Padding="12,10" Background="#F4F5F7" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
-              <TextBlock Text="检测器3  未安装"/>
-            </Border>
-            <Border Margin="0,8,0,0" Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
-              <StackPanel>
-                <TextBlock FontSize="16" FontWeight="Bold" Text="自动点火"/>
-                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="#7E8C9E" Text="空气阀和点火在主界面。这一页不再放这两颗按钮。"/>
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                  <Button Content="自动点火开" Width="110" Margin="0,0,8,0" Click="AutoOn_Click"/>
-                  <Button Content="自动点火关" Width="110" Click="AutoOff_Click"/>
-                </StackPanel>
-              </StackPanel>
-            </Border>
-            <TextBlock x:Name="DetText" Margin="0,8,0,0" TextWrapping="Wrap" Text="氢气、空气、火焰、电流：未读取。点火应答不代表火焰已着。"/>
-            <Button Content="读取气压和FID" HorizontalAlignment="Left" Margin="0,8,0,0" Click="ReadDetector_Click"/>
-          </StackPanel>
-        </Grid>
-        <Grid x:Name="PageEvents" Visibility="Collapsed">
-          <StackPanel Margin="12">
-            <DockPanel>
-              <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="时间事件"/>
-              <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#7E8C9E" Text="0 / 8 组"/>
-            </DockPanel>
-            <Border Margin="0,8,0,0" Padding="0,8,12,8" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
-              <DockPanel>
-                <Border DockPanel.Dock="Left" Width="3" Margin="0,0,12,0" Background="#3D638A"/>
+        <Grid x:Name="PageInlet" Visibility="Collapsed" Background="#F4F7FA">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="14,12,14,12">
+              <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="进样"/>
+              <Border Margin="0,10,0,8" Padding="14,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
                 <StackPanel>
-                  <TextBlock FontWeight="Bold" Text="预留 / 待协议接入"/>
-                  <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#7E8C9E" Text="时间从分析开始 00:00 计。六路输出只留在本机，待协议接入，不会下发仪器。"/>
+                  <DockPanel Height="36">
+                    <Button x:Name="InletHeatButton" DockPanel.Dock="Right" Width="88" Height="36" Content="启动" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="InletHeat_Click"/>
+                    <TextBlock Text="进样1" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <Grid Margin="0,8,0,0" Height="32">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="28"/>
+                      <ColumnDefinition Width="72"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="温度设置值" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                    <TextBox x:Name="InletSet" Grid.Column="1" Height="32" VerticalContentAlignment="Center" Padding="8,0" BorderBrush="#3D638A" BorderThickness="1" HorizontalContentAlignment="Right"/>
+                    <TextBlock Grid.Column="2" Text="℃" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#7E8C9E"/>
+                    <Button Grid.Column="3" Content="确认" Height="32" Margin="4,0,0,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteInletSet_Click"/>
+                  </Grid>
+                  <Grid Margin="0,6,0,0" Height="32">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="28"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="温度当前值" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                    <Border Grid.Column="1" Background="#FAFCFF" BorderBrush="#D5DDE6" BorderThickness="1" CornerRadius="4">
+                      <TextBlock x:Name="InletPageActual" Margin="8,0" FontSize="16" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Text="—"/>
+                    </Border>
+                    <TextBlock Grid.Column="2" Text="℃" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#7E8C9E"/>
+                  </Grid>
+                  <Grid Margin="0,6,0,0" Height="32">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="28"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="加热状态" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                    <Border Grid.Column="1" CornerRadius="14" Background="#7E8C9E" HorizontalAlignment="Right" Padding="10,0" Height="24">
+                      <TextBlock x:Name="InletPageStatus" FontSize="12" Foreground="#FFFFFF" VerticalAlignment="Center" Text="状态未知"/>
+                    </Border>
+                  </Grid>
                 </StackPanel>
+              </Border>
+              <Border Margin="0,0,0,8" Padding="14,10" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <StackPanel>
+                  <DockPanel Height="36">
+                    <Button DockPanel.Dock="Right" Width="88" Height="36" Content="启动" IsEnabled="False" Foreground="#B0B8C2" Background="#D6DBE2" BorderThickness="0"/>
+                    <TextBlock Text="进样2" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <TextBlock Margin="0,6,0,0" Foreground="#9AA3B0" Text="温度设置值          —"/>
+                  <TextBlock Margin="0,4,0,0" Foreground="#9AA3B0" Text="温度当前值          —"/>
+                  <TextBlock Margin="0,4,0,0" Foreground="#9AA3B0" Text="加热状态            未安装"/>
+                </StackPanel>
+              </Border>
+              <Border Padding="14,10" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <StackPanel>
+                  <DockPanel Height="36">
+                    <Button DockPanel.Dock="Right" Width="88" Height="36" Content="启动" IsEnabled="False" Foreground="#B0B8C2" Background="#D6DBE2" BorderThickness="0"/>
+                    <TextBlock Text="辅助" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <TextBlock Margin="0,6,0,0" Foreground="#9AA3B0" Text="加热状态            未安装"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+        <Grid x:Name="PageOven" Visibility="Collapsed" Background="#F4F7FA">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="8,8,8,12">
+              <TextBlock Margin="6,4,0,0" FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="柱箱升温程序"/>
+              <Grid Margin="6,12,6,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock FontSize="13" Text="最高温度限制"/>
+                  <DockPanel Margin="0,4,8,0">
+                    <TextBlock DockPanel.Dock="Right" Width="28" VerticalAlignment="Center" Text="℃"/>
+                    <TextBox x:Name="OvenMax" Height="36"/>
+                  </DockPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock FontSize="13" Text="平衡时间"/>
+                  <DockPanel Margin="0,4,0,0">
+                    <TextBlock DockPanel.Dock="Right" Width="36" VerticalAlignment="Center" Text="min"/>
+                    <TextBox x:Name="OvenEquil" Height="36"/>
+                  </DockPanel>
+                </StackPanel>
+              </Grid>
+              <Grid Margin="6,8,6,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock FontSize="13" Text="连续稳定时间"/>
+                  <DockPanel Margin="0,4,8,0">
+                    <TextBlock DockPanel.Dock="Right" Width="28" VerticalAlignment="Center" Text="s"/>
+                    <TextBox x:Name="OvenStable" Height="36"/>
+                  </DockPanel>
+                </StackPanel>
+                <CheckBox x:Name="OvenLoop" Grid.Column="1" VerticalAlignment="Bottom" Margin="8,0,0,8" FontSize="14" Content="循环"/>
+              </Grid>
+              <TextBlock Margin="6,14,0,6" FontSize="16" FontWeight="Bold" Text="升温阶段设置"/>
+              <Border Margin="6,0" Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="1" CornerRadius="4">
+                <StackPanel>
+                  <Grid Height="42" Background="#EEF2F7">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="0.8*"/>
+                      <ColumnDefinition Width="1.1*"/>
+                      <ColumnDefinition Width="1.1*"/>
+                      <ColumnDefinition Width="1.1*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="阶数" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="1" Text="速率(℃/min)" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="2" Text="温度(℃)" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="3" Text="保持(min)" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                  </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="初温" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <Border Grid.Column="1" Background="#F4F7FA" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1"/>
+                <TextBox x:Name="OvenT0" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH0" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR1" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT1" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH1" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR2" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT2" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH2" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="4" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR3" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT3" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH3" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="5" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR4" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT4" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH4" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="6" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR5" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT5" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH5" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="7" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR6" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT6" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH6" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+              <Grid Height="36">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="0.8*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="0,0,1,1">
+                  <TextBlock Text="8" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                </Border>
+                <TextBox x:Name="OvenR7" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenT7" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                <TextBox x:Name="OvenH7" Grid.Column="3" Style="{StaticResource TableBox}"/>
+              </Grid>
+                </StackPanel>
+              </Border>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                <Button Content="应用配置" Width="160" Height="44" Margin="0,0,16,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteProgram_Click"/>
+                <Button Content="重置" Width="120" Height="44" Click="ResetProgram_Click"/>
+                <Button Content="读取" Width="88" Height="44" Margin="16,0,0,0" Click="ReadProgram_Click"/>
+              </StackPanel>
+              <TextBlock x:Name="OvenText" Margin="12,8,12,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+        <Grid x:Name="PageDetector" Visibility="Collapsed" Background="#F4F7FA">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="14,12,14,12">
+              <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="检测器设置 (FID)"/>
+              <Border Margin="0,10,0,8" Padding="14,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
+                <StackPanel>
+                  <DockPanel Height="36">
+                    <Button x:Name="DetectorHeatButton" DockPanel.Dock="Right" Width="88" Height="36" Content="启动" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="DetectorHeat_Click"/>
+                    <Border DockPanel.Dock="Left" Margin="8,0,0,0" Padding="8,0" Height="24" CornerRadius="4" Background="#E7EEF4" VerticalAlignment="Center">
+                      <TextBlock Text="FID" FontSize="12" FontWeight="Bold" Foreground="#3D638A" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="检测器1" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <Grid Margin="0,8,0,0" Height="32">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="28"/>
+                      <ColumnDefinition Width="72"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="温度设置值" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                    <TextBox x:Name="DetSet" Grid.Column="1" Height="32" VerticalContentAlignment="Center" Padding="8,0" BorderBrush="#3D638A" BorderThickness="1" HorizontalContentAlignment="Right"/>
+                    <TextBlock Grid.Column="2" Text="℃" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#7E8C9E"/>
+                    <Button Grid.Column="3" Content="确认" Height="32" Margin="4,0,0,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WriteDetectorSet_Click"/>
+                  </Grid>
+                  <Grid Margin="0,6,0,0" Height="32">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="28"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="温度当前值" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                    <Border Grid.Column="1" Background="#FAFCFF" BorderBrush="#D5DDE6" BorderThickness="1" CornerRadius="4">
+                      <TextBlock x:Name="DetPageActual" Margin="8,0" FontSize="16" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Text="—"/>
+                    </Border>
+                    <TextBlock Grid.Column="2" Text="℃" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#7E8C9E"/>
+                  </Grid>
+                  <Grid Margin="0,6,0,0" Height="32">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="28"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="加热状态" VerticalAlignment="Center" Foreground="#7E8C9E" FontSize="14"/>
+                    <Border Grid.Column="1" CornerRadius="14" Background="#7E8C9E" HorizontalAlignment="Right" Padding="10,0" Height="24">
+                      <TextBlock x:Name="DetPageStatus" FontSize="12" Foreground="#FFFFFF" VerticalAlignment="Center" Text="状态未知"/>
+                    </Border>
+                  </Grid>
+                </StackPanel>
+              </Border>
+              <Border Margin="0,0,0,8" Padding="14,10" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <DockPanel Height="36">
+                  <Button DockPanel.Dock="Right" Width="88" Height="36" Content="启动" IsEnabled="False" Foreground="#B0B8C2" Background="#D6DBE2" BorderThickness="0"/>
+                  <TextBlock Text="检测器2    未安装" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Border Margin="0,0,0,8" Padding="14,10" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <DockPanel Height="36">
+                  <Button DockPanel.Dock="Right" Width="88" Height="36" Content="启动" IsEnabled="False" Foreground="#B0B8C2" Background="#D6DBE2" BorderThickness="0"/>
+                  <TextBlock Text="检测器3    未安装" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Border Padding="20,14" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
+                <StackPanel>
+                  <DockPanel Height="42">
+                    <CheckBox x:Name="AutoIgnite" DockPanel.Dock="Right" VerticalAlignment="Center" Checked="AutoIgnite_Checked" Unchecked="AutoIgnite_Unchecked"/>
+                    <TextBlock Text="自动点火" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="#7E8C9E" TextWrapping="Wrap" Text="当检测器温度 &gt; 150°C 时自动执行点火逻辑"/>
+                  <TextBlock x:Name="DetText" Margin="0,8,0,0" FontSize="13" Foreground="#7E8C9E" Text="火焰 —    电流 —"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+        <Grid x:Name="PageEvents" Visibility="Collapsed" Background="#F4F7FA">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="14,12,14,12">
+              <DockPanel>
+                <TextBlock x:Name="EventCount" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="13" Foreground="#7E8C9E" Text="0 / 8 组"/>
+                <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" Text="时间事件"/>
               </DockPanel>
-            </Border>
-            <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Text="下面是已经读到的本机故障记录，不是时间事件表，也不向仪器发送定时或触发命令。"/>
-            <ListBox x:Name="Events" Height="160" Margin="0,6,0,0"/>
-            <Button Content="清除本机记录" HorizontalAlignment="Left" Margin="0,6,0,0" Click="ClearEvents_Click"/>
-          </StackPanel>
+              <Border Margin="0,8,0,0" Padding="0,8,12,8" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Width="3" Margin="0,0,12,0" Background="#3D638A"/>
+                  <StackPanel>
+                    <TextBlock FontWeight="Bold" Text="预留 / 待协议接入"/>
+                    <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap" Text="时间从分析开始 00:00 计。六路输出只留在本机。"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <UniformGrid x:Name="EventChannels" Columns="6" Margin="0,10,0,0" Height="42"/>
+              <Border Margin="0,10,0,0" Background="#FFFFFF" BorderBrush="#D5DDE6" BorderThickness="1" CornerRadius="8">
+                <StackPanel>
+                  <Grid Height="36" Background="#EEF2F7">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="0.7*"/>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="1.2*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="组" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="开启" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="关闭" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Grid>
+                  <StackPanel x:Name="EventTable"/>
+                </StackPanel>
+              </Border>
+              <Border Margin="0,10,0,0" Padding="8" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Width="72" Height="34" Content="应用" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="EventLoopApply_Click"/>
+                  <TextBox x:Name="EventPeriod" DockPanel.Dock="Right" Width="84" Height="34" Margin="8,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Text="00:00"/>
+                  <TextBlock DockPanel.Dock="Right" Width="48" VerticalAlignment="Center" Foreground="#7E8C9E" Text="周期"/>
+                  <CheckBox x:Name="EventLoop" VerticalAlignment="Center" FontSize="14" Content="循环"/>
+                </DockPanel>
+              </Border>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                <Button Content="添加" Width="88" Height="40" Margin="0,0,8,0" Click="EventAdd_Click"/>
+                <Button Content="编辑" Width="88" Height="40" Margin="0,0,8,0" Click="EventEdit_Click"/>
+                <Button Content="删除" Width="88" Height="40" Margin="0,0,8,0" Click="EventDelete_Click"/>
+                <Button Content="立即触发" Width="110" Height="40" Click="EventTrigger_Click"/>
+              </StackPanel>
+              <TextBlock x:Name="EventNote" Margin="0,8,0,0" FontSize="12" Foreground="#7E8C9E" TextAlignment="Center" TextWrapping="Wrap" Text="立即触发和开始分析都不会驱动这六路输出。"/>
+              <Border x:Name="EventEditor" Visibility="Collapsed" Margin="0,10,0,0" Padding="12" Background="#FFFFFF" BorderBrush="#3D638A" BorderThickness="1" CornerRadius="8">
+                <StackPanel>
+                  <TextBlock x:Name="EventEditorTitle" FontSize="16" FontWeight="Bold" Text="添加时间点"/>
+                  <DockPanel Margin="0,8,0,0">
+                    <TextBlock Width="48" VerticalAlignment="Center" Text="开启"/>
+                    <TextBox x:Name="EventOn" Height="34" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                  </DockPanel>
+                  <DockPanel Margin="0,6,0,0">
+                    <TextBlock Width="48" VerticalAlignment="Center" Text="关闭"/>
+                    <TextBox x:Name="EventOff" Height="34" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                  </DockPanel>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                    <Button Content="取消" Width="72" Height="34" Margin="0,0,8,0" Click="EventEditorCancel_Click"/>
+                    <Button Content="确认" Width="72" Height="34" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="EventEditorOk_Click"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
         </Grid>
         <Grid x:Name="PageSettings" Visibility="Collapsed" Background="#F1F5FA">
           <DockPanel>
             <UniformGrid DockPanel.Dock="Top" Columns="4" Height="44" Background="#FFFFFF">
-              <Button x:Name="SettingTab0" Tag="0" Style="{StaticResource SettingTabButton}" Content="PID" Click="SettingTab_Click" Foreground="#FFFFFF" Background="#2A3542"/>
+              <Button x:Name="SettingTab0" Tag="0" Style="{StaticResource SettingTabButton}" Content="PID" Click="SettingTab_Click" Foreground="#FFFFFF" Background="#3D638A"/>
               <Button x:Name="SettingTab1" Tag="1" Style="{StaticResource SettingTabButton}" Content="参数" Click="SettingTab_Click"/>
               <Button x:Name="SettingTab2" Tag="2" Style="{StaticResource SettingTabButton}" Content="通讯" Click="SettingTab_Click"/>
               <Button x:Name="SettingTab3" Tag="3" Style="{StaticResource SettingTabButton}" Content="日志" Click="SettingTab_Click"/>
             </UniformGrid>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-              <Grid Margin="8">
+              <Grid Margin="8,8,8,12">
                 <StackPanel x:Name="SettingsPid">
-                  <TextBlock FontSize="18" FontWeight="Bold" Foreground="#16243A" Text="PID设置"/>
-                  <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="PID 写入需要本进程口令。不读取 OpenChrom 口令，没有默认口令。"/>
-                  <PasswordBox x:Name="EngineerPassword" Width="180" HorizontalAlignment="Left" Margin="0,2,0,0"/>
-                  <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <Button Content="建立口令" Width="90" Margin="0,0,8,0" Click="Enroll_Click"/>
-                    <Button Content="解锁" Width="70" Margin="0,0,8,0" Click="Unlock_Click"/>
-                    <Button Content="锁定" Width="70" Click="Lock_Click"/>
+                  <Grid Height="38" Background="#EEF2F7">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.7*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="通道" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="P值" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="I值" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="3" Text="D值" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Grid>
+                  <Grid Height="39" Background="#FFFFFF">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.7*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="进样1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBox x:Name="InletP" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                    <TextBox x:Name="InletI" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                    <TextBox x:Name="InletD" Grid.Column="3" Style="{StaticResource TableBox}"/>
+                  </Grid>
+                  <Grid Height="39" Background="#FFFFFF">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.7*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="检测器1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBox x:Name="DetP" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                    <TextBox x:Name="DetI" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                    <TextBox x:Name="DetD" Grid.Column="3" Style="{StaticResource TableBox}"/>
+                  </Grid>
+                  <Grid Height="39" Background="#FFFFFF">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.7*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="柱箱" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBox x:Name="OvenP" Grid.Column="1" Style="{StaticResource TableBox}"/>
+                    <TextBox x:Name="OvenI" Grid.Column="2" Style="{StaticResource TableBox}"/>
+                    <TextBox x:Name="OvenD" Grid.Column="3" Style="{StaticResource TableBox}"/>
+                  </Grid>
+                  <DockPanel Margin="8,16,8,0">
+                    <Button DockPanel.Dock="Right" Content="解锁" Width="72" Height="34" Margin="8,0,0,0" Click="Unlock_Click"/>
+                    <Button DockPanel.Dock="Right" Content="锁定" Width="72" Height="34" Margin="8,0,0,0" Click="Lock_Click"/>
+                    <PasswordBox x:Name="EngineerPassword" Height="34" VerticalContentAlignment="Center"/>
+                  </DockPanel>
+                  <Button Content="建立" Width="72" Height="32" HorizontalAlignment="Left" Margin="8,6,0,0" Click="Enroll_Click"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                    <Button Content="下载PID参数" Width="180" Height="46" Margin="0,0,20,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="WritePid_Click"/>
+                    <Button Content="读取PID参数" Width="180" Height="46" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="ReadPid_Click"/>
                   </StackPanel>
-                  <TextBlock Margin="0,8,0,0" Text="柱箱 / 进样口 / 检测器 PID，每行三个数 kp ki kd"/>
-                  <TextBox x:Name="PidBox" Width="220" HorizontalAlignment="Left" Margin="0,2,0,0"/>
-                  <TextBox x:Name="InletPidBox" Width="220" HorizontalAlignment="Left" Margin="0,2,0,0"/>
-                  <TextBox x:Name="DetPidBox" Width="220" HorizontalAlignment="Left" Margin="0,2,0,0"/>
-                  <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <Button Content="读取三路PID" Width="110" Margin="0,0,8,0" Click="ReadPid_Click"/>
-                    <Button Content="写入三路PID" Width="110" Click="WritePid_Click"/>
-                  </StackPanel>
+                  <TextBlock x:Name="PidStatus" Margin="8,10,8,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
                 </StackPanel>
                 <StackPanel x:Name="SettingsParams" Visibility="Collapsed">
-                  <TextBlock FontSize="18" FontWeight="Bold" Foreground="#16243A" Text="参数设置"/>
-                  <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" FontWeight="Bold" Foreground="#8A1C1C" Text="无法验证设备样本新鲜度，仅接入验证，不用于正式定量"/>
-                  <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="启动不会自动连接，也不会发写命令。确认一次之后，开始分析不再每次询问。这不是正式定量，也不是完整验收。"/>
-                  <TextBlock x:Name="ProcessText" TextWrapping="Wrap" Margin="0,8,0,0" Text="窗口类和进程说明在这里，不占主界面。"/>
-                  <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="固件帧没有新鲜度位。未点火、未进样时读数保持未知。停止分析不是停热。断开或关窗口后加热仍可能继续。"/>
-                  <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="工作站频率文件只读解析。程序不会改 D:\HWGMP，也不会为了凑 20 Hz 复制样本。"/>
-                  <TextBlock x:Name="ConfigText" Margin="0,4,0,0" TextWrapping="Wrap" Text="尚未选择 HWFrequence.txt。"/>
-                  <Button Content="选择 HWFrequence.txt" Width="180" HorizontalAlignment="Left" Margin="0,6,0,0" Click="PickConfig_Click"/>
-                  <CheckBox x:Name="AcceptBox" Margin="0,8,0,0" Content="记录一次：已知晓单位和新鲜度限制，以后开始分析不再询问。仍不能用于正式定量。"/>
+                  <Border Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                      <TextBlock FontSize="14" Text="未验证新鲜度，仅用于接入。"/>
+                      <CheckBox x:Name="AcceptBox" Margin="0,10,0,0" FontSize="14" Content="已知晓，开始分析不再询问"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Margin="0,12,0,0" Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                      <TextBlock FontSize="15" FontWeight="Bold" Text="频率"/>
+                      <TextBlock x:Name="FreqStatus" Margin="0,6,0,0" FontSize="13" Foreground="#7E8C9E" TextWrapping="Wrap" Text="正在读取"/>
+                    </StackPanel>
+                  </Border>
                 </StackPanel>
                 <StackPanel x:Name="SettingsComm" Visibility="Collapsed">
-                  <TextBlock FontSize="18" FontWeight="Bold" Foreground="#16243A" Text="通讯"/>
-                  <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="连接、DLL、频率和日志在这里。日常开始分析不在这些诊断按钮上拼接。"/>
-                  <TextBlock Margin="0,8,0,0" Text="主机（默认 192.168.1.30，启动不连接）"/>
-                  <TextBox x:Name="HostBox" Width="220" HorizontalAlignment="Left" Margin="0,2,0,0"/>
-                  <TextBlock Margin="0,6,0,0" Text="端口（默认 8234，启动不连接）"/>
-                  <TextBox x:Name="PortBox" Width="80" HorizontalAlignment="Left" Margin="0,2,0,0"/>
-                  <WrapPanel Margin="0,6,0,0">
-                    <Button Content="保存地址" Width="88" Margin="0,0,8,4" Click="SaveSettings_Click"/>
-                    <Button Content="连接" Width="88" Margin="0,0,8,4" Click="Connect_Click"/>
-                    <Button Content="断开" Width="88" Margin="0,0,8,4" Click="Disconnect_Click"/>
-                    <Button Content="开始设备采集" Width="120" Margin="0,0,8,4" Click="StartAcq_Click"/>
-                    <Button Content="停止设备采集" Width="120" Margin="0,0,0,4" Click="StopAcq_Click"/>
-                  </WrapPanel>
-                  <TextBlock Margin="0,12,0,0" Text="最近样本（只显示，不代表已经转发）"/>
-                  <ListBox x:Name="Samples" Height="120" Margin="0,2,0,0"/>
-                  <TextBlock Margin="0,12,0,0" Text="厂商 DLL 完整路径（启动时为空，允许转发时才加载）"/>
-                  <DockPanel Margin="0,2,0,0">
-                    <Button Content="浏览" Width="64" DockPanel.Dock="Right" Margin="8,0,0,0" Click="PickDll_Click"/>
-                    <TextBox x:Name="DllBox"/>
-                  </DockPanel>
-                  <WrapPanel Margin="0,6,0,0">
-                    <Button Content="允许转发" Width="100" Margin="0,0,8,4" Click="Arm_Click"/>
-                    <Button Content="停止转发" Width="100" Margin="0,0,8,4" Click="Disarm_Click"/>
-                    <Button Content="工作站 A 开始 (1,0,1)" Width="170" Margin="0,0,8,4" Click="HwStart_Click"/>
-                    <Button Content="工作站 A 停止 (1,0,2)" Width="170" Margin="0,0,8,4" Click="HwStop_Click"/>
-                    <Button Content="仅 A 归零 (1,0,5)" Width="140" Margin="0,0,0,4" Click="HwZero_Click"/>
-                  </WrapPanel>
-                  <TextBlock x:Name="DllText" Margin="0,8,0,0" TextWrapping="Wrap" Text="尚未加载 DLL。返回 1 只表示找到 HWClass 并发出消息，不是采集成功，也不是 HW 已在记录。返回 0 表示没有找到该窗口。"/>
-                  <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="这一页是 PC 反控，不是安卓本机联网页。点连接才发送 HELLO PC 并取得写锁。启动不会自动连接，也不会再发一次 HELLO 去抢已经在线的 PC。安卓在 PC 在线时只读，急停仍可发。断开后固件把所有者设回 NONE。这里不发送 READ_NET_CONFIG 或写网络。"/>
-                  <Button Content="读取控制状态" HorizontalAlignment="Left" Margin="0,4,0,0" Click="ReadStatus_Click"/>
-                  <TextBlock x:Name="LinkText" Margin="0,4,0,0" TextWrapping="Wrap" Text="控制状态未读取"/>
+                  <Border Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                      <DockPanel>
+                        <Border x:Name="CommPill" DockPanel.Dock="Right" Padding="10,4" CornerRadius="12" Background="#EEF0F3">
+                          <TextBlock x:Name="LinkText" FontSize="12" Foreground="#7E8C9E" Text="未连接"/>
+                        </Border>
+                        <TextBlock FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Text="连接仪器"/>
+                      </DockPanel>
+                      <TextBlock Margin="0,6,0,8" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap" Text="连接后本面板取得写锁。启动不会自动连接。"/>
+                      <DockPanel Margin="0,6,0,0" Height="34">
+                        <TextBlock Width="88" VerticalAlignment="Center" Text="主机"/>
+                        <TextBox x:Name="HostBox" Height="34" VerticalContentAlignment="Center" Padding="8,0"/>
+                      </DockPanel>
+                      <DockPanel Margin="0,6,0,0" Height="34">
+                        <TextBlock Width="88" VerticalAlignment="Center" Text="端口"/>
+                        <TextBox x:Name="PortBox" Height="34" VerticalContentAlignment="Center" Padding="8,0"/>
+                      </DockPanel>
+                      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                        <Button Content="连接" Width="100" Height="36" Margin="0,0,16,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="Connect_Click"/>
+                        <Button Content="断开" Width="100" Height="36" Click="Disconnect_Click"/>
+                      </StackPanel>
+                      <TextBlock x:Name="CommStatus" Margin="0,12,0,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
                 </StackPanel>
                 <StackPanel x:Name="SettingsLog" Visibility="Collapsed">
-                  <TextBlock FontSize="18" FontWeight="Bold" Foreground="#16243A" Text="日志"/>
-                  <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="时间、类型和记录都来自本机已经读到的故障。离开设置会重新锁上。"/>
-                  <ListBox x:Name="SettingsEvents" Height="180" Margin="0,6,0,0"/>
-                  <Button Content="清除本机记录" HorizontalAlignment="Left" Margin="0,6,0,0" Click="ClearEvents_Click"/>
+                  <Border Padding="12,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="清除" Width="84" Height="32" Click="ClearEvents_Click"/>
+                        <TextBlock FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Text="状态与操作记录"/>
+                      </DockPanel>
+                      <TextBlock x:Name="LogCount" Margin="0,6,0,0" FontSize="13" Text="0 条"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="LogFilter0" Content="全部" Width="72" Height="28" Margin="0,0,8,0" Click="LogFilter_Click" Tag="0"/>
+                        <Button x:Name="LogFilter1" Content="状态" Width="72" Height="28" Margin="0,0,8,0" Click="LogFilter_Click" Tag="1"/>
+                        <Button x:Name="LogFilter2" Content="操作" Width="72" Height="28" Click="LogFilter_Click" Tag="2"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                  <Border Margin="0,10,0,0" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8" MinHeight="220">
+                    <DockPanel>
+                      <Grid DockPanel.Dock="Top" Height="36" Background="#EEF2F7">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="108"/>
+                          <ColumnDefinition Width="72"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Margin="12,0,0,0" FontWeight="Bold" VerticalAlignment="Center" Text="时间"/>
+                        <TextBlock Grid.Column="1" FontWeight="Bold" VerticalAlignment="Center" Text="类型"/>
+                        <TextBlock Grid.Column="2" Margin="8,0,0,0" FontWeight="Bold" VerticalAlignment="Center" Text="记录"/>
+                      </Grid>
+                      <StackPanel x:Name="LogRows" DockPanel.Dock="Top"/>
+                      <TextBlock x:Name="LogEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#7E8C9E" Text="暂无记录"/>
+                    </DockPanel>
+                  </Border>
                 </StackPanel>
               </Grid>
             </ScrollViewer>
