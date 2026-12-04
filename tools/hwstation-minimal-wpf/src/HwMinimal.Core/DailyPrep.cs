@@ -19,7 +19,18 @@ public sealed class PanelSettings
 
     public bool Chinese { get; set; } = true;
 
-    public string EffectiveHome => string.IsNullOrWhiteSpace(HwHome) ? DefaultHwHome : HwHome.Trim();
+    public string EffectiveHome
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(HwHome))
+            {
+                return HwHome.Trim();
+            }
+            string dir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return dir.Length == 0 ? DefaultHwHome : dir;
+        }
+    }
 
     public string StartupStatus()
     {

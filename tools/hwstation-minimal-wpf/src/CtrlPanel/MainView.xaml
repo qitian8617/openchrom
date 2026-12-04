@@ -155,15 +155,22 @@
           <DockPanel Background="#F4F5F7" LastChildFill="True">
             <Border DockPanel.Dock="Bottom" Background="#F7FAFD" Padding="12,2,12,4">
               <StackPanel>
-                <DockPanel Margin="6,0,6,4" LastChildFill="True">
-                  <Border x:Name="LinkLamp" DockPanel.Dock="Right" Width="44" Height="28" CornerRadius="3" Background="#9CA7B5" BorderBrush="#6B7380" BorderThickness="2" ToolTip="未联机">
-                    <TextBlock x:Name="LinkLampText" local:Loc.Zh="离线" local:Loc.En="Offline" Text="离线" FontSize="10" FontWeight="Bold" Foreground="#F4F5F7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Border>
-                  <Button DockPanel.Dock="Right" local:Loc.Zh="读取" local:Loc.En="Read" Content="读取" Width="62" Height="28" FontSize="13" Margin="0,0,8,0" Click="ReadTemps_Click"/>
-                  <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="#2A3542" local:Loc.Zh="准备 / 故障" local:Loc.En="Ready / Fault" Text="准备 / 故障"/>
+                <DockPanel Margin="6,0,6,4" LastChildFill="False">
+                  <Grid x:Name="LinkMonitor" DockPanel.Dock="Right" Width="26" Height="26" ToolTip="未联机" VerticalAlignment="Center">
+                    <Border x:Name="MonitorBezel" Width="18" Height="13" CornerRadius="2" Background="#2E343C" BorderBrush="#7E8C9E" BorderThickness="1.5" VerticalAlignment="Top" Margin="0,1,0,0" HorizontalAlignment="Center"/>
+                    <Border x:Name="MonitorNeck" Width="4" Height="3" Background="#7E8C9E" VerticalAlignment="Top" Margin="0,14,0,0" HorizontalAlignment="Center"/>
+                    <Border x:Name="MonitorBase" Width="12" Height="2" Background="#7E8C9E" CornerRadius="1" VerticalAlignment="Top" Margin="0,17,0,0" HorizontalAlignment="Center"/>
+                  </Grid>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Ellipse x:Name="FaultDot" Width="12" Height="12" Fill="#BAC4D0" VerticalAlignment="Center"/>
+                    <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="Bold" local:Loc.Zh="故障" local:Loc.En="Fault" Text="故障"/>
+                  </StackPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <Ellipse x:Name="ReadyDot" Width="12" Height="12" Fill="#BAC4D0" VerticalAlignment="Center"/>
+                    <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="Bold" local:Loc.Zh="准备" local:Loc.En="Ready" Text="准备"/>
+                  </StackPanel>
                 </DockPanel>
-                <TextBlock x:Name="AcqStatusText" Margin="6,0,6,4" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" local:Loc.Zh="采集状态: 待机" local:Loc.En="Acquisition: Idle" Text="采集状态: 待机"/>
-                <TextBlock x:Name="StatusText" Margin="6,0,6,4" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" local:Loc.Zh="就绪" local:Loc.En="Ready" Text="就绪"/>
+                <TextBlock x:Name="StatusText" Margin="6,0,6,2" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" Visibility="Collapsed" local:Loc.Zh="就绪" local:Loc.En="Ready" Text="就绪"/>
                 <Grid Margin="0,0,0,4">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -231,7 +238,7 @@
             </Border>
             <TextBlock DockPanel.Dock="Top" Margin="22,4,12,0" FontSize="13" FontWeight="Bold" Foreground="#3D638A" local:Loc.Zh="进样 → 色谱柱 → 检测器" local:Loc.En="Inlet → Column → Detector" Text="进样 → 色谱柱 → 检测器"/>
             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Background="#F4F5F7" VerticalAlignment="Stretch">
-              <Grid Width="600" Margin="0,8,0,0" VerticalAlignment="Top" Background="#F4F5F7">
+              <StackPanel Width="600" Margin="0,8,0,0" VerticalAlignment="Top" Background="#F4F5F7">
               <Canvas x:Name="SchematicCanvas" Width="556" Height="430" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#F4F5F7">
                 <Image x:Name="FidImage" Source="Assets/gc_fid.png" Stretch="Uniform"/>
                 <Image x:Name="FilamentImage" Source="Assets/gc_fid_filament_hot.png" Stretch="Uniform" Visibility="Collapsed"/>
@@ -308,7 +315,8 @@
                   </StackPanel>
                 </Border>
               </Canvas>
-              </Grid>
+              <TextBlock x:Name="AcqStatusText" Margin="22,2,12,0" FontSize="12" Foreground="#7E8C9E" TextTrimming="CharacterEllipsis" local:Loc.Zh="采集状态: 待机" local:Loc.En="Acquisition: Idle" Text="采集状态: 待机"/>
+              </StackPanel>
             </ScrollViewer>
           </DockPanel>
         </Grid>

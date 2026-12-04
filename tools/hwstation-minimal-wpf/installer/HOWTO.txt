@@ -39,8 +39,9 @@
 
    目标电脑需要已安装的 x86 .NET 8 桌面运行时。发布不是自包含的。
 
-8. 完整安装包可以带厂商自己的 HWSendData.dll。它来自 staging\hw，脚本会装到 {sys}。
-   单独的面板目录不要放这份 DLL。
+8. 把厂商的 HWSendData.dll 放进 staging\hw，不要放进 staging\panel。
+   安装脚本会把它装到 {app}\program，和 HW.exe、CtrlPanel.exe 放在一起，并仍按原脚本装一份到 {sys}。
+   面板只认程序目录里这份，或已经保存的路径。它不搜索 PATH，也不从 System32 拷贝。
 
 9. 编译：
    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\HW-2000.iss

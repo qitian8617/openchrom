@@ -36,6 +36,7 @@ public partial class MainView : UserControl
     private int _page;
     private string _statusZh = "就绪";
     private string _statusEn = "Ready";
+    private bool _zoneFault;
     private string _fanKey = "unknown";
     private string _ventKey = "unknown";
     private string _ovenZh = "";
@@ -216,9 +217,17 @@ public partial class MainView : UserControl
     {
         _statusZh = zh;
         _statusEn = en ?? Loc.EnOf(zh);
-        StatusText.Text = Loc.S(_statusZh, _statusEn);
+        ShowStatusLine();
         RefreshMainActions();
     }
+
+    private void ShowStatusLine()
+    {
+        StatusText.Text = Loc.S(_statusZh, _statusEn);
+        StatusText.Visibility = _statusZh == "就绪" ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static bool HasFault(string json) => JsonFields.TryNumber(json, "fault", out double fault) && fault != 0;
 
     private async Task ReleaseAsync()
     {
@@ -234,6 +243,7 @@ public partial class MainView : UserControl
         }
         _homePoll.NoteDisconnected();
         _heatConfirmed = null;
+        _zoneFault = false;
         _owner = null;
         _valveOpen = null;
         _igniting = false;
@@ -455,27 +465,32 @@ public partial class MainView : UserControl
     {
         bool linked = _link != null;
         bool other = linked && _owner != null && !_owner.Equals("PC", StringComparison.OrdinalIgnoreCase);
-        string fill = !linked ? "#9CA7B5" : other ? "#E0A100" : "#1ABC5E";
-        string edge = !linked ? "#6B7380" : other ? "#8A6400" : "#128A46";
-        string ink = !linked ? "#F4F5F7" : "#06331A";
-        LinkLamp.Background = Freeze(fill);
-        LinkLamp.BorderBrush = Freeze(edge);
-        LinkLampText.Foreground = Freeze(ink);
         if (!linked)
         {
-            LinkLampText.Text = Loc.S("离线", "Offline");
-            LinkLamp.ToolTip = Loc.S("未联机", "Offline");
+            MonitorBezel.Background = Freeze("#2E343C");
+            MonitorBezel.BorderBrush = Freeze("#7E8C9E");
+            MonitorNeck.Background = Freeze("#7E8C9E");
+            MonitorBase.Background = Freeze("#7E8C9E");
+            LinkMonitor.ToolTip = Loc.S("未联机", "Offline");
         }
         else if (other)
         {
-            LinkLampText.Text = "PC";
-            LinkLamp.ToolTip = Loc.S("写锁不在本面板", "Write lock is not this panel");
+            MonitorBezel.Background = Freeze("#FF9A28");
+            MonitorBezel.BorderBrush = Freeze("#A84E0C");
+            MonitorNeck.Background = Freeze("#A84E0C");
+            MonitorBase.Background = Freeze("#A84E0C");
+            LinkMonitor.ToolTip = Loc.S("写锁不在本面板", "Write lock is not this panel");
         }
         else
         {
-            LinkLampText.Text = Loc.S("本机", "Local");
-            LinkLamp.ToolTip = Loc.S("本机可控", "This panel can control");
+            MonitorBezel.Background = Freeze("#1ABC5E");
+            MonitorBezel.BorderBrush = Freeze("#10763E");
+            MonitorNeck.Background = Freeze("#10763E");
+            MonitorBase.Background = Freeze("#10763E");
+            LinkMonitor.ToolTip = Loc.S("本机可控", "This panel can control");
         }
+        ReadyDot.Fill = Freeze(linked && !_zoneFault ? "#1ABC5E" : "#BAC4D0");
+        FaultDot.Fill = Freeze(_zoneFault ? "#EB5384" : "#BAC4D0");
         LinkText.Text = Loc.S(linked ? "已连接" : "未连接", linked ? "Connected" : "Not connected");
         LinkText.Foreground = Freeze(linked ? "#128A46" : "#7E8C9E");
         CommPill.Background = Freeze(linked ? "#E8F8ED" : "#EEF0F3");
@@ -618,6 +633,7 @@ public partial class MainView : UserControl
         {
             _owner = owner.Trim().Trim('"');
         }
+        _zoneFault = HasFault(oven) || HasFault(inlet) || HasFault(detector);
         if (!oven.Contains('{') && !inlet.Contains('{') && !gas.Contains('{'))
         {
             RefreshMainActions();
@@ -1351,7 +1367,7 @@ public partial class MainView : UserControl
         PaintEventTable();
         ReloadEvents();
         ApplyFanVentWords();
-        StatusText.Text = Loc.S(_statusZh, _statusEn);
+        ShowStatusLine();
         OvenText.Text = Loc.S(_ovenZh, _ovenEn);
         PidStatus.Text = Loc.S(_pidZh, _pidEn);
         EventNote.Text = Loc.S(_eventZh, _eventEn);

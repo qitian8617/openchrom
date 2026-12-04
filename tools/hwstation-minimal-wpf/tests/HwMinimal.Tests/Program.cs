@@ -139,7 +139,8 @@ string dir = Path.Combine(Path.GetTempPath(), "hwminimal-prep-" + Guid.NewGuid()
 Directory.CreateDirectory(dir);
 string settingsPath = Path.Combine(dir, "panel.settings");
 var fresh = PanelSettings.Load(settingsPath);
-Check(fresh.Host == PanelSettings.DefaultHost && fresh.Port == PanelSettings.DefaultPort && fresh.EffectiveHome == PanelSettings.DefaultHwHome && !fresh.RiskAcknowledged, "defaults are 192.168.1.30:8234 and D:\\HWGMP\\program");
+string programDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+Check(fresh.Host == PanelSettings.DefaultHost && fresh.Port == PanelSettings.DefaultPort && fresh.EffectiveHome == programDir && !fresh.RiskAcknowledged, "defaults are 192.168.1.30:8234 and the program directory");
 Check(fresh.StartupStatus().Contains("192.168.1.30:8234", StringComparison.Ordinal) && fresh.StartupStatus().Contains("未连接", StringComparison.Ordinal) && !fresh.StartupStatus().Contains("空的", StringComparison.Ordinal) && !fresh.StartupStatus().Contains("不会发写命令", StringComparison.Ordinal), "startup status is one short line");
 var poll = new HomePollGate();
 Check(!poll.Active && !poll.MaySend("READ_OVEN_TEMP") && !poll.MaySend("HELLO") && HomePoll.IsReadOnly && HomePoll.IntervalMs == 1000, "poll does not start or connect by itself and is read-only");

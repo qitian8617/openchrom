@@ -82,6 +82,7 @@ Source: "{#HwSource}\色谱分析结果.mdb"; DestDir: {app}\program; Flags: onl
 Source: "{#HwSource}\自定义报表.xls"; DestDir: {app}\program; Flags: ignoreversion
 Source: "{#HwSource}\Ac6654.dll"; DestDir: {sys}; Flags: sharedfile
 Source: "{#HwSource}\HWSendData.dll"; DestDir: {sys}; Flags: sharedfile
+Source: "{#HwSource}\HWSendData.dll"; DestDir: "{app}\program"; Flags: ignoreversion
 Source: "{#HwSource}\Rockey2.dll"; DestDir: {sys}; Flags: sharedfile
 Source: "{#HwSource}\CDS_USER.mdb"; DestDir: {app}\program; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "{#HwSource}\UserManager.exe"; DestDir: {app}\program; Flags: ignoreversion
