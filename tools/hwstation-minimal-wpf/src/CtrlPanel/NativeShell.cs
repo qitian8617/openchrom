@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -30,6 +31,13 @@ internal static class NativeShell
     private const int WS_CHILD = 0x40000000;
     private const int WS_VISIBLE = 0x10000000;
     private const int CW_USEDEFAULT = unchecked((int)0x80000000);
+    private const uint WM_SETICON = 0x0080;
+    private const int ICON_SMALL = 0;
+    private const int ICON_BIG = 1;
+    private const uint IMAGE_ICON = 1;
+    private const uint LR_LOADFROMFILE = 0x0010;
+    private const int SM_CXICON = 11;
+    private const int SM_CXSMICON = 49;
 
     private static readonly WndProcDelegate Proc = WndProc;
     private static IntPtr _mutex;
@@ -42,6 +50,8 @@ internal static class NativeShell
     private static int _trackMaxH;
     private static bool _firstFrameQueued;
     private static bool _presenting;
+    private static IntPtr _iconBig;
+    private static IntPtr _iconSmall;
 
     public static bool ClaimOrActivate()
     {
@@ -87,12 +97,14 @@ internal static class NativeShell
 
     private static void ShowCore()
     {
+        LoadWindowIcons();
         var klass = new WndClass
         {
             lpfnWndProc = Marshal.GetFunctionPointerForDelegate(Proc),
             hInstance = GetModuleHandleW(null),
             hCursor = LoadCursorW(IntPtr.Zero, 32512),
             hbrBackground = WhiteBrush(),
+            hIcon = _iconBig != IntPtr.Zero ? _iconBig : _iconSmall,
             lpszClassName = ClassName
         };
         RegisterClassW(ref klass);
@@ -109,9 +121,18 @@ internal static class NativeShell
         _hwnd = CreateWindowExW(0, ClassName, WindowTitle, WS_FIXED, CW_USEDEFAULT, CW_USEDEFAULT, _trackW, Math.Min(_trackMaxH, outer.Bottom - outer.Top), IntPtr.Zero, IntPtr.Zero, klass.hInstance, IntPtr.Zero);
         if (_hwnd == IntPtr.Zero)
         {
+            ReleaseWindowIcons();
             MessageBoxW(IntPtr.Zero, "没有创建 ControlPanelClass 窗口，错误 " + Marshal.GetLastWin32Error() + "。WPF 不会自动提供这个类名。", "反控", 0);
             Application.Current?.Shutdown();
             return;
+        }
+        if (_iconSmall != IntPtr.Zero)
+        {
+            SendMessageW(_hwnd, WM_SETICON, (IntPtr)ICON_SMALL, _iconSmall);
+        }
+        if (_iconBig != IntPtr.Zero)
+        {
+            SendMessageW(_hwnd, WM_SETICON, (IntPtr)ICON_BIG, _iconBig);
         }
         GetClientRect(_hwnd, out RectI created);
         int createdW = Math.Max(1, created.Right - created.Left);
@@ -155,6 +176,7 @@ internal static class NativeShell
                 return IntPtr.Zero;
             case WM_DESTROY:
                 _view?.Shutdown();
+                ReleaseWindowIcons();
                 System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(() => Application.Current?.Shutdown());
                 return IntPtr.Zero;
         }
@@ -391,5 +413,70 @@ internal static class NativeShell
             _background = CreateSolidBrush(0x00FFFFFF);
         }
         return _background;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    private static extern uint ExtractIconExW(string file, int index, out IntPtr large, out IntPtr small, uint count);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    private static extern IntPtr LoadImageW(IntPtr instance, string name, uint type, int cx, int cy, uint load);
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyIcon(IntPtr icon);
+
+    private static void LoadWindowIcons()
+    {
+        IntPtr large = IntPtr.Zero;
+        IntPtr small = IntPtr.Zero;
+        string? exe = Environment.ProcessPath;
+        uint extracted = 0;
+        if (!string.IsNullOrEmpty(exe))
+        {
+            extracted = ExtractIconExW(exe, 0, out large, out small, 1);
+        }
+        if (extracted is not 0 and not uint.MaxValue && (large != IntPtr.Zero || small != IntPtr.Zero))
+        {
+            _iconBig = large;
+            _iconSmall = small;
+            return;
+        }
+        if (large != IntPtr.Zero)
+        {
+            DestroyIcon(large);
+        }
+        if (small != IntPtr.Zero)
+        {
+            DestroyIcon(small);
+        }
+        string path = Path.Combine(AppContext.BaseDirectory, "app.ico");
+        int big = GetSystemMetrics(SM_CXICON);
+        int tiny = GetSystemMetrics(SM_CXSMICON);
+        if (big <= 0)
+        {
+            big = 32;
+        }
+        if (tiny <= 0)
+        {
+            tiny = 16;
+        }
+        _iconBig = LoadImageW(IntPtr.Zero, path, IMAGE_ICON, big, big, LR_LOADFROMFILE);
+        _iconSmall = LoadImageW(IntPtr.Zero, path, IMAGE_ICON, tiny, tiny, LR_LOADFROMFILE);
+    }
+
+    private static void ReleaseWindowIcons()
+    {
+        if (_iconSmall != IntPtr.Zero && _iconSmall != _iconBig)
+        {
+            DestroyIcon(_iconSmall);
+        }
+        if (_iconBig != IntPtr.Zero)
+        {
+            DestroyIcon(_iconBig);
+        }
+        _iconSmall = IntPtr.Zero;
+        _iconBig = IntPtr.Zero;
     }
 }

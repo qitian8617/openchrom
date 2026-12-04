@@ -12,9 +12,12 @@
     <SelfContained>false</SelfContained>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\HwMinimal.Core\HwMinimal.Core.csproj" />
+    <None Remove="Assets\app.ico" />
+    <Content Include="Assets\app.ico" Link="app.ico" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Assets\*.png" />
   </ItemGroup>
 </Project>
