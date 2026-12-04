@@ -141,6 +141,8 @@ string settingsPath = Path.Combine(dir, "panel.settings");
 var fresh = PanelSettings.Load(settingsPath);
 string programDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 Check(fresh.Host == PanelSettings.DefaultHost && fresh.Port == PanelSettings.DefaultPort && fresh.EffectiveHome == programDir && !fresh.RiskAcknowledged, "defaults are 192.168.1.30:8234 and the program directory");
+Check(ChannelMap.Installed("", "inlet1") && ChannelMap.Installed("", "detector1") && ChannelMap.Installed("", "oven") && !ChannelMap.Installed("", "inlet2") && !ChannelMap.Installed("", "aux_oven"), "default channels install inlet1, detector1, and oven");
+Check(!ChannelMap.Installed("none,none,none,none,none,none,none", "inlet1") && ChannelMap.Installed("none,inlet2,none,none,none,none,none", "inlet2"), "empty channel ids stay not installed");
 Check(fresh.StartupStatus().Contains("192.168.1.30:8234", StringComparison.Ordinal) && fresh.StartupStatus().Contains("未连接", StringComparison.Ordinal) && !fresh.StartupStatus().Contains("空的", StringComparison.Ordinal) && !fresh.StartupStatus().Contains("不会发写命令", StringComparison.Ordinal), "startup status is one short line");
 var poll = new HomePollGate();
 Check(!poll.Active && !poll.MaySend("READ_OVEN_TEMP") && !poll.MaySend("HELLO") && HomePoll.IsReadOnly && HomePoll.IntervalMs == 1000, "poll does not start or connect by itself and is read-only");

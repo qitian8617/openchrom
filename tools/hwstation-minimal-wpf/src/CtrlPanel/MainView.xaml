@@ -324,7 +324,7 @@
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="14,12,14,12">
               <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" local:Loc.Zh="进样" local:Loc.En="Inlet" Text="进样"/>
-              <Border Margin="0,10,0,8" Padding="14,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
+              <Border x:Name="Inlet1Card" Margin="0,10,0,8" Padding="14,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="132"/>
@@ -355,16 +355,22 @@
                   </Border>
                 </Grid>
               </Border>
-              <Border Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+              <Border x:Name="Inlet1Off" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12" Visibility="Collapsed">
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
-                  <TextBlock local:Loc.Zh="进样2" local:Loc.En="Inlet 2" Text="进样2" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                  <TextBlock local:Loc.Zh="进样1" local:Loc.En="Inlet 1" Text="进样1" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
                 </DockPanel>
               </Border>
-              <Border Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+              <Border x:Name="Inlet2Card" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
                 <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
-                  <TextBlock local:Loc.Zh="辅助" local:Loc.En="Aux" Text="辅助" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="Inlet2Mark" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock x:Name="Inlet2Title" local:Loc.Zh="进样2" local:Loc.En="Inlet 2" Text="进样2" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Border x:Name="AuxCard" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <DockPanel>
+                  <TextBlock x:Name="AuxMark" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock x:Name="AuxTitle" local:Loc.Zh="辅助" local:Loc.En="Aux" Text="辅助" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
                 </DockPanel>
               </Border>
             </StackPanel>
@@ -550,7 +556,7 @@
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="14,12,14,12">
               <TextBlock FontSize="22" FontWeight="Bold" Foreground="#16243A" local:Loc.Zh="检测器设置 (FID)" local:Loc.En="Detector Settings (FID)" Text="检测器设置 (FID)"/>
-              <Border Margin="0,10,0,8" Padding="14,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
+              <Border x:Name="Det1Card" Margin="0,10,0,8" Padding="14,10" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="132"/>
@@ -586,16 +592,22 @@
                   </Border>
                 </Grid>
               </Border>
-              <Border Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+              <Border x:Name="Det1Off" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12" Visibility="Collapsed">
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
-                  <TextBlock local:Loc.Zh="检测器2" local:Loc.En="Detector 2" Text="检测器2" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                  <TextBlock local:Loc.Zh="检测器1" local:Loc.En="Detector 1" Text="检测器1" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
                 </DockPanel>
               </Border>
-              <Border Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+              <Border x:Name="Det2Card" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
                 <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
-                  <TextBlock local:Loc.Zh="检测器3" local:Loc.En="Detector 3" Text="检测器3" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="Det2Mark" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock x:Name="Det2Title" local:Loc.Zh="检测器2" local:Loc.En="Detector 2" Text="检测器2" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Border x:Name="Det3Card" Margin="0,0,0,8" Padding="14,12" Background="#E8ECF1" BorderBrush="#C6CED8" BorderThickness="1" CornerRadius="12">
+                <DockPanel>
+                  <TextBlock x:Name="Det3Mark" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#9AA3B0" FontSize="14" local:Loc.Zh="未安装" local:Loc.En="Not installed" Text="未安装"/>
+                  <TextBlock x:Name="Det3Title" local:Loc.Zh="检测器3" local:Loc.En="Detector 3" Text="检测器3" FontSize="18" FontWeight="Bold" Foreground="#9AA3B0" VerticalAlignment="Center"/>
                 </DockPanel>
               </Border>
               <Border Padding="20,14" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="12">
@@ -736,17 +748,19 @@
                 </StackPanel>
                 <StackPanel x:Name="SettingsParams" Visibility="Collapsed">
                   <Border Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
-                    <StackPanel>
-                      <TextBlock FontSize="14" local:Loc.Zh="未验证新鲜度，仅用于接入。" local:Loc.En="Freshness is unverified. For connection checks only." Text="未验证新鲜度，仅用于接入。"/>
-                      <CheckBox x:Name="AcceptBox" Margin="0,10,0,0" FontSize="14" local:Loc.Zh="已知晓，开始分析不再询问" local:Loc.En="Acknowledged. Start analysis will not ask again." Content="已知晓，开始分析不再询问"/>
-                    </StackPanel>
+                    <DockPanel Height="36">
+                      <Button x:Name="ParamSaveTop" DockPanel.Dock="Right" Width="80" Height="32" Margin="12,0,0,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" local:Loc.Zh="保存" local:Loc.En="Save" Content="保存" Click="SaveParams_Click"/>
+                      <TextBlock x:Name="SamplingLabel" DockPanel.Dock="Left" Width="128" VerticalAlignment="Center" local:Loc.Zh="采样时间(秒):" local:Loc.En="Sampling time (s):" Text="采样时间(秒):"/>
+                      <TextBox x:Name="SamplingBox" Height="32" VerticalContentAlignment="Center" Padding="8,0"/>
+                    </DockPanel>
                   </Border>
                   <Border Margin="0,12,0,0" Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
                     <StackPanel>
-                      <TextBlock FontSize="15" FontWeight="Bold" local:Loc.Zh="频率" local:Loc.En="Frequency" Text="频率"/>
-                      <TextBlock x:Name="FreqStatus" Margin="0,6,0,0" FontSize="13" Foreground="#7E8C9E" TextWrapping="Wrap" local:Loc.Zh="正在读取" local:Loc.En="Reading" Text="正在读取"/>
+                      <StackPanel x:Name="ChannelRows"/>
+                      <Button x:Name="ParamSaveList" Margin="0,10,0,0" Width="82" Height="34" HorizontalAlignment="Center" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" local:Loc.Zh="保存" local:Loc.En="Save" Content="保存" Click="SaveParams_Click"/>
                     </StackPanel>
                   </Border>
+                  <TextBlock x:Name="ParamStatus" Margin="8,8,8,0" FontSize="12" Foreground="#7E8C9E" local:Loc.Zh="尚未保存配置" local:Loc.En="Not saved yet" Text="尚未保存配置"/>
                 </StackPanel>
                 <StackPanel x:Name="SettingsComm" Visibility="Collapsed">
                   <Border Padding="12" Background="#FFFFFF" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="8">
@@ -770,6 +784,7 @@
                         <Button local:Loc.Zh="连接" local:Loc.En="Connect" Content="连接" Width="100" Height="36" Margin="0,0,16,0" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="Connect_Click"/>
                         <Button local:Loc.Zh="断开" local:Loc.En="Disconnect" Content="断开" Width="100" Height="36" Click="Disconnect_Click"/>
                       </StackPanel>
+                      <CheckBox x:Name="AcceptBox" Margin="0,12,0,0" FontSize="14" local:Loc.Zh="已知晓，开始分析不再询问" local:Loc.En="Acknowledged. Start analysis will not ask again." Content="已知晓，开始分析不再询问"/>
                       <TextBlock x:Name="CommStatus" Margin="0,12,0,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
                     </StackPanel>
                   </Border>

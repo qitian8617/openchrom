@@ -47,6 +47,9 @@ public partial class MainView : UserControl
     private string _eventEn = "Trigger Now and analysis start do not drive these six outputs.";
     private string _detZh = "火焰 —    电流 —";
     private string _detEn = "Flame —    I —";
+    private string _paramZh = "尚未保存配置";
+    private string _paramEn = "Not saved yet";
+    private readonly ComboBox[] _channelBoxes = new ComboBox[ChannelMap.Count];
     private string? _owner;
     private readonly System.Text.StringBuilder _pin = new();
     private const string SettingsPin = "888888";
@@ -62,6 +65,9 @@ public partial class MainView : UserControl
         HostBox.Text = _settings.Host;
         PortBox.Text = _settings.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
         AcceptBox.IsChecked = _settings.RiskAcknowledged;
+        SamplingBox.Text = _settings.SamplingTime;
+        _paramZh = _settings.ParamsSaved ? "已保存" : "尚未保存配置";
+        _paramEn = _settings.ParamsSaved ? "Saved" : "Not saved yet";
         BuildEventChannels();
         LoadTimeEvents();
         PaintEventTable();
@@ -527,8 +533,7 @@ public partial class MainView : UserControl
             ? VendorDllIdentity.FixedPath(AppContext.BaseDirectory)
             : _settings.DllPath;
         DailyPrepResult prep = DailyPrep.Evaluate(_settings, exists, text, dll);
-        PaintFrequency();
-        PaintDll();
+        PaintPcStatus();
         if (!prep.Ok)
         {
             Note(BlockReason(_settings, exists, text, dll));
@@ -1239,38 +1244,34 @@ public partial class MainView : UserControl
         }
     }
 
-    private void RefreshQuietStatus()
-    {
-        PaintFrequency();
-        PaintDll();
-    }
+    private void RefreshQuietStatus() => PaintPcStatus();
 
-    private void PaintFrequency()
+    private void PaintPcStatus()
     {
         string path = Path.Combine(_settings.EffectiveHome, "HWFrequence.txt");
         string? text = ReadFrequenceText();
+        string freq;
         if (text == null)
         {
-            FreqStatus.Text = Loc.S("未找到 " + path, "Missing " + path);
-            return;
+            freq = Loc.S("未找到 " + path, "Missing " + path);
         }
-        HwFrequenceParse parsed = HwFrequence.Parse(text);
-        string pair = parsed.SyntaxOk ? parsed.DesiredHz + "," + parsed.NativeHz : "—";
-        string state = !parsed.SyntaxOk
-            ? Loc.S("无法读取", "Unreadable")
-            : parsed.CompatibleWith100Ms ? "100 ms" : Loc.S("不是 100 ms", "Not 100 ms");
-        FreqStatus.Text = path + "\n" + pair + "  ·  " + state;
-    }
-
-    private void PaintDll()
-    {
+        else
+        {
+            HwFrequenceParse parsed = HwFrequence.Parse(text);
+            string pair = parsed.SyntaxOk ? parsed.DesiredHz + "," + parsed.NativeHz : "—";
+            string state = !parsed.SyntaxOk
+                ? Loc.S("无法读取", "Unreadable")
+                : parsed.CompatibleWith100Ms ? "100 ms" : Loc.S("不是 100 ms", "Not 100 ms");
+            freq = path + "  ·  " + pair + "  ·  " + state;
+        }
         string dll = string.IsNullOrWhiteSpace(_settings.DllPath)
             ? VendorDllIdentity.FixedPath(AppContext.BaseDirectory)
             : _settings.DllPath;
         bool ready = VendorDllIdentity.Describe(dll).Length == 0;
-        CommStatus.Text = ready
+        string dllLine = ready
             ? Loc.S("HWSendData.dll 已就绪", "HWSendData.dll ready")
             : Loc.S("未找到 HWSendData.dll", "HWSendData.dll not found");
+        CommStatus.Text = freq + "\n" + dllLine;
     }
 
     private static string BlockReason(PanelSettings settings, bool exists, string? text, string dll)
@@ -1331,6 +1332,114 @@ public partial class MainView : UserControl
         DetText.Text = Loc.S(zh, en);
     }
 
+    private void ShowParam(string zh, string en)
+    {
+        _paramZh = zh;
+        _paramEn = en;
+        ParamStatus.Text = Loc.S(zh, en);
+    }
+
+    private void SaveParams_Click(object sender, RoutedEventArgs e)
+    {
+        string sampling = SamplingBox.Text.Trim();
+        if (sampling.Length == 0)
+        {
+            ShowParam("采样时间不能为空", "Sampling time cannot be empty");
+            return;
+        }
+        if (!double.TryParse(sampling, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double seconds) || seconds < 0 || double.IsNaN(seconds))
+        {
+            ShowParam("采样时间须大于或等于 0", "Sampling time must be at least 0");
+            return;
+        }
+        for (int i = 0; i < _channelBoxes.Length; i++)
+        {
+            if (_channelBoxes[i] == null || _channelBoxes[i].SelectedIndex < 0)
+            {
+                ShowParam("请为每个通道选择一个选项", "Select an option for every channel");
+                return;
+            }
+        }
+        _settings.SamplingTime = sampling;
+        _settings.Channels = string.Join(",", SelectedChannelIds());
+        _settings.ParamsSaved = true;
+        RememberSettings();
+        ApplyInstalled();
+        ShowParam("配置已保存", "Settings saved");
+    }
+
+    private void BuildChannelRows()
+    {
+        string[] selected = SelectedChannelIds();
+        ChannelRows.Children.Clear();
+        string[] labels = Loc.Chinese
+            ? new[] { "空 / （未接）", "进样口1", "进样口2", "检测器1", "检测器2", "检测器3", "检测器4", "柱箱", "尾箱", "备用" }
+            : new[] { "Empty / (not installed)", "Inlet 1", "Inlet 2", "Detector 1", "Detector 2", "Detector 3", "Detector 4", "Oven", "Auxiliary oven", "Spare" };
+        for (int i = 0; i < ChannelMap.Count; i++)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2), LastChildFill = true };
+            var name = new TextBlock
+            {
+                Text = Loc.S("通道" + (i + 1), "Ch" + (i + 1)),
+                Width = 72,
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 13
+            };
+            DockPanel.SetDock(name, Dock.Left);
+            var box = new ComboBox { Height = 32, Margin = new Thickness(8, 0, 0, 0), VerticalContentAlignment = VerticalAlignment.Center };
+            foreach (string label in labels)
+            {
+                box.Items.Add(label);
+            }
+            int index = Array.IndexOf(ChannelMap.OptionIds, selected[i]);
+            box.SelectedIndex = index < 0 ? 0 : index;
+            _channelBoxes[i] = box;
+            row.Children.Add(name);
+            row.Children.Add(box);
+            ChannelRows.Children.Add(row);
+        }
+    }
+
+    private string[] SelectedChannelIds()
+    {
+        if (_channelBoxes[0] == null)
+        {
+            return ChannelMap.Normalize(_settings.Channels);
+        }
+        var ids = new string[ChannelMap.Count];
+        for (int i = 0; i < ids.Length; i++)
+        {
+            int index = _channelBoxes[i].SelectedIndex;
+            ids[i] = index >= 0 && index < ChannelMap.OptionIds.Length ? ChannelMap.OptionIds[index] : "none";
+        }
+        return ids;
+    }
+
+    private void ApplyInstalled()
+    {
+        string saved = _settings.Channels;
+        SetPrimary(Inlet1Card, Inlet1Off, ChannelMap.Installed(saved, "inlet1"));
+        SetPrimary(Det1Card, Det1Off, ChannelMap.Installed(saved, "detector1"));
+        SetSecondary(Inlet2Card, Inlet2Title, Inlet2Mark, ChannelMap.Installed(saved, "inlet2"));
+        SetSecondary(AuxCard, AuxTitle, AuxMark, ChannelMap.Installed(saved, "aux_oven"));
+        SetSecondary(Det2Card, Det2Title, Det2Mark, ChannelMap.Installed(saved, "detector2"));
+        SetSecondary(Det3Card, Det3Title, Det3Mark, ChannelMap.Installed(saved, "detector3"));
+    }
+
+    private static void SetPrimary(Border live, Border off, bool installed)
+    {
+        live.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+        off.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void SetSecondary(Border card, TextBlock title, TextBlock mark, bool installed)
+    {
+        card.Background = Freeze(installed ? "#FFFFFF" : "#E8ECF1");
+        card.BorderBrush = Freeze(installed ? "#DAE1EA" : "#C6CED8");
+        title.Foreground = Freeze(installed ? "#16243A" : "#9AA3B0");
+        mark.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void ApplyFanVentWords()
     {
         FanCard.Text = _fanKey switch
@@ -1361,8 +1470,7 @@ public partial class MainView : UserControl
         PaintLangChips();
         RefreshMainActions();
         ShowWatch();
-        PaintFrequency();
-        PaintDll();
+        PaintPcStatus();
         PaintEventChannels();
         PaintEventTable();
         ReloadEvents();
@@ -1372,6 +1480,9 @@ public partial class MainView : UserControl
         PidStatus.Text = Loc.S(_pidZh, _pidEn);
         EventNote.Text = Loc.S(_eventZh, _eventEn);
         DetText.Text = Loc.S(_detZh, _detEn);
+        BuildChannelRows();
+        ApplyInstalled();
+        ShowParam(_paramZh, _paramEn);
         if (PinError.Text.Length != 0)
         {
             PinError.Text = Loc.S("密码不正确", "Incorrect PIN");

@@ -117,6 +117,12 @@ public static class Loc
         ["口令不对，未解锁。"] = "Wrong password. Not unlocked.",
         ["已解锁。只允许本进程随后的 PID 写入。"] = "Unlocked. PID writes from this process are allowed.",
         ["密码不正确"] = "Incorrect PIN",
+        ["尚未保存配置"] = "Not saved yet",
+        ["已保存"] = "Saved",
+        ["配置已保存"] = "Settings saved",
+        ["采样时间不能为空"] = "Sampling time cannot be empty",
+        ["采样时间须大于或等于 0"] = "Sampling time must be at least 0",
+        ["请为每个通道选择一个选项"] = "Select an option for every channel",
     };
 
     public static void Apply(DependencyObject root)

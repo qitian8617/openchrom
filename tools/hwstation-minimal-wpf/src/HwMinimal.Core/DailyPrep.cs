@@ -19,6 +19,12 @@ public sealed class PanelSettings
 
     public bool Chinese { get; set; } = true;
 
+    public string SamplingTime { get; set; } = "";
+
+    public string Channels { get; set; } = "";
+
+    public bool ParamsSaved { get; set; }
+
     public string EffectiveHome
     {
         get
@@ -73,6 +79,15 @@ public sealed class PanelSettings
                 case "lang" when value == "en":
                     settings.Chinese = false;
                     break;
+                case "sampling":
+                    settings.SamplingTime = value;
+                    break;
+                case "channels":
+                    settings.Channels = value;
+                    break;
+                case "params" when value == "1":
+                    settings.ParamsSaved = true;
+                    break;
             }
         }
         return settings;
@@ -86,9 +101,68 @@ public sealed class PanelSettings
             + "hwHome=" + HwHome.Trim() + "\n"
             + "dll=" + DllPath.Trim() + "\n"
             + "risk=" + (RiskAcknowledged ? "1" : "0") + "\n"
-            + "lang=" + (Chinese ? "zh" : "en") + "\n";
+            + "lang=" + (Chinese ? "zh" : "en") + "\n"
+            + "sampling=" + SamplingTime.Trim() + "\n"
+            + "channels=" + Channels.Trim() + "\n"
+            + "params=" + (ParamsSaved ? "1" : "0") + "\n";
         File.WriteAllText(path, text);
     }
+}
+
+public static class ChannelMap
+{
+    public const int Count = 7;
+
+    public static readonly string[] OptionIds =
+    {
+        "none", "inlet1", "inlet2", "detector1", "detector2", "detector3", "detector4", "oven", "aux_oven", "spare"
+    };
+
+    public static readonly string[] DefaultIds =
+    {
+        "inlet1", "none", "detector1", "none", "oven", "none", "none"
+    };
+
+    public static bool IsEmpty(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return true;
+        }
+        string trimmed = id.Trim();
+        return trimmed.Equals("none", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("empty", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("unconnected", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string Canonical(string? id)
+    {
+        if (IsEmpty(id))
+        {
+            return "none";
+        }
+        foreach (string option in OptionIds)
+        {
+            if (option.Equals(id!.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return option;
+            }
+        }
+        return "none";
+    }
+
+    public static string[] Normalize(string? saved)
+    {
+        string[] parts = string.IsNullOrWhiteSpace(saved) ? Array.Empty<string>() : saved.Split(',');
+        var ids = new string[Count];
+        for (int i = 0; i < Count; i++)
+        {
+            ids[i] = Canonical(i < parts.Length ? parts[i] : DefaultIds[i]);
+        }
+        return ids;
+    }
+
+    public static bool Installed(string? saved, string role) => Normalize(saved).Any(id => id.Equals(role, StringComparison.OrdinalIgnoreCase));
 }
 
 public static class VendorDllIdentity
