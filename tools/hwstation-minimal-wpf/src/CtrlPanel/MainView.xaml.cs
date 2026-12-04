@@ -33,6 +33,19 @@ public partial class MainView : UserControl
     private bool _gasOk;
     private bool _settingsUnlocked;
     private bool _chinese = true;
+    private int _page;
+    private string _statusZh = "就绪";
+    private string _statusEn = "Ready";
+    private string _fanKey = "unknown";
+    private string _ventKey = "unknown";
+    private string _ovenZh = "";
+    private string _ovenEn = "";
+    private string _pidZh = "";
+    private string _pidEn = "";
+    private string _eventZh = "立即触发和开始分析都不会驱动这六路输出。";
+    private string _eventEn = "Trigger Now and analysis start do not drive these six outputs.";
+    private string _detZh = "火焰 —    电流 —";
+    private string _detEn = "Flame —    I —";
     private string? _owner;
     private readonly System.Text.StringBuilder _pin = new();
     private const string SettingsPin = "888888";
@@ -42,6 +55,8 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
         _settings = PanelSettings.Load(SettingsPath());
+        _chinese = _settings.Chinese;
+        Loc.Chinese = _chinese;
         AdoptDllBesideExe();
         HostBox.Text = _settings.Host;
         PortBox.Text = _settings.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -51,11 +66,11 @@ public partial class MainView : UserControl
         PaintEventTable();
         ReloadEvents();
         RefreshQuietStatus();
-        StatusText.Text = "就绪";
+        StatusText.Text = Loc.S("就绪", "Ready");
         PlaceSchematic();
         ShowPage(0);
         ShowSettings(0);
-        RefreshMainActions();
+        ApplyLanguage(save: false);
         _watch.Tick += (_, _) =>
         {
             ShowWatch();
@@ -197,9 +212,11 @@ public partial class MainView : UserControl
         }
     }
 
-    private void SetStatus(string text)
+    private void SetStatus(string zh, string? en = null)
     {
-        StatusText.Text = text;
+        _statusZh = zh;
+        _statusEn = en ?? Loc.EnOf(zh);
+        StatusText.Text = Loc.S(_statusZh, _statusEn);
         RefreshMainActions();
     }
 
@@ -261,6 +278,7 @@ public partial class MainView : UserControl
 
     private void ShowPage(int index)
     {
+        _page = index;
         if (index != 5)
         {
             _settingsUnlocked = false;
@@ -408,25 +426,26 @@ public partial class MainView : UserControl
     private void RefreshMainActions()
     {
         ActionFace analysis = PanelActions.Analysis(_link?.AnalysisPhase);
-        AnalysisButton.Content = analysis.Text;
+        AnalysisButton.Content = Loc.S(analysis.Text, Loc.EnOf(analysis.Text));
         AnalysisButton.IsEnabled = analysis.Enabled;
         AnalysisButton.Background = Freeze("#3D638A");
-        AcqStatusText.Text = PanelActions.AnalysisStatus(_link?.AnalysisPhase);
+        AcqStatusText.Text = Loc.S(PanelActions.AnalysisStatus(_link?.AnalysisPhase), Loc.EnOf(PanelActions.AnalysisStatus(_link?.AnalysisPhase)));
         ActionFace heat = PanelActions.Heat(_link != null, _heatConfirmed, _gasOk);
-        HeatButton.Content = heat.Text;
+        HeatButton.Content = Loc.S(heat.Text, Loc.EnOf(heat.Text));
         HeatButton.IsEnabled = heat.Enabled;
         HeatButton.Background = Freeze(heat.Role == PanelActions.None ? "#7E8C9E" : heat.Role == PanelActions.Stop ? "#FF7018" : "#3D638A");
         ActionFace valve = PanelActions.Valve(_valveOpen);
-        ValveButton.Content = valve.Text;
+        ValveButton.Content = Loc.S(valve.Text, Loc.EnOf(valve.Text));
         ValveButton.IsEnabled = valve.Enabled;
         ValveButton.Background = Freeze(_valveOpen == null ? "#7E8C9E" : _valveOpen == true ? "#FF7018" : "#3D638A");
         ActionFace ignite = PanelActions.Ignition(_igniting);
-        IgniteButton.Content = ignite.Text;
+        IgniteButton.Content = Loc.S(ignite.Text, Loc.EnOf(ignite.Text));
         IgniteButton.IsEnabled = ignite.Enabled;
         IgniteButton.Background = Freeze(ignite.Enabled ? "#FF7018" : "#7E8C9E");
         bool zoneStop = _heatConfirmed != false;
-        InletHeatButton.Content = zoneStop ? "停止" : "启动";
-        DetectorHeatButton.Content = zoneStop ? "停止" : "启动";
+        string zoneText = Loc.S(zoneStop ? "停止" : "启动", zoneStop ? "Stop" : "Start");
+        InletHeatButton.Content = zoneText;
+        DetectorHeatButton.Content = zoneText;
         InletHeatButton.Background = Freeze(zoneStop ? "#FF7018" : "#3D638A");
         DetectorHeatButton.Background = Freeze(zoneStop ? "#FF7018" : "#3D638A");
         PaintLinkLamp();
@@ -444,20 +463,20 @@ public partial class MainView : UserControl
         LinkLampText.Foreground = Freeze(ink);
         if (!linked)
         {
-            LinkLampText.Text = "离线";
-            LinkLamp.ToolTip = "未联机";
+            LinkLampText.Text = Loc.S("离线", "Offline");
+            LinkLamp.ToolTip = Loc.S("未联机", "Offline");
         }
         else if (other)
         {
             LinkLampText.Text = "PC";
-            LinkLamp.ToolTip = "写锁不在本面板";
+            LinkLamp.ToolTip = Loc.S("写锁不在本面板", "Write lock is not this panel");
         }
         else
         {
-            LinkLampText.Text = "本机";
-            LinkLamp.ToolTip = "本机可控";
+            LinkLampText.Text = Loc.S("本机", "Local");
+            LinkLamp.ToolTip = Loc.S("本机可控", "This panel can control");
         }
-        LinkText.Text = linked ? "已连接" : "未连接";
+        LinkText.Text = Loc.S(linked ? "已连接" : "未连接", linked ? "Connected" : "Not connected");
         LinkText.Foreground = Freeze(linked ? "#128A46" : "#7E8C9E");
         CommPill.Background = Freeze(linked ? "#E8F8ED" : "#EEF0F3");
     }
@@ -493,12 +512,11 @@ public partial class MainView : UserControl
             ? VendorDllIdentity.FixedPath(AppContext.BaseDirectory)
             : _settings.DllPath;
         DailyPrepResult prep = DailyPrep.Evaluate(_settings, exists, text, dll);
-        string brief = BriefPrep(_settings, exists, text, dll);
-        FreqStatus.Text = brief;
-        CommStatus.Text = brief;
+        PaintFrequency();
+        PaintDll();
         if (!prep.Ok)
         {
-            Note(brief);
+            Note(BlockReason(_settings, exists, text, dll));
             return;
         }
         if (!_sink.IsReady)
@@ -612,18 +630,19 @@ public partial class MainView : UserControl
         PaintTemp(InletBorder, InletActual, InletSetText, InletStatus, inletFace);
         PaintTemp(DetBorder, DetActual, DetSetText, DetStatus, detectorFace);
         InletPageActual.Text = inletFace.Actual;
-        InletPageStatus.Text = inletFace.Status;
+        InletPageStatus.Text = Loc.S(inletFace.Status, Loc.EnOf(inletFace.Status));
         InletPageStatus.Foreground = Brushes.White;
         ((Border)InletPageStatus.Parent).Background = Freeze(inletFace.StatusColor);
         DetPageActual.Text = detectorFace.Actual;
-        DetPageStatus.Text = detectorFace.Status;
+        DetPageStatus.Text = Loc.S(detectorFace.Status, Loc.EnOf(detectorFace.Status));
         DetPageStatus.Foreground = Brushes.White;
         ((Border)DetPageStatus.Parent).Background = Freeze(detectorFace.StatusColor);
         PaintTemp(OvenBorder, OvenActual, OvenSet, OvenStatus, TempCards.Describe(TempCards.Role.Oven, oven, _heatConfirmed));
         if (JsonFields.TryNumber(oven, "fan", out double fan))
         {
             _fanSpin = fan != 0;
-            FanCard.Text = _fanSpin ? "运转" : "停止";
+            _fanKey = _fanSpin ? "run" : "stop";
+            ApplyFanVentWords();
             if (!_fanSpin)
             {
                 FanRotate.Angle = 0;
@@ -633,17 +652,20 @@ public partial class MainView : UserControl
         {
             _fanSpin = false;
             FanRotate.Angle = 0;
-            FanCard.Text = "未知";
+            _fanKey = "unknown";
+            ApplyFanVentWords();
         }
         if (JsonFields.TryNumber(oven, "vent", out double vent))
         {
             VentDoorRotate.Angle = vent != 0 ? -64 : 0;
-            VentCard.Text = vent != 0 ? "开" : "关";
+            _ventKey = vent != 0 ? "open" : "closed";
+            ApplyFanVentWords();
         }
         else
         {
             VentDoorRotate.Angle = 0;
-            VentCard.Text = "未知";
+            _ventKey = "unknown";
+            ApplyFanVentWords();
         }
         ApplyFidRead(fid, fid.Contains("WRITE_FAIL", StringComparison.Ordinal) || fid.Contains("未连接", StringComparison.Ordinal) ? false : true);
         bool h2Ok = JsonFields.TryNumber(gas, "h2", out double h2) || JsonFields.TryNumber(gas, "adc1", out h2);
@@ -684,8 +706,8 @@ public partial class MainView : UserControl
     private static void PaintTemp(Border card, TextBlock actual, TextBlock setpoint, TextBlock status, TempCards.Face face)
     {
         actual.Text = face.Actual;
-        setpoint.Text = face.Setpoint;
-        status.Text = face.Status;
+        setpoint.Text = Loc.Chinese ? face.Setpoint : face.Setpoint.Replace("设定℃", "Set °C");
+        status.Text = Loc.S(face.Status, Loc.EnOf(face.Status));
         status.Foreground = Freeze(face.StatusColor);
         card.Background = Freeze(face.Fill);
         card.BorderBrush = Freeze(face.Stroke);
@@ -708,17 +730,17 @@ public partial class MainView : UserControl
         string reply = await SendLine("READ_OVEN_PROGRAM", null);
         if (!TryFillOven(reply))
         {
-            OvenText.Text = "未读到升温程序";
+            ShowOven("未读到升温程序");
             return;
         }
-        OvenText.Text = "已读取";
+        ShowOven("已读取");
     }
 
     private async void WriteProgram_Click(object sender, RoutedEventArgs e)
     {
         if (!OvenHasEntry())
         {
-            OvenText.Text = "升温程序是空的";
+            ShowOven("升温程序是空的");
             Note("升温程序是空的，未发送。");
             return;
         }
@@ -730,17 +752,17 @@ public partial class MainView : UserControl
             string rate = index == 0 ? "0" : OvenRate(index);
             if (index > 0 && !IsNumber(rate) && (temperature.Length > 0 || hold.Length > 0))
             {
-                OvenText.Text = "第 " + (index + 1) + " 阶缺少速率";
+                ShowOven("第 " + (index + 1) + " 阶缺少速率", "Stage " + (index + 1) + " needs a rate");
                 return;
             }
             if (temperature.Length > 0 && !IsNumber(temperature))
             {
-                OvenText.Text = "温度不是数字";
+                ShowOven("温度不是数字");
                 return;
             }
             if (hold.Length > 0 && !IsNumber(hold))
             {
-                OvenText.Text = "保持不是数字";
+                ShowOven("保持不是数字");
                 return;
             }
             if (index > 0)
@@ -751,7 +773,7 @@ public partial class MainView : UserControl
         }
         string json = "{\"maxTemperature\":\"" + BlankZero(OvenMax.Text) + "\",\"equilibriumTime\":\"" + BlankZero(OvenEquil.Text) + "\",\"equilibriumStableSec\":\"" + BlankZero(OvenStable.Text) + "\",\"loop\":\"" + (OvenLoop.IsChecked == true ? "1" : "0") + "\",\"rows\":[" + rows + "]}";
         string reply = await SendLine("WRITE_OVEN_PROGRAM", json);
-        OvenText.Text = reply.Contains("WRITE_OK", StringComparison.Ordinal) ? "已写入" : "未写入";
+        ShowOven(reply.Contains("WRITE_OK", StringComparison.Ordinal) ? "已写入" : "未写入");
     }
 
     private void ResetProgram_Click(object sender, RoutedEventArgs e)
@@ -769,7 +791,7 @@ public partial class MainView : UserControl
             OvenTempBox(i).Text = "";
             OvenHoldBox(i).Text = "";
         }
-        OvenText.Text = "";
+        ShowOven("");
     }
 
     private async void ReadDetector_Click(object sender, RoutedEventArgs e)
@@ -783,7 +805,8 @@ public partial class MainView : UserControl
         string? block = GasSupply.BlockReason(h2Ok ? h2 : null, airOk ? air : null, now, now);
         _gasOk = block == null;
         ApplyFidRead(fid, !fid.Contains("未连接", StringComparison.Ordinal));
-        DetText.Text = "火焰 " + JsonFields.Show(fid, "flame") + "    电流 " + JsonFields.Show(fid, "currentPa") + " pA";
+        ShowDet("火焰 " + JsonFields.Show(fid, "flame") + "    电流 " + JsonFields.Show(fid, "currentPa") + " pA",
+            "Flame " + JsonFields.Show(fid, "flame") + "    I " + JsonFields.Show(fid, "currentPa") + " pA");
         RefreshMainActions();
     }
 
@@ -791,7 +814,7 @@ public partial class MainView : UserControl
     {
         string reply = await SendLine("START_FID_IGNITE", null);
         _igniting = PanelActions.IgnitionAccepted(reply);
-        DetText.Text = reply + " 火焰以随后的状态读取为准。没有停止点火命令。";
+        ShowDet(reply, reply);
         RefreshMainActions();
     }
 
@@ -799,7 +822,7 @@ public partial class MainView : UserControl
     {
         string reply = await SendLine("START_FID_VALVES", null);
         _valveOpen = PanelActions.ValveAfterReply(_valveOpen, reply, PanelActions.ValveOpen);
-        DetText.Text = reply;
+        ShowDet(reply, reply);
         RefreshMainActions();
     }
 
@@ -807,19 +830,21 @@ public partial class MainView : UserControl
     {
         string reply = await SendLine("STOP_FID_VALVES", null);
         _valveOpen = PanelActions.ValveAfterReply(_valveOpen, reply, PanelActions.ValveClose);
-        DetText.Text = reply;
+        ShowDet(reply, reply);
         RefreshMainActions();
     }
     private async void AutoIgnite_Checked(object sender, RoutedEventArgs e)
     {
         string reply = await SendLine("FID_AUTO_ON", null);
-        DetText.Text = reply.Contains("WRITE_OK", StringComparison.Ordinal) ? "自动点火已打开" : "未打开";
+        ShowDet(reply.Contains("WRITE_OK", StringComparison.Ordinal) ? "自动点火已打开" : "未打开",
+            reply.Contains("WRITE_OK", StringComparison.Ordinal) ? "Auto ignition on" : "Not turned on");
     }
 
     private async void AutoIgnite_Unchecked(object sender, RoutedEventArgs e)
     {
         string reply = await SendLine("FID_AUTO_OFF", null);
-        DetText.Text = reply.Contains("WRITE_OK", StringComparison.Ordinal) ? "自动点火已关闭" : "未关闭";
+        ShowDet(reply.Contains("WRITE_OK", StringComparison.Ordinal) ? "自动点火已关闭" : "未关闭",
+            reply.Contains("WRITE_OK", StringComparison.Ordinal) ? "Auto ignition off" : "Not turned off");
     }
 
     private async void WriteInletSet_Click(object sender, RoutedEventArgs e)
@@ -870,7 +895,7 @@ public partial class MainView : UserControl
         await ReadPidInto("READ_INLET_PID", InletP, InletI, InletD);
         await ReadPidInto("READ_DETECTOR_PID", DetP, DetI, DetD);
         await ReadPidInto("READ_OVEN_PID", OvenP, OvenI, OvenD);
-        PidStatus.Text = "已读取";
+        ShowPid("已读取");
     }
 
     private async Task ReadPidInto(string verb, TextBox p, TextBox i, TextBox d)
@@ -884,7 +909,7 @@ public partial class MainView : UserControl
             p.Text = "";
             i.Text = "";
             d.Text = "";
-            PidStatus.Text = "未读到";
+            ShowPid("未读到");
         }
     }
 
@@ -900,7 +925,7 @@ public partial class MainView : UserControl
         }
         if (await WritePidLine("WRITE_OVEN_PID", OvenP.Text, OvenI.Text, OvenD.Text))
         {
-            PidStatus.Text = "已下载";
+            ShowPid("已下载");
         }
     }
 
@@ -908,14 +933,14 @@ public partial class MainView : UserControl
     {
         if (!IsNumber(p) || !IsNumber(i) || !IsNumber(d))
         {
-            PidStatus.Text = "P、I、D 需要三个数";
+            ShowPid("P、I、D 需要三个数");
             return false;
         }
         string reply = await SendLine(verb, "{\"kp\":\"" + p.Trim() + "\",\"ki\":\"" + i.Trim() + "\",\"kd\":\"" + d.Trim() + "\"}");
         bool ok = reply.Contains("WRITE_OK", StringComparison.Ordinal);
         if (!ok)
         {
-            PidStatus.Text = "未下载";
+            ShowPid("未下载");
         }
         return ok;
     }
@@ -960,7 +985,7 @@ public partial class MainView : UserControl
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(72) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var time = new TextBlock { Text = item.Time, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
-            var type = new TextBlock { Text = operation ? "操作" : "状态", VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Freeze("#3D638A") };
+            var type = new TextBlock { Text = operation ? Loc.S("操作", "Action") : Loc.S("状态", "Status"), VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Freeze("#3D638A") };
             var record = new TextBlock { Text = item.Name + "  " + item.Detail, Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
             Grid.SetColumn(type, 1);
             Grid.SetColumn(record, 2);
@@ -969,7 +994,7 @@ public partial class MainView : UserControl
             row.Children.Add(record);
             LogRows.Children.Add(row);
         }
-        LogCount.Text = total + " 条";
+        LogCount.Text = total + Loc.S(" 条", " records");
         LogEmpty.Visibility = shown == 0 ? Visibility.Visible : Visibility.Collapsed;
         PaintLogFilters();
     }
@@ -1034,20 +1059,7 @@ public partial class MainView : UserControl
     private void SetLanguage(bool chinese)
     {
         _chinese = chinese;
-        PinPrompt.Text = chinese ? "请输入6位数字密码" : "Enter 6-digit PIN";
-        PinBackKey.Content = chinese ? "退格" : "Del";
-        PinClearKey.Content = chinese ? "清除" : "Clear";
-        PinOkKey.Content = chinese ? "确认" : "OK";
-        PinLeaveKey.Content = chinese ? "返回" : "Back";
-        LangZh.Foreground = chinese ? Brushes.White : Freeze("#2A3542");
-        LangZh.Background = chinese ? Freeze("#3D638A") : Brushes.White;
-        LangEn.Foreground = chinese ? Freeze("#2A3542") : Brushes.White;
-        LangEn.Background = chinese ? Brushes.White : Freeze("#3D638A");
-        if (PinError.Text.Length != 0)
-        {
-            PinError.Text = chinese ? "密码不正确" : "Incorrect PIN";
-        }
-        ShowPage(5);
+        ApplyLanguage(save: true);
     }
 
     private void PinDigit_Click(object sender, RoutedEventArgs e)
@@ -1213,9 +1225,53 @@ public partial class MainView : UserControl
 
     private void RefreshQuietStatus()
     {
-        string brief = BriefPrep(_settings, File.Exists(Path.Combine(_settings.EffectiveHome, "HWFrequence.txt")), ReadFrequenceText(), _settings.DllPath);
-        FreqStatus.Text = brief;
-        CommStatus.Text = brief;
+        PaintFrequency();
+        PaintDll();
+    }
+
+    private void PaintFrequency()
+    {
+        string path = Path.Combine(_settings.EffectiveHome, "HWFrequence.txt");
+        string? text = ReadFrequenceText();
+        if (text == null)
+        {
+            FreqStatus.Text = Loc.S("未找到 " + path, "Missing " + path);
+            return;
+        }
+        HwFrequenceParse parsed = HwFrequence.Parse(text);
+        string pair = parsed.SyntaxOk ? parsed.DesiredHz + "," + parsed.NativeHz : "—";
+        string state = !parsed.SyntaxOk
+            ? Loc.S("无法读取", "Unreadable")
+            : parsed.CompatibleWith100Ms ? "100 ms" : Loc.S("不是 100 ms", "Not 100 ms");
+        FreqStatus.Text = path + "\n" + pair + "  ·  " + state;
+    }
+
+    private void PaintDll()
+    {
+        string dll = string.IsNullOrWhiteSpace(_settings.DllPath)
+            ? VendorDllIdentity.FixedPath(AppContext.BaseDirectory)
+            : _settings.DllPath;
+        bool ready = VendorDllIdentity.Describe(dll).Length == 0;
+        CommStatus.Text = ready
+            ? Loc.S("HWSendData.dll 已就绪", "HWSendData.dll ready")
+            : Loc.S("未找到 HWSendData.dll", "HWSendData.dll not found");
+    }
+
+    private static string BlockReason(PanelSettings settings, bool exists, string? text, string dll)
+    {
+        if (!settings.RiskAcknowledged)
+        {
+            return "请先在参数页确认新鲜度";
+        }
+        if (!exists || text == null)
+        {
+            return "未找到频率文件";
+        }
+        if (!HwFrequence.Parse(text).CompatibleWith100Ms)
+        {
+            return "频率不是 100 ms";
+        }
+        return "未找到 HWSendData.dll";
     }
 
     private string? ReadFrequenceText()
@@ -1231,25 +1287,87 @@ public partial class MainView : UserControl
         }
     }
 
-    private static string BriefPrep(PanelSettings settings, bool exists, string? text, string dll)
+    private void ShowOven(string zh, string? en = null)
     {
-        if (!settings.RiskAcknowledged)
+        _ovenZh = zh;
+        _ovenEn = en ?? Loc.EnOf(zh);
+        OvenText.Text = Loc.S(_ovenZh, _ovenEn);
+    }
+
+    private void ShowPid(string zh, string? en = null)
+    {
+        _pidZh = zh;
+        _pidEn = en ?? Loc.EnOf(zh);
+        PidStatus.Text = Loc.S(_pidZh, _pidEn);
+    }
+
+    private void ShowEvent(string zh, string? en = null)
+    {
+        _eventZh = zh;
+        _eventEn = en ?? Loc.EnOf(zh);
+        EventNote.Text = Loc.S(_eventZh, _eventEn);
+    }
+
+    private void ShowDet(string zh, string en)
+    {
+        _detZh = zh;
+        _detEn = en;
+        DetText.Text = Loc.S(zh, en);
+    }
+
+    private void ApplyFanVentWords()
+    {
+        FanCard.Text = _fanKey switch
         {
-            return "请先在参数里确认一次";
-        }
-        if (!exists || text == null)
+            "run" => Loc.S("运转", "Running"),
+            "stop" => Loc.S("停止", "Stopped"),
+            _ => Loc.S("未知", "Unknown")
+        };
+        VentCard.Text = _ventKey switch
         {
-            return "未找到频率文件";
-        }
-        if (!HwFrequence.Parse(text).CompatibleWith100Ms)
+            "open" => Loc.S("开", "Open"),
+            "closed" => Loc.S("关", "Closed"),
+            _ => Loc.S("未知", "Unknown")
+        };
+    }
+
+    private void ApplyLanguage(bool save)
+    {
+        Loc.Chinese = _chinese;
+        if (save)
         {
-            return "频率不是 100 ms";
+            _settings.Chinese = _chinese;
+            _settings.Save(SettingsPath());
         }
-        if (VendorDllIdentity.Describe(string.IsNullOrWhiteSpace(dll) ? VendorDllIdentity.FixedPath(AppContext.BaseDirectory) : dll).Length != 0)
+        NativeShell.SetTitle(Loc.S("气相色谱仪", "GC"));
+        ShowPage(_page);
+        Loc.Apply(this);
+        PaintLangChips();
+        RefreshMainActions();
+        ShowWatch();
+        PaintFrequency();
+        PaintDll();
+        PaintEventChannels();
+        PaintEventTable();
+        ReloadEvents();
+        ApplyFanVentWords();
+        StatusText.Text = Loc.S(_statusZh, _statusEn);
+        OvenText.Text = Loc.S(_ovenZh, _ovenEn);
+        PidStatus.Text = Loc.S(_pidZh, _pidEn);
+        EventNote.Text = Loc.S(_eventZh, _eventEn);
+        DetText.Text = Loc.S(_detZh, _detEn);
+        if (PinError.Text.Length != 0)
         {
-            return "未找到 HWSendData.dll";
+            PinError.Text = Loc.S("密码不正确", "Incorrect PIN");
         }
-        return "频率 100 ms · HWSendData.dll 已就绪";
+    }
+
+    private void PaintLangChips()
+    {
+        LangZh.Foreground = _chinese ? Brushes.White : Freeze("#2A3542");
+        LangZh.Background = _chinese ? Freeze("#3D638A") : Brushes.White;
+        LangEn.Foreground = _chinese ? Freeze("#2A3542") : Brushes.White;
+        LangEn.Background = _chinese ? Brushes.White : Freeze("#3D638A");
     }
 
     private bool OvenHasEntry()
@@ -1355,7 +1473,7 @@ public partial class MainView : UserControl
         {
             var button = new Button
             {
-                Content = "事件" + (i + 1),
+                Content = Loc.S("事件" + (i + 1), "Event " + (i + 1)),
                 Tag = i.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 Height = 36,
                 Margin = new Thickness(2, 0, 2, 0),
@@ -1387,6 +1505,7 @@ public partial class MainView : UserControl
             if (EventChannels.Children[i] is Button button)
             {
                 bool on = i == _eventChannel;
+                button.Content = Loc.S("事件" + (i + 1), "Event " + (i + 1));
                 button.Foreground = on ? Brushes.White : Freeze("#16243A");
                 button.Background = Freeze(on ? "#3D638A" : "#FFFFFF");
                 button.BorderThickness = new Thickness(on ? 0 : 1);
@@ -1398,7 +1517,7 @@ public partial class MainView : UserControl
     {
         EventTable.Children.Clear();
         var slots = _eventSlots[_eventChannel];
-        EventCount.Text = slots.Count + " / 8 组";
+        EventCount.Text = slots.Count + Loc.S(" / 8 组", " / 8 groups");
         for (int i = 0; i < 8; i++)
         {
             bool filled = i < slots.Count;
@@ -1435,7 +1554,7 @@ public partial class MainView : UserControl
     {
         if (_eventSlots[_eventChannel].Count >= 8)
         {
-            EventNote.Text = "每路最多 8 组";
+            ShowEvent("每路最多 8 组");
             return;
         }
         _eventEditing = false;
@@ -1449,7 +1568,7 @@ public partial class MainView : UserControl
     {
         if (_eventGroup < 0 || _eventGroup >= _eventSlots[_eventChannel].Count)
         {
-            EventNote.Text = "请先选择一组";
+            ShowEvent("请先选择一组");
             return;
         }
         _eventEditing = true;
@@ -1463,19 +1582,19 @@ public partial class MainView : UserControl
     {
         if (_eventGroup < 0 || _eventGroup >= _eventSlots[_eventChannel].Count)
         {
-            EventNote.Text = "请先选择一组";
+            ShowEvent("请先选择一组");
             return;
         }
         _eventSlots[_eventChannel].RemoveAt(_eventGroup);
         _eventGroup = -1;
         SaveTimeEvents();
         PaintEventTable();
-        EventNote.Text = "时间点已删除";
+        ShowEvent("时间点已删除");
     }
 
     private void EventTrigger_Click(object sender, RoutedEventArgs e)
     {
-        EventNote.Text = "立即触发只记在本机，未下发仪器";
+        ShowEvent("立即触发只记在本机，未下发仪器");
     }
 
     private void EventLoopApply_Click(object sender, RoutedEventArgs e)
@@ -1483,7 +1602,7 @@ public partial class MainView : UserControl
         _eventLoop[_eventChannel] = EventLoop.IsChecked == true;
         _eventPeriod[_eventChannel] = EventPeriod.Text.Trim();
         SaveTimeEvents();
-        EventNote.Text = "循环设置已保存";
+        ShowEvent("循环设置已保存");
     }
 
     private void EventEditorCancel_Click(object sender, RoutedEventArgs e) => EventEditor.Visibility = Visibility.Collapsed;
@@ -1494,7 +1613,7 @@ public partial class MainView : UserControl
         string off = EventOff.Text.Trim();
         if (on.Length == 0 || off.Length == 0)
         {
-            EventNote.Text = "开启和关闭时间不能为空";
+            ShowEvent("开启和关闭时间不能为空");
             return;
         }
         if (_eventEditing && _eventGroup >= 0 && _eventGroup < _eventSlots[_eventChannel].Count)
@@ -1509,7 +1628,7 @@ public partial class MainView : UserControl
         EventEditor.Visibility = Visibility.Collapsed;
         SaveTimeEvents();
         PaintEventTable();
-        EventNote.Text = "时间点已保存";
+        ShowEvent("时间点已保存");
     }
 
     private string TimeEventPath() => Path.Combine(AppContext.BaseDirectory, "panel.timeevents");
@@ -1561,7 +1680,7 @@ public partial class MainView : UserControl
         TimeSpan elapsed = _watchFrom == null ? _watchDone : DateTime.UtcNow - _watchFrom.Value;
         string clock = elapsed.ToString(@"mm\:ss", System.Globalization.CultureInfo.InvariantCulture);
         ClockText.Text = clock;
-        WatchStartButton.Content = _watch.IsEnabled ? "停止" : "启动";
+        WatchStartButton.Content = Loc.S(_watch.IsEnabled ? "停止" : "启动", _watch.IsEnabled ? "Stop" : "Start");
         WatchStartButton.Background = Freeze(_watch.IsEnabled ? "#FF7018" : "#3D638A");
     }
 

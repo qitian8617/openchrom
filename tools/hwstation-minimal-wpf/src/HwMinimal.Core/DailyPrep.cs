@@ -17,6 +17,8 @@ public sealed class PanelSettings
     public string DllPath { get; set; } = "";
     public bool RiskAcknowledged { get; set; }
 
+    public bool Chinese { get; set; } = true;
+
     public string EffectiveHome => string.IsNullOrWhiteSpace(HwHome) ? DefaultHwHome : HwHome.Trim();
 
     public string StartupStatus()
@@ -57,6 +59,9 @@ public sealed class PanelSettings
                 case "risk" when value == "1":
                     settings.RiskAcknowledged = true;
                     break;
+                case "lang" when value == "en":
+                    settings.Chinese = false;
+                    break;
             }
         }
         return settings;
@@ -69,7 +74,8 @@ public sealed class PanelSettings
             + "port=" + Port.ToString(CultureInfo.InvariantCulture) + "\n"
             + "hwHome=" + HwHome.Trim() + "\n"
             + "dll=" + DllPath.Trim() + "\n"
-            + "risk=" + (RiskAcknowledged ? "1" : "0") + "\n";
+            + "risk=" + (RiskAcknowledged ? "1" : "0") + "\n"
+            + "lang=" + (Chinese ? "zh" : "en") + "\n";
         File.WriteAllText(path, text);
     }
 }

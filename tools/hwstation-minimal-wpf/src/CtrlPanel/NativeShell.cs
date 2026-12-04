@@ -47,7 +47,7 @@ internal static class NativeShell
         _mutex = CreateMutexW(IntPtr.Zero, true, MutexName);
         if (_mutex == IntPtr.Zero || Marshal.GetLastWin32Error() == ErrorAlreadyExists)
         {
-            IntPtr existing = FindWindowW(ClassName, WindowTitle);
+            IntPtr existing = FindWindowW(ClassName, null);
             if (existing != IntPtr.Zero)
             {
                 ShowWindow(existing, 9);
@@ -326,7 +326,18 @@ internal static class NativeShell
     private static extern uint GetDpiForWindow(IntPtr hwnd);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr FindWindowW(string klass, string windowName);
+    private static extern IntPtr FindWindowW(string klass, string? windowName);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool SetWindowTextW(IntPtr hwnd, string text);
+
+    public static void SetTitle(string title)
+    {
+        if (_hwnd != IntPtr.Zero)
+        {
+            SetWindowTextW(_hwnd, title);
+        }
+    }
 
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hwnd, int command);
