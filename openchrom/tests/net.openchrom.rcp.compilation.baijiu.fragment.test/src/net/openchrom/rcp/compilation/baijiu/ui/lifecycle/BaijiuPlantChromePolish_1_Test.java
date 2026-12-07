@@ -179,9 +179,13 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertTrue(report.contains("BaijiuPlantLayout.primary"));
 		assertTrue(report.contains("生成报告"));
 		assertTrue(integrate.contains("BaijiuPlantLayout.primary"));
-		assertTrue(home.contains("BaijiuEmptyChromatogramCanvas"));
-		assertTrue(home.contains("BaijiuEmptyChromatogramFrame.runMinutes"));
-		assertTrue(panels.contains("if(!hostProvidesTitle)"));
+		assertTrue(home.contains("createChromatogramEmptyState"));
+		String frame = method(panels, "showEmptyChromatogramFrame");
+		assertTrue(frame.contains("BaijiuEmptyChromatogramCanvas"));
+		assertTrue(frame.contains("BaijiuEmptyChromatogramFrame.runMinutes"));
+		assertTrue(frame.contains("hasEmptyFrame"));
+		assertFalse(frame.contains("CHROMATOGRAM_EMPTY_HINT"), "restore must not swap the axes for the no-file hint");
+		assertFalse(frame.contains("\u5c1a\u672a\u6253\u5f00\u8272\u8c31\u56fe"));
 		assertTrue(panels.contains("CHROMATOGRAM_EMPTY_TITLE"));
 		assertTrue(panels.contains("CHROMATOGRAM_EMPTY_HINT"));
 	}

@@ -10,6 +10,7 @@
 package net.openchrom.rcp.compilation.baijiu.ui.parts;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -26,5 +27,52 @@ public class BaijiuEmptyChromatogramFrame_1_Test {
 		assertTrue(BaijiuEmptyChromatogramFrame.Y_TITLE.contains("mV"));
 		assertEquals(0d, BaijiuEmptyChromatogramFrame.Y_MIN);
 		assertEquals(50d, BaijiuEmptyChromatogramFrame.Y_MAX);
+	}
+
+	@Test
+	public void restoreKeepsTheAxisFrameInsteadOfTheNoFileHint() throws Exception {
+
+		String panels = java.nio.file.Files.readString(source("BaijiuHomePanels.java"));
+		int start = panels.indexOf("static void showEmptyChromatogramFrame");
+		assertTrue(start > 0);
+		String frame = panels.substring(start, panels.indexOf("private static boolean hasEmptyFrame"));
+		assertTrue(frame.contains("hasEmptyFrame(parent)"));
+		assertTrue(frame.contains("BaijiuEmptyChromatogramCanvas"));
+		assertFalse(frame.contains("CHROMATOGRAM_EMPTY_HINT"));
+		String shell = java.nio.file.Files.readString(source("BaijiuShellParts.java"));
+		int hide = shell.indexOf("void hideEmptyChromatogramHome");
+		assertTrue(hide > 0);
+		String hideBody = shell.substring(hide, shell.indexOf("selectionClearsHostedEditor"));
+		assertTrue(hideBody.contains("createChromatogramEmptyState"));
+		assertFalse(hideBody.contains("CHROMATOGRAM_EMPTY_HINT"));
+	}
+
+	private static java.nio.file.Path source(String name) {
+
+		java.nio.file.Path dir = java.nio.file.Path.of("").toAbsolutePath();
+		for(int i = 0; i < 8 && dir != null; i++) {
+			java.nio.file.Path found = findNamed(dir, name);
+			if(found != null) {
+				return found;
+			}
+			dir = dir.getParent();
+		}
+		throw new AssertionError(name);
+	}
+
+	private static java.nio.file.Path findNamed(java.nio.file.Path root, String name) {
+
+		java.nio.file.Path direct = root.resolve("openchrom/plugins");
+		if(!java.nio.file.Files.isDirectory(direct)) {
+			direct = root.resolve("plugins");
+		}
+		if(!java.nio.file.Files.isDirectory(direct)) {
+			return null;
+		}
+		try(java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(direct, 8)) {
+			return walk.filter(path -> path.getFileName().toString().equals(name)).findFirst().orElse(null);
+		} catch(java.io.IOException e) {
+			return null;
+		}
 	}
 }

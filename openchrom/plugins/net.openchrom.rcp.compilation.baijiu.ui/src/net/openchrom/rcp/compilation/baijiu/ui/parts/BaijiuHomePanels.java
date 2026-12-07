@@ -26,6 +26,8 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.FrameworkUtil;
 
+import net.openchrom.rcp.compilation.baijiu.ui.lifecycle.BaijiuPlantStatus;
+
 /**
  * Soft OSGi host for plant-home SWT panels. Branding must not
  * {@code Require-Bundle} temperature.ui / baijiu.ui (cycle). Panels are
@@ -263,9 +265,11 @@ public final class BaijiuHomePanels {
 	}
 
 	/**
+	 * Launch and “no file open” both keep the empty axis frame. A later
+	 * restore must not replace that frame with {@link #CHROMATOGRAM_EMPTY_HINT}.
+	 *
 	 * @param hostProvidesTitle
-	 *            the sash / part title already says {@link #CHROMATOGRAM_EMPTY_TITLE},
-	 *            so the body must not repeat it
+	 *            retained for callers; the body is the axis frame either way
 	 */
 	public static void createChromatogramEmptyState(Composite parent, boolean hostProvidesTitle) {
 
@@ -273,20 +277,52 @@ public final class BaijiuHomePanels {
 			return;
 		}
 		try {
-			disposeChildren(parent);
-			GridLayout grid = new GridLayout(1, false);
-			grid.marginWidth = 12;
-			grid.marginHeight = 10;
-			parent.setLayout(grid);
-			Label title = null;
+			showEmptyChromatogramFrame(parent);
 			if(!hostProvidesTitle) {
-				title = wrapLabel(parent, CHROMATOGRAM_EMPTY_TITLE, false);
+				layout(parent);
 			}
-			Label hint = wrapLabel(parent, CHROMATOGRAM_EMPTY_HINT, true);
-			applyEmptyStateColors(parent, title, hint);
-			layout(parent);
 		} catch(Throwable t) {
 			showError(parent, t);
+		}
+	}
+
+	/**
+	 * Axis titles, ticks, and grid. If that frame is already the child,
+	 * leave it. Does not paint {@link #CHROMATOGRAM_EMPTY_HINT}.
+	 */
+	static void showEmptyChromatogramFrame(Composite parent) {
+
+		if(parent == null || parent.isDisposed() || hasEmptyFrame(parent)) {
+			return;
+		}
+		disposeChildren(parent);
+		parent.setLayout(new FillLayout());
+		parent.setBackground(parent.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		int minutes = BaijiuEmptyChromatogramFrame.runMinutes(plannedRunMs());
+		new BaijiuEmptyChromatogramCanvas(parent, minutes);
+		layout(parent);
+	}
+
+	private static boolean hasEmptyFrame(Composite parent) {
+
+		Control[] children = parent.getChildren();
+		if(children == null) {
+			return false;
+		}
+		for(Control child : children) {
+			if(child instanceof BaijiuEmptyChromatogramCanvas && !child.isDisposed()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static int plannedRunMs() {
+
+		try {
+			return BaijiuPlantStatus.methodRunTimeMs();
+		} catch(Throwable t) {
+			return 0;
 		}
 	}
 
@@ -605,25 +641,4 @@ public final class BaijiuHomePanels {
 		}
 	}
 
-	private static void applyEmptyStateColors(Composite parent, Label... labels) {
-
-		Display display = parent.getDisplay();
-		if(display == null || display.isDisposed()) {
-			return;
-		}
-		parent.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
-		if(labels == null) {
-			return;
-		}
-		for(Label label : labels) {
-			if(label != null && !label.isDisposed()) {
-				label.setForeground(display.getSystemColor(SWT.COLOR_WIDGET_FOREGROUND));
-				label.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
-				Composite host = label.getParent();
-				if(host != null && host != parent && !host.isDisposed()) {
-					host.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
-				}
-			}
-		}
-	}
 }
