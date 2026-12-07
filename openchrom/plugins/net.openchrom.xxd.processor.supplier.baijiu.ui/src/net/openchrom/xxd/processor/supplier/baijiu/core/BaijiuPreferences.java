@@ -33,6 +33,13 @@ public final class BaijiuPreferences {
 	private static final String GAS_SPLIT = "gas.split";
 	private static final String GAS_INJECTOR = "gas.injector.c";
 	private static final String GAS_DETECTOR = "gas.detector.c";
+	private static final String QUANT_METHOD = "quant.method";
+	private static final String QUANT_HEIGHT = "quant.height";
+	private static final String QUANT_MULTIPLIER = "quant.multiplier";
+	private static final String QUANT_DIVISOR = "quant.divisor";
+	private static final String CURVE_ORDER = "curve.order";
+	private static final String CURVE_ORIGIN = "curve.origin";
+	private static final String CURVES = "curves";
 	private static final String RF = "rf.";
 	private static final String RT = "rt.";
 	private static final String MIX = "mix.";
@@ -91,6 +98,13 @@ public final class BaijiuPreferences {
 		prefs.put(GAS_SPLIT, settings.getSplitRatio());
 		prefs.put(GAS_INJECTOR, settings.getInjectorTempC());
 		prefs.put(GAS_DETECTOR, settings.getDetectorTempC());
+		prefs.put(QUANT_METHOD, settings.getQuantitationMethod().name());
+		prefs.putBoolean(QUANT_HEIGHT, settings.isQuantifyByHeight());
+		prefs.putDouble(QUANT_MULTIPLIER, settings.getConcentrationMultiplier());
+		prefs.putDouble(QUANT_DIVISOR, settings.getConcentrationDivisor());
+		prefs.putInt(CURVE_ORDER, settings.getCurveOrder());
+		prefs.putBoolean(CURVE_ORIGIN, settings.isCurveThroughOrigin());
+		prefs.put(CURVES, packCurves(settings));
 		if(settings.isExplicitComponents()) {
 			prefs.put(COMPONENT_ORDER, settings.componentOrderCsv());
 			java.util.HashSet<String> keep = new java.util.HashSet<>(settings.componentIds());
@@ -275,6 +289,58 @@ public final class BaijiuPreferences {
 		overlayText(prefs, GAS_SPLIT, settings::setSplitRatio);
 		overlayText(prefs, GAS_INJECTOR, settings::setInjectorTempC);
 		overlayText(prefs, GAS_DETECTOR, settings::setDetectorTempC);
+		if(contains(prefs, QUANT_METHOD)) {
+			settings.setQuantitationMethod(QuantitationMethod.fromLabel(prefs.get(QUANT_METHOD, QuantitationMethod.SINGLE_POINT.name())));
+		}
+		if(contains(prefs, QUANT_HEIGHT)) {
+			settings.setQuantifyByHeight(prefs.getBoolean(QUANT_HEIGHT, false));
+		}
+		if(contains(prefs, QUANT_MULTIPLIER)) {
+			settings.setConcentrationMultiplier(prefs.getDouble(QUANT_MULTIPLIER, 1.0d));
+		}
+		if(contains(prefs, QUANT_DIVISOR)) {
+			settings.setConcentrationDivisor(prefs.getDouble(QUANT_DIVISOR, 1.0d));
+		}
+		if(contains(prefs, CURVE_ORDER)) {
+			settings.setCurveOrder(prefs.getInt(CURVE_ORDER, 1));
+		}
+		if(contains(prefs, CURVE_ORIGIN)) {
+			settings.setCurveThroughOrigin(prefs.getBoolean(CURVE_ORIGIN, false));
+		}
+		unpackCurves(settings, prefs.get(CURVES, ""));
+	}
+
+	private static String packCurves(BaijiuMethodSettings settings) {
+
+		StringBuilder builder = new StringBuilder();
+		for(java.util.Map.Entry<String, WorkingCurve> entry : settings.getWorkingCurves().entrySet()) {
+			if(entry.getValue() == null || !entry.getValue().isValid() || entry.getKey().indexOf('=') >= 0) {
+				continue;
+			}
+			if(builder.length() > 0) {
+				builder.append('|');
+			}
+			builder.append(entry.getKey()).append('=').append(entry.getValue().format());
+		}
+		return builder.toString();
+	}
+
+	private static void unpackCurves(BaijiuMethodSettings settings, String packed) {
+
+		settings.getWorkingCurves().clear();
+		if(packed == null || packed.isBlank()) {
+			return;
+		}
+		for(String part : packed.split("\\|")) {
+			int eq = part.indexOf('=');
+			if(eq <= 0) {
+				continue;
+			}
+			WorkingCurve curve = WorkingCurve.parse(part.substring(eq + 1));
+			if(curve.isValid()) {
+				settings.getWorkingCurves().put(part.substring(0, eq), curve);
+			}
+		}
 	}
 
 	private static String discoverComponentOrder(IEclipsePreferences prefs) {

@@ -42,6 +42,9 @@ import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
 
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuAnalysisEngine;
+import net.openchrom.xxd.processor.supplier.baijiu.core.ExternalStandardMath;
+import net.openchrom.xxd.processor.supplier.baijiu.core.InternalStandardMath;
+import net.openchrom.xxd.processor.supplier.baijiu.core.MatchedPeak;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuAnalysisResult;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCalibrationGate;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCalibrationPoint;
@@ -62,8 +65,12 @@ import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportSupport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSampleInfo;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuTerms;
 import net.openchrom.xxd.processor.supplier.baijiu.core.PeakMatchResult;
+import net.openchrom.xxd.processor.supplier.baijiu.core.QuantResultArchive;
+import net.openchrom.xxd.processor.supplier.baijiu.core.QuantitationMethod;
+import net.openchrom.xxd.processor.supplier.baijiu.core.WorkingCurve;
 import net.openchrom.xxd.processor.supplier.baijiu.core.PeakMatcher;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.BaijiuPerspectiveIds;
+import net.openchrom.xxd.processor.supplier.baijiu.ui.ChromatogramBridge;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.ChromatogramBridge;
 
 public final class BaijiuAnalysisShell {
@@ -128,6 +135,28 @@ public final class BaijiuAnalysisShell {
 	private CTabFolder tabs;
 	private BaijiuReportHeaderForm reportHeader;
 	private boolean dialogChrome;
+	private Page singlePage;
+	private Table calibrationTable;
+	private Text knownConcentration;
+	private Combo quantMethodCombo;
+	private Combo curveOrderCombo;
+	private Button quantifyByHeightBox;
+	private Button curveThroughOrigin;
+	private Button editIstd;
+	private Text multiplierText;
+	private Text divisorText;
+	private Table archiveTable;
+	private Label curveEquation;
+	private BaijiuAnalysisResult lastResult;
+
+	/**
+	 * One plant page. The modal shell still uses every tab; the left nav
+	 * does not.
+	 */
+	public enum Page {
+
+		METHOD, CALIBRATE, RESULT
+	}
 
 	private BaijiuAnalysisShell(IChromatogramSelection chromatogramSelection, EPartService partService) {
 
@@ -150,6 +179,15 @@ public final class BaijiuAnalysisShell {
 
 		BaijiuAnalysisShell ui = new BaijiuAnalysisShell(chromatogramSelection, partService);
 		ui.createControls(parent, false);
+	}
+
+	/**
+	 * Plant nav page. No inner 样品 / 组分方法 / 校正 / 定量 / 报告 tabs.
+	 */
+	public static void createIn(Composite parent, IChromatogramSelection chromatogramSelection, EPartService partService, String page) {
+
+		BaijiuAnalysisShell ui = new BaijiuAnalysisShell(chromatogramSelection, partService);
+		ui.createSinglePage(parent, Page.valueOf(page));
 	}
 
 	private void openShell(Shell parent) {
@@ -208,6 +246,28 @@ public final class BaijiuAnalysisShell {
 		updateInjectedLabel();
 	}
 
+	private void createSinglePage(Composite parent, Page page) {
+
+		this.singlePage = page;
+		this.dialogChrome = false;
+		Composite root = BaijiuPlantLayout.pageBody(parent);
+		createWorkflowHeader(root);
+		switch(page) {
+			case METHOD -> createMethodPage(root);
+			case CALIBRATE -> createStandardCalibrationPage(root);
+			case RESULT -> createSampleTab(root);
+			default -> createSampleTab(root);
+		}
+		status = BaijiuPlantLayout.hint(root, "");
+		loadFields();
+		refreshChromatogramLabel();
+		installChromatogramWatch(parent);
+		fillMethodTable();
+		fillMatchTables();
+		fillCalibrationTable();
+		updateInjectedLabel();
+	}
+
 	private void createWorkflowHeader(Composite parent) {
 
 		Composite row = BaijiuPlantLayout.row(parent, 1);
@@ -240,7 +300,9 @@ public final class BaijiuAnalysisShell {
 		Composite rail = page.rail();
 
 		chromatogramLabel = BaijiuPlantLayout.hint(root, "");
-		BaijiuPlantLayout.hint(root, BaijiuTerms.GLOSSARY + " \u719f\u7ec3\u64cd\u4f5c\u5458\u53ef\u76f4\u63a5\u7528\u672c\u7a97\uff1b\u65b0\u64cd\u4f5c\u5458\u53ef\u8d70\u300c\u4e09\u6b65\u5411\u5bfc\u300d\u3002");
+		if(singlePage != Page.RESULT) {
+			BaijiuPlantLayout.hint(root, BaijiuTerms.GLOSSARY + " \u719f\u7ec3\u64cd\u4f5c\u5458\u53ef\u76f4\u63a5\u7528\u672c\u7a97\uff1b\u65b0\u64cd\u4f5c\u5458\u53ef\u8d70\u300c\u4e09\u6b65\u5411\u5bfc\u300d\u3002");
+		}
 
 		Composite sampleGroup = BaijiuPlantLayout.group(root, "\u6837\u54c1\u4fe1\u606f", 1);
 		Composite idRow = BaijiuPlantLayout.row(sampleGroup, 4);
@@ -253,24 +315,77 @@ public final class BaijiuAnalysisShell {
 
 		button(rail, "\u8bfb\u53d6\u5f53\u524d\u8c31\u56fe", e -> reloadChromatogram());
 		button(rail, "\u63a8\u8350\u79ef\u5206", e -> recommendedIntegrate(parent.getShell()));
-		button(rail, "\u7528\u5f53\u524d\u8c31\u56fe\u505a\u6821\u6b63", e -> calibrate(parent.getShell()));
+		if(singlePage == Page.RESULT && settings.internalStandard() != null) {
+			Composite istdRow = BaijiuPlantLayout.row(sampleGroup, 6);
+			istdStock = BaijiuPlantLayout.labeledText(istdRow, "\u672c\u9488\u5185\u6807\u8d2e\u5907\u6db2 g/L", BaijiuPlantLayout.NUMERIC);
+			sampleMl = BaijiuPlantLayout.labeledText(istdRow, "\u6837\u54c1\u4f53\u79ef mL", BaijiuPlantLayout.ABV);
+			istdMl = BaijiuPlantLayout.labeledText(istdRow, "\u5185\u6807\u4f53\u79ef mL", BaijiuPlantLayout.ABV);
+		}
+		if(singlePage == Page.RESULT) {
+			button(rail, "\u5b58\u6863", e -> archiveCurrentResult());
+			button(rail, "\u53d6\u5e73\u5747\u6863", e -> averageArchiveIntoTable());
+			button(rail, "\u6e05\u6863", e -> clearSelectedArchive());
+			button(rail, "\u8054\u5408\u8ba1\u7b97", e -> openJointCalculation(parent.getShell()));
+		}
+		if(singlePage != Page.RESULT) {
+			button(rail, "\u7528\u5f53\u524d\u8c31\u56fe\u505a\u6821\u6b63", e -> calibrate(parent.getShell()));
+			button(rail, "\u9884\u89c8/\u6253\u5370\u62a5\u544a", e -> report(parent.getShell()));
+			button(rail, "\u5bfc\u51fa\u7ed3\u679c CSV", e -> exportCsv(parent.getShell()));
+			button(rail, "\u8bb8\u53ef / \u7248\u672c\u2026", e -> {
+				BaijiuLicenseShell.open(parent.getShell());
+				setStatus(BaijiuLicenseGate.statusLine());
+			});
+		}
 		button(rail, "\u5b9a\u91cf\u5e76\u5199\u56de\u5cf0\u8868", e -> quantify(parent.getShell(), true, true));
-		button(rail, "\u9884\u89c8/\u6253\u5370\u62a5\u544a", e -> report(parent.getShell()));
-		button(rail, "\u5bfc\u51fa\u7ed3\u679c CSV", e -> exportCsv(parent.getShell()));
-		button(rail, "\u8bb8\u53ef / \u7248\u672c\u2026", e -> {
-			BaijiuLicenseShell.open(parent.getShell());
-			setStatus(BaijiuLicenseGate.statusLine());
-		});
 		addPageAction(rail);
-		BaijiuPlantLayout.hint(root, BaijiuLicenseGate.OPERATOR_HINT + " " + BaijiuCalibrationGate.OPERATOR_HINT + " \u65e0\u5185\u6807\u65f6\u300c\u7528\u5f53\u524d\u8c31\u56fe\u505a\u6821\u6b63\u300d\u5199\u5355\u70b9\u5916\u6807 RF\uff1b\u6709\u5185\u6807\u65f6\u4ecd\u5199\u5355\u70b9\u5185\u6807\u3002");
+		if(singlePage != Page.RESULT) {
+			BaijiuPlantLayout.hint(root, BaijiuLicenseGate.OPERATOR_HINT + " " + BaijiuCalibrationGate.OPERATOR_HINT + " \u65e0\u5185\u6807\u65f6\u300c\u7528\u5f53\u524d\u8c31\u56fe\u505a\u6821\u6b63\u300d\u5199\u5355\u70b9\u5916\u6807 RF\uff1b\u6709\u5185\u6807\u65f6\u4ecd\u5199\u5355\u70b9\u5185\u6807\u3002");
+		}
 
 		resultTable = BaijiuPlantLayout.table(root, 148);
-		String[] columns = {"\u7ec4\u5206", "\u671f\u671bRT", "\u5339\u914dRT", "\u5cf0\u9762\u79ef", "\u54cd\u5e94\u56e0\u5b50", "\u542b\u91cf g/L", "\u5907\u6ce8"};
-		int[] widths = {100, 70, 70, 80, 70, 80, 160};
+		String[] columns = singlePage == Page.RESULT ? new String[]{"\u7ec4\u5206", "RT", "\u5cf0\u9762\u79ef", "RF", "\u542b\u91cf"} : new String[]{"\u7ec4\u5206", "\u671f\u671bRT", "\u5339\u914dRT", "\u5cf0\u9762\u79ef", "\u54cd\u5e94\u56e0\u5b50", "\u542b\u91cf g/L", "\u5907\u6ce8"};
+		int[] widths = singlePage == Page.RESULT ? new int[]{120, 80, 100, 80, 90} : new int[]{100, 70, 70, 80, 70, 80, 160};
 		for(int i = 0; i < columns.length; i++) {
 			BaijiuPlantLayout.column(resultTable, columns[i], widths[i]);
 		}
 		BaijiuPlantLayout.fillTrailingColumn(resultTable);
+		return page.chrome();
+	}
+
+	private Composite createMethodPage(Composite parent) {
+
+		BaijiuPlantLayout.WorkbenchPage page = BaijiuPlantLayout.railTab(parent);
+		Composite root = page.main();
+		Composite rail = page.rail();
+		BaijiuPlantLayout.hint(root, "\u7ec4\u5206\u8868\u4fdd\u5b58\u540d\u79f0\u3001\u4fdd\u7559\u65f6\u95f4\u3001\u7a97\u53e3\u548c\u662f\u5426\u5185\u6807\u3002\u9ed8\u8ba4\u5355\u70b9\u5916\u6807\uff1b\u6307\u5b9a\u5185\u6807\u540e\u6309\u5185\u6807\u6cd5\u3002");
+		methodName = BaijiuPlantLayout.labeledText(root, "\u65b9\u6cd5\u540d\u79f0", BaijiuPlantLayout.METHOD);
+		quantMethodCombo = BaijiuPlantLayout.labeledCombo(root, "\u5b9a\u91cf\u65b9\u6cd5", new String[]{QuantitationMethod.NORMALIZATION.label(), QuantitationMethod.CORRECTED_NORMALIZATION.label(), QuantitationMethod.SINGLE_POINT.label(), QuantitationMethod.MULTI_POINT.label()}, BaijiuPlantLayout.METHOD);
+		Composite scaleRow = BaijiuPlantLayout.row(root, 6);
+		quantifyByHeightBox = labeledCheck(scaleRow, "\u6309\u5cf0\u9ad8");
+		multiplierText = BaijiuPlantLayout.labeledText(scaleRow, "\u4e58\u6570", BaijiuPlantLayout.NUMERIC);
+		divisorText = BaijiuPlantLayout.labeledText(scaleRow, "\u9664\u6570", BaijiuPlantLayout.NUMERIC);
+		curveOrderCombo = BaijiuPlantLayout.labeledCombo(scaleRow, "\u66f2\u7ebf\u9636\u6b21", new String[]{"1 \u76f4\u7ebf", "2 \u629b\u7269\u7ebf"}, BaijiuPlantLayout.NUMERIC);
+		curveThroughOrigin = labeledCheck(scaleRow, "\u8fc7\u96f6");
+		button(rail, "\u6dfb\u52a0\u7ec4\u5206", e -> addComponentRow());
+		button(rail, "\u5220\u9664\u7ec4\u5206", e -> removeComponentRow(parent.getShell()));
+		button(rail, "\u65b0\u5efa\u65b9\u6cd5", e -> newBlankMethod());
+		button(rail, "\u4fdd\u5b58\u65b9\u6cd5", e -> saveMethod(parent.getShell()));
+		button(rail, "\u52a0\u8f7d\u65b9\u6cd5", e -> loadPlantMethod(parent.getShell()));
+		button(rail, "\u53e6\u5b58\u65b9\u6cd5", e -> savePlantMethod(parent.getShell()));
+		methodTable = BaijiuPlantLayout.table(root, 200);
+		String[] columns = {"\u7ec4\u5206", "\u672c\u673aRT", "\u7a97\u53e3", "\u5185\u6807"};
+		int[] widths = {140, 90, 80, 64};
+		for(int i = 0; i < columns.length; i++) {
+			BaijiuPlantLayout.column(methodTable, columns[i], widths[i]);
+		}
+		BaijiuPlantLayout.fillTrailingColumn(methodTable);
+		methodTable.addListener(SWT.Selection, e -> loadSelectedCompound());
+		Composite editor = BaijiuPlantLayout.row(root, 6);
+		editName = BaijiuPlantLayout.labeledText(editor, "\u7ec4\u5206\u540d", BaijiuPlantLayout.COMPOUND_NAME);
+		editRt = BaijiuPlantLayout.labeledText(editor, "\u672c\u673aRT", BaijiuPlantLayout.NUMERIC);
+		editWindow = BaijiuPlantLayout.labeledText(editor, "\u7a97\u53e3", BaijiuPlantLayout.NUMERIC);
+		editIstd = labeledCheck(editor, "\u5185\u6807");
+		button(rail, "\u5e94\u7528\u9009\u4e2d\u884c", e -> applyCompoundEdit());
 		return page.chrome();
 	}
 
@@ -394,6 +509,50 @@ public final class BaijiuAnalysisShell {
 		return page.chrome();
 	}
 
+	private Composite createStandardCalibrationPage(Composite parent) {
+
+		BaijiuPlantLayout.WorkbenchPage page = BaijiuPlantLayout.railTab(parent);
+		Composite root = page.main();
+		Composite rail = page.rail();
+		BaijiuPlantLayout.hint(root, "\u5f53\u524d\u8c31\u56fe\u4f5c\u4e3a\u6807\u51c6\u3002\u586b\u5199\u5df2\u77e5\u6d53\u5ea6\uff0c\u8ba1\u7b97\u6821\u6b63\u56e0\u5b50\u5e76\u5199\u56de\u65b9\u6cd5\u3002");
+		button(rail, "\u8bfb\u53d6\u5f53\u524d\u8c31\u56fe", e -> {
+			reloadChromatogram();
+			fillCalibrationTable();
+		});
+		button(rail, "\u63a8\u8350\u79ef\u5206", e -> {
+			recommendedIntegrate(parent.getShell());
+			fillCalibrationTable();
+		});
+		button(rail, "\u8ba1\u7b97\u6821\u6b63\u56e0\u5b50", e -> calibrate(parent.getShell()));
+		button(rail, "\u4fdd\u5b58\u65b9\u6cd5", e -> saveMethod(parent.getShell()));
+		button(rail, "\u5b58\u6863", e -> archiveStandardPoint());
+		button(rail, "\u6e05\u6863", e -> clearSelectedArchive());
+		button(rail, "\u7528\u6863\u8ba1\u7b97\u5de5\u4f5c\u66f2\u7ebf", e -> fitCurvesFromArchive(parent.getShell()));
+		button(rail, "\u8054\u5408\u8ba1\u7b97", e -> openJointCalculation(parent.getShell()));
+		if(settings.internalStandard() != null) {
+			mixIstd = BaijiuPlantLayout.labeledText(root, "\u6807\u51c6\u5185\u6807\u6d53\u5ea6 g/L", BaijiuPlantLayout.NUMERIC);
+		}
+		knownConcentration = BaijiuPlantLayout.labeledText(root, "\u9009\u4e2d\u7ec4\u5206\u5df2\u77e5\u6d53\u5ea6 g/L", BaijiuPlantLayout.NUMERIC);
+		button(rail, "\u5199\u5165\u9009\u4e2d\u6d53\u5ea6", e -> writeKnownConcentration(parent.getShell()));
+		calibrationTable = BaijiuPlantLayout.table(root, 220);
+		String[] columns = {"\u7ec4\u5206", "\u672c\u673aRT", "\u5cf0\u9762\u79ef", "\u5df2\u77e5\u6d53\u5ea6 g/L", "RF"};
+		int[] widths = {120, 80, 100, 120, 80};
+		for(int i = 0; i < columns.length; i++) {
+			BaijiuPlantLayout.column(calibrationTable, columns[i], widths[i]);
+		}
+		BaijiuPlantLayout.fillTrailingColumn(calibrationTable);
+		calibrationTable.addListener(SWT.Selection, e -> loadKnownConcentration());
+		archiveTable = BaijiuPlantLayout.table(root, 120);
+		String[] archiveColumns = {"\u6863", "\u6765\u6e90", "\u7ec4\u5206", "\u6d53\u5ea6", "\u54cd\u5e94", "RF"};
+		int[] archiveWidths = {40, 120, 100, 80, 80, 70};
+		for(int i = 0; i < archiveColumns.length; i++) {
+			BaijiuPlantLayout.column(archiveTable, archiveColumns[i], archiveWidths[i]);
+		}
+		BaijiuPlantLayout.fillTrailingColumn(archiveTable);
+		curveEquation = BaijiuPlantLayout.hint(root, "");
+		return page.chrome();
+	}
+
 	private Composite createMultipointTab(Composite parent) {
 
 		BaijiuPlantLayout.WorkbenchPage page = BaijiuPlantLayout.railTab(parent);
@@ -471,27 +630,47 @@ public final class BaijiuAnalysisShell {
 
 		BaijiuSampleInfo sample = chromatogram() == null ? new BaijiuSampleInfo() : BaijiuSampleInfo.from(chromatogram());
 		BaijiuPreferences.loadSampleDefaults(sample);
-		methodName.setText(settings.getMethodName());
-		columnSummary.setText(settings.getColumnSummary());
-		ovenProgram.setText(settings.getOvenProgram());
-		samplingHz.setText(format(settings.getSamplingRateHz(), 1));
-		runTimeMin.setText(format(settings.getRunTimeMin(), 1));
-		istdName.setText(settings.getIstdName());
-		carrierGas.setText(settings.getCarrierGas());
-		splitRatio.setText(settings.getSplitRatio());
-		injectorTemp.setText(settings.getInjectorTempC());
-		detectorTemp.setText(settings.getDetectorTempC());
-		sampleNo.setText(sample.getSampleNo());
-		liquorName.setText(sample.getLiquorName());
-		batchNo.setText(sample.getBatchNo());
+		setField(methodName, settings.getMethodName());
+		setField(columnSummary, settings.getColumnSummary());
+		setField(ovenProgram, settings.getOvenProgram());
+		setField(samplingHz, format(settings.getSamplingRateHz(), 1));
+		setField(runTimeMin, format(settings.getRunTimeMin(), 1));
+		setField(istdName, settings.getIstdName());
+		setField(carrierGas, settings.getCarrierGas());
+		setField(splitRatio, settings.getSplitRatio());
+		setField(injectorTemp, settings.getInjectorTempC());
+		setField(detectorTemp, settings.getDetectorTempC());
+		setField(sampleNo, sample.getSampleNo());
+		setField(liquorName, sample.getLiquorName());
+		setField(batchNo, sample.getBatchNo());
 		retainedAbv = sample.getAbvPercent();
-		analyst.setText(sample.getAnalyst());
-		dateText.setText(sample.getDateText());
-		istdStock.setText(format(settings.getIstdStockGramsPerLiter(), 2));
-		mixIstd.setText(format(settings.getMixIstdGramsPerLiter(), 4));
-		sampleMl.setText(format(settings.getSampleVolumeMl(), 3));
-		istdMl.setText(format(settings.getIstdVolumeMl(), 3));
-		windowMin.setText(format(settings.getDefaultWindowMin(), 3));
+		setField(analyst, sample.getAnalyst());
+		setField(dateText, sample.getDateText());
+		setField(istdStock, format(settings.getIstdStockGramsPerLiter(), 2));
+		setField(mixIstd, format(settings.getMixIstdGramsPerLiter(), 4));
+		setField(sampleMl, format(settings.getSampleVolumeMl(), 3));
+		setField(istdMl, format(settings.getIstdVolumeMl(), 3));
+		setField(windowMin, format(settings.getDefaultWindowMin(), 3));
+		setField(multiplierText, format(settings.getConcentrationMultiplier(), 4));
+		setField(divisorText, format(settings.getConcentrationDivisor(), 4));
+		setField(mixIstd, format(settings.getMixIstdGramsPerLiter(), 4));
+		if(quantMethodCombo != null && !quantMethodCombo.isDisposed()) {
+			String label = settings.getQuantitationMethod().label();
+			for(int i = 0; i < quantMethodCombo.getItemCount(); i++) {
+				if(label.equals(quantMethodCombo.getItem(i))) {
+					quantMethodCombo.select(i);
+				}
+			}
+		}
+		if(curveOrderCombo != null && !curveOrderCombo.isDisposed()) {
+			curveOrderCombo.select(settings.getCurveOrder() >= 2 ? 1 : 0);
+		}
+		if(quantifyByHeightBox != null && !quantifyByHeightBox.isDisposed()) {
+			quantifyByHeightBox.setSelection(settings.isQuantifyByHeight());
+		}
+		if(curveThroughOrigin != null && !curveThroughOrigin.isDisposed()) {
+			curveThroughOrigin.setSelection(settings.isCurveThroughOrigin());
+		}
 		updateIstdChrome();
 		if(reportHeader != null && (BaijiuPreferences.loadReportHeader().getTester().isEmpty()) && !sample.getAnalyst().isEmpty()) {
 			BaijiuReportHeader header = BaijiuPreferences.loadReportHeader();
@@ -555,6 +734,7 @@ public final class BaijiuAnalysisShell {
 		fillMethodTable();
 		fillMatchTables();
 		fillMultipointTables();
+		fillCalibrationTable();
 		recalculateQuiet();
 		setStatus(message);
 		setStatus(message);
@@ -782,6 +962,7 @@ public final class BaijiuAnalysisShell {
 			return;
 		}
 		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(chromatogram(), sample, settings);
+		lastResult = result;
 		fillResultTable(result);
 		fillMatchTables();
 		if(!result.isSuccess()) {
@@ -1007,13 +1188,25 @@ public final class BaijiuAnalysisShell {
 
 	private void fillResultTable(BaijiuAnalysisResult result) {
 
+		if(resultTable == null || resultTable.isDisposed()) {
+			return;
+		}
 		resultTable.removeAll();
 		if(result == null) {
 			BaijiuPlantLayout.fitColumns(resultTable);
 			return;
 		}
+		boolean compact = resultTable.getColumnCount() <= 5;
 		for(BaijiuQuantRow row : result.getRows()) {
 			TableItem item = new TableItem(resultTable, SWT.NONE);
+			if(compact) {
+				item.setText(0, settings.displayName(row.getCompound()));
+				item.setText(1, Double.isNaN(row.getMatchedRtMin()) ? "-" : format(row.getMatchedRtMin(), 3));
+				item.setText(2, row.getArea() <= 0.0d ? "-" : format(row.getArea(), 1));
+				item.setText(3, row.getResponseFactor() == null ? "-" : format(row.getResponseFactor(), 4));
+				item.setText(4, row.getConcentrationGL() == null ? "-" : format(row.getConcentrationGL(), 4));
+				continue;
+			}
 			item.setText(0, settings.displayName(row.getCompound()));
 			item.setText(1, format(row.getExpectedRtMin(), 3));
 			item.setText(2, Double.isNaN(row.getMatchedRtMin()) ? "-" : format(row.getMatchedRtMin(), 3));
@@ -1031,7 +1224,22 @@ public final class BaijiuAnalysisShell {
 
 	private void fillMethodTable() {
 
+		if(methodTable == null || methodTable.isDisposed()) {
+			return;
+		}
 		methodTable.removeAll();
+		if(methodTable.getColumnCount() <= 4) {
+			for(BaijiuCompound compound : settings.components()) {
+				TableItem item = new TableItem(methodTable, SWT.NONE);
+				item.setData(compound);
+				item.setText(0, settings.displayName(compound));
+				item.setText(1, format(settings.expectedRtMin(compound), 3));
+				item.setText(2, format(settings.windowMin(compound), 3));
+				item.setText(3, compound.isInternalStandard() ? "\u662f" : "\u5426");
+			}
+			BaijiuPlantLayout.fitColumns(methodTable);
+			return;
+		}
 		for(BaijiuCompound compound : settings.components()) {
 			TableItem item = new TableItem(methodTable, SWT.NONE);
 			item.setData(compound);
@@ -1098,6 +1306,9 @@ public final class BaijiuAnalysisShell {
 
 	private void loadSelectedCompound() {
 
+		if(methodTable == null || editName == null) {
+			return;
+		}
 		int index = methodTable.getSelectionIndex();
 		if(index < 0) {
 			selectedCompound = null;
@@ -1107,6 +1318,13 @@ public final class BaijiuAnalysisShell {
 		editName.setText(settings.displayName(selectedCompound));
 		editRt.setText(format(settings.expectedRtMin(selectedCompound), 3));
 		editWindow.setText(format(settings.windowMin(selectedCompound), 3));
+		if(editIstd != null && !editIstd.isDisposed()) {
+			editIstd.setSelection(selectedCompound.isInternalStandard());
+			editIstd.setEnabled(BaijiuCatalog.byId(selectedCompound.getId()) == null);
+		}
+		if(editMix == null || editMix.isDisposed()) {
+			return;
+		}
 		editMix.setText(format(settings.mixGramsPerLiter(selectedCompound), 4));
 		Double rf = settings.responseFactor(selectedCompound.getId());
 		editRf.setText(rf == null ? "" : format(rf, 4));
@@ -1128,7 +1346,7 @@ public final class BaijiuAnalysisShell {
 			double window = parse(editWindow.getText());
 			Double rf = null;
 			double mix = Double.NaN;
-			if(!selectedCompound.isInternalStandard()) {
+			if(editMix != null && !editMix.isDisposed() && !selectedCompound.isInternalStandard()) {
 				mix = parse(editMix.getText());
 				if(!editRf.getText().isBlank()) {
 					rf = Double.valueOf(parse(editRf.getText()));
@@ -1142,14 +1360,20 @@ public final class BaijiuAnalysisShell {
 			}
 			settings.getInstrumentRtMin().put(selectedCompound.getId(), rt);
 			settings.getWindowMin().put(selectedCompound.getId(), window);
-			if(!selectedCompound.isInternalStandard()) {
+			if(editIstd != null && !editIstd.isDisposed() && BaijiuCatalog.byId(selectedCompound.getId()) == null) {
+				settings.setInternalStandard(selectedCompound.getId(), editIstd.getSelection());
+				selectedCompound = settings.compound(selectedCompound.getId());
+			}
+			if(editMix != null && !editMix.isDisposed() && selectedCompound != null && !selectedCompound.isInternalStandard()) {
 				settings.getMixGramsPerLiter().put(selectedCompound.getId(), mix);
 				if(rf == null) {
 					settings.getResponseFactors().remove(selectedCompound.getId());
 				} else if(BaijiuCalibrationGate.isValidResponseFactor(settings, rf)) {
 					settings.getResponseFactors().put(selectedCompound.getId(), rf);
 				}
-				settings.setQuantified(selectedCompound.getId(), editQuantify.getSelection());
+				if(editQuantify != null) {
+					settings.setQuantified(selectedCompound.getId(), editQuantify.getSelection());
+				}
 			}
 			fillMethodTable();
 			fillMatchTables();
@@ -1234,39 +1458,57 @@ public final class BaijiuAnalysisShell {
 	private BaijiuSampleInfo readSample() {
 
 		BaijiuSampleInfo sample = new BaijiuSampleInfo();
-		sample.setSampleNo(sampleNo.getText());
-		sample.setLiquorName(liquorName.getText());
-		sample.setBatchNo(batchNo.getText());
+		sample.setSampleNo(textField(sampleNo, ""));
+		sample.setLiquorName(textField(liquorName, ""));
+		sample.setBatchNo(textField(batchNo, ""));
 		sample.setAbvPercent(retainedAbv);
-		sample.setAnalyst(analyst.getText());
-		sample.setDateText(dateText.getText());
+		sample.setAnalyst(textField(analyst, ""));
+		sample.setDateText(textField(dateText, ""));
 		return sample;
 	}
 
 	private boolean collectAll() {
 
 		try {
-			double samplingRateHz = parse(samplingHz.getText());
-			double runtime = parse(runTimeMin.getText());
-			double istdStockGramsPerLiter = parse(istdStock.getText());
-			double mixIstdGramsPerLiter = parse(mixIstd.getText());
-			double sampleVolumeMl = parse(sampleMl.getText());
-			double istdVolumeMl = parse(istdMl.getText());
-			double defaultWindowMin = parse(windowMin.getText());
+			double samplingRateHz = numberField(samplingHz, settings.getSamplingRateHz());
+			double runtime = numberField(runTimeMin, settings.getRunTimeMin());
+			double istdStockGramsPerLiter = numberField(istdStock, settings.getIstdStockGramsPerLiter());
+			double mixIstdGramsPerLiter = numberField(mixIstd, settings.getMixIstdGramsPerLiter());
+			double sampleVolumeMl = numberField(sampleMl, settings.getSampleVolumeMl());
+			double istdVolumeMl = numberField(istdMl, settings.getIstdVolumeMl());
+			double defaultWindowMin = numberField(windowMin, settings.getDefaultWindowMin());
 			if(mixScale != null && !mixScale.isDisposed()) {
 				parse(mixScale.getText());
 			}
-			settings.setMethodName(methodName.getText());
-			settings.setColumnSummary(columnSummary.getText());
-			settings.setOvenProgram(ovenProgram.getText());
+			settings.setMethodName(textField(methodName, settings.getMethodName()));
+			settings.setColumnSummary(textField(columnSummary, settings.getColumnSummary()));
+			settings.setOvenProgram(textField(ovenProgram, settings.getOvenProgram()));
 			settings.setSamplingRateHz(samplingRateHz);
 			settings.setRunTimeMin(runtime);
-			settings.setIstdName(istdName.getText());
+			settings.setIstdName(textField(istdName, settings.getIstdName()));
 			settings.setIstdStockGramsPerLiter(istdStockGramsPerLiter);
 			settings.setMixIstdGramsPerLiter(mixIstdGramsPerLiter);
 			settings.setSampleVolumeMl(sampleVolumeMl);
 			settings.setIstdVolumeMl(istdVolumeMl);
 			settings.setDefaultWindowMin(defaultWindowMin);
+			if(multiplierText != null && !multiplierText.isDisposed()) {
+				settings.setConcentrationMultiplier(parse(multiplierText.getText()));
+			}
+			if(divisorText != null && !divisorText.isDisposed()) {
+				settings.setConcentrationDivisor(parse(divisorText.getText()));
+			}
+			if(quantMethodCombo != null && !quantMethodCombo.isDisposed() && quantMethodCombo.getSelectionIndex() >= 0) {
+				settings.setQuantitationMethod(QuantitationMethod.fromLabel(quantMethodCombo.getText()));
+			}
+			if(curveOrderCombo != null && !curveOrderCombo.isDisposed()) {
+				settings.setCurveOrder(curveOrderCombo.getSelectionIndex() == 1 ? 2 : 1);
+			}
+			if(quantifyByHeightBox != null && !quantifyByHeightBox.isDisposed()) {
+				settings.setQuantifyByHeight(quantifyByHeightBox.getSelection());
+			}
+			if(curveThroughOrigin != null && !curveThroughOrigin.isDisposed()) {
+				settings.setCurveThroughOrigin(curveThroughOrigin.getSelection());
+			}
 		} catch(IllegalArgumentException e) {
 			setStatus("\u8f93\u5165\u65e0\u6548\uff0c\u64cd\u4f5c\u5df2\u53d6\u6d88\uff1a" + e.getMessage());
 			return false;
@@ -1412,7 +1654,9 @@ public final class BaijiuAnalysisShell {
 		return "\u4fdd\u5b58\u65b9\u6cd5".equals(title) //
 				|| "\u63a8\u8350\u79ef\u5206".equals(title) //
 				|| "\u751f\u6210\u62a5\u544a".equals(title) //
-				|| "\u5b9a\u91cf\u5e76\u5199\u56de\u5cf0\u8868".equals(title);
+				|| "\u5b9a\u91cf\u5e76\u5199\u56de\u5cf0\u8868".equals(title) //
+				|| "\u8ba1\u7b97\u6821\u6b63\u56e0\u5b50".equals(title) //
+				|| "\u7528\u6863\u8ba1\u7b97\u5de5\u4f5c\u66f2\u7ebf".equals(title);
 	}
 
 	private String[] compoundLabels() {
@@ -1432,6 +1676,290 @@ public final class BaijiuAnalysisShell {
 			return "";
 		}
 		return String.format(Locale.US, "%." + decimals + "f", value);
+	}
+
+	private void fillCalibrationTable() {
+
+		if(calibrationTable == null || calibrationTable.isDisposed()) {
+			return;
+		}
+		calibrationTable.removeAll();
+		IChromatogram chromatogram = chromatogram();
+		java.util.Map<String, MatchedPeak> matches = PeakMatcher.match(chromatogram == null ? java.util.List.of() : chromatogram.getPeaks(), settings);
+		for(BaijiuCompound compound : settings.components()) {
+			MatchedPeak match = matches.get(compound.getId());
+			double area = match == null ? 0.0d : match.getArea();
+			double rt = match == null ? settings.expectedRtMin(compound) : match.getRetentionTimeMin();
+			double known = compound.isInternalStandard() ? settings.getMixIstdGramsPerLiter() : settings.mixGramsPerLiter(compound);
+			Double rf = settings.responseFactor(compound.getId());
+			TableItem item = new TableItem(calibrationTable, SWT.NONE);
+			item.setData(compound);
+			item.setText(new String[]{settings.displayName(compound), format(rt, 3), format(area, 1), format(known, 4), rf == null ? "-" : format(rf, 6)});
+		}
+		fillArchiveTable();
+		if(calibrationTable.getItemCount() > 0 && calibrationTable.getSelectionIndex() < 0) {
+			calibrationTable.setSelection(0);
+			loadKnownConcentration();
+		}
+	}
+
+	private void loadKnownConcentration() {
+
+		if(knownConcentration == null || knownConcentration.isDisposed() || calibrationTable == null) {
+			return;
+		}
+		TableItem[] selected = calibrationTable.getSelection();
+		if(selected.length == 0 || !(selected[0].getData() instanceof BaijiuCompound compound)) {
+			return;
+		}
+		double known = compound.isInternalStandard() ? settings.getMixIstdGramsPerLiter() : settings.mixGramsPerLiter(compound);
+		knownConcentration.setText(format(known, 4));
+	}
+
+	private void writeKnownConcentration(Shell shell) {
+
+		if(calibrationTable == null || knownConcentration == null) {
+			return;
+		}
+		TableItem[] selected = calibrationTable.getSelection();
+		if(selected.length == 0 || !(selected[0].getData() instanceof BaijiuCompound compound)) {
+			setStatus("\u5148\u9009\u4e00\u884c\u7ec4\u5206");
+			return;
+		}
+		try {
+			double grams = parse(knownConcentration.getText());
+			if(!Double.isFinite(grams) || grams < 0.0d) {
+				throw new IllegalArgumentException("\u6d53\u5ea6\u5fc5\u987b\u5927\u4e8e\u7b49\u4e8e 0");
+			}
+			if(compound.isInternalStandard()) {
+				settings.setMixIstdGramsPerLiter(grams);
+			} else {
+				settings.getMixGramsPerLiter().put(compound.getId(), grams);
+			}
+			fillCalibrationTable();
+			setStatus(settings.displayName(compound) + " \u5df2\u77e5\u6d53\u5ea6\u5df2\u5199\u5165");
+		} catch(IllegalArgumentException e) {
+			setStatus("\u6d53\u5ea6\u65e0\u6548\uff1a" + e.getMessage());
+			warn(shell, "\u6d53\u5ea6\u65e0\u6548\uff1a" + e.getMessage());
+		}
+	}
+
+	private void archiveStandardPoint() {
+
+		if(!collectAll()) {
+			return;
+		}
+		IChromatogram chromatogram = chromatogram();
+		java.util.Map<String, MatchedPeak> matches = PeakMatcher.match(chromatogram == null ? java.util.List.of() : chromatogram.getPeaks(), settings);
+		MatchedPeak istd = settings.internalStandard() == null ? null : matches.get(settings.internalStandard().getId());
+		double istdResponse = istd == null ? Double.NaN : BaijiuAnalysisEngine.responseOf(istd.getPeak(), settings);
+		java.util.List<QuantResultArchive.Row> rows = new java.util.ArrayList<>();
+		for(BaijiuCompound compound : settings.components()) {
+			if(compound.isInternalStandard()) {
+				continue;
+			}
+			MatchedPeak match = matches.get(compound.getId());
+			double area = match == null ? 0.0d : match.getArea();
+			double response = match == null ? 0.0d : BaijiuAnalysisEngine.responseOf(match.getPeak(), settings);
+			double curveResponse = response;
+			if(settings.internalStandard() != null && istdResponse > 0.0d) {
+				curveResponse = (response / istdResponse) * settings.getMixIstdGramsPerLiter();
+			}
+			double known = settings.mixGramsPerLiter(compound);
+			double rf = settings.internalStandard() == null ? ExternalStandardMath.responseFactor(known, response) : InternalStandardMath.responseFactor(known, settings.getMixIstdGramsPerLiter(), istdResponse, response);
+			rows.add(new QuantResultArchive.Row(compound.getId(), settings.displayName(compound), area, Double.NaN, rf, known, curveResponse));
+		}
+		String reason = QuantResultArchive.store(chromatogramLabel(), rows);
+		fillArchiveTable();
+		setStatus(reason.isEmpty() ? "\u5df2\u5b58\u6863 " + QuantResultArchive.size() : reason);
+	}
+
+	private void archiveCurrentResult() {
+
+		if(lastResult == null || !lastResult.isSuccess() || lastResult.getRows().isEmpty()) {
+			setStatus("\u5148\u5b9a\u91cf\uff0c\u518d\u5b58\u6863\u3002");
+			return;
+		}
+		java.util.List<QuantResultArchive.Row> rows = new java.util.ArrayList<>();
+		for(BaijiuQuantRow row : lastResult.getRows()) {
+			if(row.getCompound().isInternalStandard()) {
+				continue;
+			}
+			Double rf = row.getResponseFactor();
+			Double concentration = row.getConcentrationGL();
+			rows.add(new QuantResultArchive.Row(row.getCompound().getId(), settings.displayName(row.getCompound()), row.getArea(), Double.NaN, rf == null ? Double.NaN : rf, concentration == null ? Double.NaN : concentration, row.getArea()));
+		}
+		String reason = QuantResultArchive.store(chromatogramLabel(), rows);
+		setStatus(reason.isEmpty() ? "\u5df2\u5b58\u6863 " + QuantResultArchive.size() : reason);
+	}
+
+	private void averageArchiveIntoTable() {
+
+		java.util.List<QuantResultArchive.Row> average = QuantResultArchive.average();
+		if(average.isEmpty()) {
+			setStatus("\u6863\u662f\u7a7a\u7684\u3002");
+			return;
+		}
+		if(resultTable == null || resultTable.isDisposed()) {
+			setStatus("\u5f53\u524d\u9875\u6ca1\u6709\u7ed3\u679c\u8868\u3002\u8bf7\u6253\u5f00\u8981\u5199\u5165\u7684\u8c31\u56fe\u540e\u518d\u53d6\u5e73\u5747\u6863\u3002");
+			return;
+		}
+		resultTable.removeAll();
+		boolean compact = resultTable.getColumnCount() <= 5;
+		for(QuantResultArchive.Row row : average) {
+			TableItem item = new TableItem(resultTable, SWT.NONE);
+			if(compact) {
+				item.setText(new String[]{row.getName(), "-", finite(row.getArea(), 1), finite(row.getResponseFactor(), 4), finite(row.getConcentration(), 4)});
+			} else {
+				item.setText(new String[]{row.getName(), "-", "-", finite(row.getArea(), 1), finite(row.getResponseFactor(), 4), finite(row.getConcentration(), 4), "\u5e73\u5747\u6863"});
+			}
+		}
+		setStatus("\u5df2\u53d6 " + QuantResultArchive.size() + " \u6863\u7684\u5e73\u5747\u503c\u3002");
+	}
+
+	private void clearSelectedArchive() {
+
+		int index = archiveTable == null ? -1 : archiveTable.getSelectionIndex();
+		int sheet = index < 0 ? QuantResultArchive.size() - 1 : sheetIndex(index);
+		String reason = QuantResultArchive.remove(sheet);
+		fillArchiveTable();
+		setStatus(reason.isEmpty() ? "\u5df2\u6e05\u9664\u9009\u4e2d\u6863\u3002" : reason);
+	}
+
+	private int sheetIndex(int rowIndex) {
+
+		int cursor = 0;
+		for(int sheet = 0; sheet < QuantResultArchive.size(); sheet++) {
+			int count = Math.max(1, QuantResultArchive.sheets().get(sheet).getRows().size());
+			if(rowIndex < cursor + count) {
+				return sheet;
+			}
+			cursor += count;
+		}
+		return QuantResultArchive.size() - 1;
+	}
+
+	private void fillArchiveTable() {
+
+		if(archiveTable == null || archiveTable.isDisposed()) {
+			return;
+		}
+		archiveTable.removeAll();
+		int index = 1;
+		for(QuantResultArchive.Sheet sheet : QuantResultArchive.sheets()) {
+			for(QuantResultArchive.Row row : sheet.getRows()) {
+				TableItem item = new TableItem(archiveTable, SWT.NONE);
+				item.setText(new String[]{Integer.toString(index), sheet.getSource(), row.getName(), finite(row.getConcentration(), 4), finite(row.getResponse(), 4), finite(row.getResponseFactor(), 4)});
+			}
+			index++;
+		}
+	}
+
+	private void fitCurvesFromArchive(Shell shell) {
+
+		if(!collectAll()) {
+			return;
+		}
+		if(QuantResultArchive.size() == 0) {
+			setStatus("\u5148\u628a\u6807\u51c6\u70b9\u5b58\u6863\u3002");
+			return;
+		}
+		StringBuilder text = new StringBuilder();
+		int fitted = 0;
+		for(BaijiuCompound compound : settings.components()) {
+			if(compound.isInternalStandard()) {
+				continue;
+			}
+			java.util.List<Double> x = new java.util.ArrayList<>();
+			java.util.List<Double> y = new java.util.ArrayList<>();
+			for(QuantResultArchive.Sheet sheet : QuantResultArchive.sheets()) {
+				for(QuantResultArchive.Row row : sheet.getRows()) {
+					if(compound.getId().equals(row.getComponentId()) && Double.isFinite(row.getConcentration()) && Double.isFinite(row.getResponse())) {
+						x.add(row.getConcentration());
+						y.add(row.getResponse());
+					}
+				}
+			}
+			double[] xx = new double[x.size()];
+			double[] yy = new double[y.size()];
+			for(int i = 0; i < xx.length; i++) {
+				xx[i] = x.get(i);
+				yy[i] = y.get(i);
+			}
+			WorkingCurve curve = WorkingCurve.fit(xx, yy, settings.getCurveOrder(), settings.isCurveThroughOrigin());
+			if(!curve.isValid()) {
+				warn(shell, settings.displayName(compound) + "\uff1a" + curve.getMessage());
+				setStatus(curve.getMessage());
+				return;
+			}
+			settings.getWorkingCurves().put(compound.getId(), curve);
+			if(text.length() > 0) {
+				text.append("\n");
+			}
+			text.append(settings.displayName(compound)).append("\uff1a").append(curve.equation());
+			fitted++;
+		}
+		BaijiuPreferences.saveMethod(settings);
+		if(curveEquation != null && !curveEquation.isDisposed()) {
+			curveEquation.setText(text.toString());
+		}
+		setStatus("\u5df2\u8ba1\u7b97 " + fitted + " \u6761\u5de5\u4f5c\u66f2\u7ebf\u5e76\u5199\u5165\u65b9\u6cd5\u3002");
+	}
+
+	private void openJointCalculation(Shell shell) {
+
+		if(!collectAll()) {
+			return;
+		}
+		java.util.List<ChromatogramBridge.OpenChromatogram> open = ChromatogramBridge.listOpen(partService);
+		if(open.isEmpty() && chromatogram() != null) {
+			open = java.util.List.of(new ChromatogramBridge.OpenChromatogram(chromatogramLabel(), chromatogramSelection));
+		}
+		if(open.isEmpty()) {
+			warn(shell, "\u6ca1\u6709\u6253\u5f00\u7684\u8c31\u56fe\u3002");
+			return;
+		}
+		BaijiuJointCalculationDialog.open(shell, settings, open);
+		fillCalibrationTable();
+		fillMethodTable();
+	}
+
+	private String chromatogramLabel() {
+
+		String label = headerChromatogram == null || headerChromatogram.isDisposed() ? "" : headerChromatogram.getText();
+		if(label == null || label.isBlank() || label.endsWith("\u672a\u6253\u5f00")) {
+			return "\u5f53\u524d\u8c31\u56fe";
+		}
+		return label;
+	}
+
+	private static String finite(double value, int decimals) {
+
+		return Double.isFinite(value) ? format(value, decimals) : "-";
+	}
+
+	private static void setField(Text text, String value) {
+
+		if(text == null || text.isDisposed()) {
+			return;
+		}
+		text.setText(value == null ? "" : value);
+	}
+
+	private static String textField(Text text, String fallback) {
+
+		if(text == null || text.isDisposed()) {
+			return fallback == null ? "" : fallback;
+		}
+		return text.getText();
+	}
+
+	private double numberField(Text text, double fallback) {
+
+		if(text == null || text.isDisposed()) {
+			return fallback;
+		}
+		return parse(text.getText());
 	}
 
 	private static double parse(String text) {

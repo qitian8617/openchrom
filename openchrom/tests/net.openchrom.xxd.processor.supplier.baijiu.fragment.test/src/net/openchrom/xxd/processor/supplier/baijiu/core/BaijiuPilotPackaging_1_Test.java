@@ -799,7 +799,8 @@ public class BaijiuPilotPackaging_1_Test {
 		assertNotNull(anaHomePart);
 		String anaHomeSrc = Files.readString(anaHomePart, StandardCharsets.UTF_8);
 		assertTrue(anaHomeSrc.contains("@PostConstruct"), anaHomeSrc);
-		assertTrue(anaHomeSrc.contains("createAnalysisShell"), anaHomeSrc);
+		assertTrue(anaHomeSrc.contains("createAnalysisPage"), anaHomeSrc);
+		assertTrue(anaHomeSrc.contains("CALIBRATE"), anaHomeSrc);
 		assertTrue(anaHomeSrc.contains("catch(Throwable"), anaHomeSrc);
 
 		Path wbHomePart = locate("openchrom/plugins/net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuWorkbenchHomePart.java", "plugins/net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuWorkbenchHomePart.java");

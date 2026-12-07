@@ -171,6 +171,16 @@ public final class BaijiuAnalysisEngine {
 		if(peaks == null || peaks.isEmpty()) {
 			return BaijiuAnalysisResult.failure("\u5f53\u524d\u8c31\u56fe\u6ca1\u6709\u5cf0\u3002\u8bf7\u5148\u70b9\u300c\u63a8\u8350\u79ef\u5206\u300d\uff0c\u6216\u624b\u52a8\u505a\u5cf0\u68c0\u6d4b\u548c\u79ef\u5206\u3002");
 		}
+		QuantitationMethod quantitationMethod = settings == null ? QuantitationMethod.SINGLE_POINT : settings.getQuantitationMethod();
+		if(quantitationMethod == QuantitationMethod.NORMALIZATION) {
+			return quantifyNormalization(chromatogram, peaks, settings);
+		}
+		if(quantitationMethod == QuantitationMethod.CORRECTED_NORMALIZATION) {
+			return quantifyCorrectedNormalization(chromatogram, peaks, settings);
+		}
+		if(quantitationMethod == QuantitationMethod.MULTI_POINT) {
+			return quantifyMultipoint(chromatogram, peaks, settings);
+		}
 		boolean external = BaijiuCalibrationGate.isExternalStandard(settings);
 		double cIstd = external ? Double.NaN : settings.injectedIstdGramsPerLiter();
 		if(!external && (!(cIstd > 0.0d) || !Double.isFinite(cIstd))) {
@@ -280,8 +290,9 @@ public final class BaijiuAnalysisEngine {
 			applyTarget(peak, row.getCompound());
 			removePreviousQuant(peak);
 			if(row.getConcentrationGL() != null && !row.getCompound().isInternalStandard()) {
-				QuantitationEntry entry = new QuantitationEntry(row.getCompound().getName(), QUANT_GROUP, row.getConcentrationGL(), CONCENTRATION_UNIT, row.getArea());
 				String methodLabel = result.getCalibrationMethodLabel();
+				String unit = QuantitationMethod.NORMALIZATION.label().equals(methodLabel) || QuantitationMethod.CORRECTED_NORMALIZATION.label().equals(methodLabel) ? "%" : CONCENTRATION_UNIT;
+				QuantitationEntry entry = new QuantitationEntry(row.getCompound().getName(), QUANT_GROUP, row.getConcentrationGL(), unit, row.getArea());
 				entry.setCalibrationMethod(methodLabel == null || methodLabel.isBlank() ? CalibrationMethod.ISTD.label() : methodLabel);
 				entry.setDescription(IDENTIFIER);
 				peak.addQuantitationEntry(entry);
@@ -310,6 +321,178 @@ public final class BaijiuAnalysisEngine {
 		libraryInformation.setName(compound.getName());
 		IdentificationTarget identificationTarget = new IdentificationTarget(libraryInformation, new ComparisonResult(95.0f), IDENTIFIER);
 		peak.getTargets().add(identificationTarget);
+	}
+
+	private static BaijiuAnalysisResult quantifyNormalization(IChromatogram chromatogram, List<? extends IPeak> peaks, BaijiuMethodSettings settings) {
+
+		List<BaijiuCompound> analytes = analytes(settings);
+		List<BaijiuQuantRow> rows = new ArrayList<>();
+		double[] response;
+		if(analytes.isEmpty()) {
+			response = new double[peaks.size()];
+			int index = 0;
+			for(IPeak peak : peaks) {
+				response[index++] = responseOf(peak, settings);
+			}
+		} else {
+			PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks, settings);
+			response = responses(analytes, matchResult, settings);
+		}
+		NormalizationMath.Outcome outcome = NormalizationMath.normalization(response, settings.getConcentrationMultiplier(), settings.getConcentrationDivisor());
+		if(!outcome.ok) {
+			return BaijiuAnalysisResult.failure(outcome.reason);
+		}
+		if(analytes.isEmpty()) {
+			int index = 0;
+			for(IPeak peak : peaks) {
+				double rt = PeakMatcher.retentionTimeMin(peak);
+				BaijiuCompound compound = new BaijiuCompound("peak-" + index, "\u5cf0 " + String.format(java.util.Locale.US, "%.3f", rt), rt, 0.0d, false, false, false, "");
+				rows.add(new BaijiuQuantRow(compound, peak, rt, rt, PeakMatcher.area(peak), 0.0d, null, outcome.percent[index], ""));
+				index++;
+			}
+		} else {
+			rows.addAll(percentRows(analytes, peaks, settings, outcome.percent));
+		}
+		return new BaijiuAnalysisResult(true, "\u5f52\u4e00\u5b8c\u6210\uff0c\u542b\u91cf\u4e3a\u767e\u5206\u6d53\u5ea6\u3002", rows, List.of(), chromatogram, Double.NaN, List.of(), QuantitationMethod.NORMALIZATION.label());
+	}
+
+	private static BaijiuAnalysisResult quantifyCorrectedNormalization(IChromatogram chromatogram, List<? extends IPeak> peaks, BaijiuMethodSettings settings) {
+
+		List<BaijiuCompound> analytes = analytes(settings);
+		if(analytes.isEmpty()) {
+			return BaijiuAnalysisResult.failure("\u6821\u6b63\u5f52\u4e00\u9700\u8981\u7ec4\u5206\u8868\u548c\u6821\u6b63\u56e0\u5b50\u3002");
+		}
+		PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks, settings);
+		double[] response = responses(analytes, matchResult, settings);
+		double[] factors = new double[analytes.size()];
+		for(int i = 0; i < analytes.size(); i++) {
+			Double rf = settings.responseFactor(analytes.get(i).getId());
+			factors[i] = rf == null ? Double.NaN : rf.doubleValue();
+		}
+		NormalizationMath.Outcome outcome = NormalizationMath.correctedNormalization(response, factors, settings.getConcentrationMultiplier(), settings.getConcentrationDivisor());
+		if(!outcome.ok) {
+			return BaijiuAnalysisResult.failure(outcome.reason);
+		}
+		return new BaijiuAnalysisResult(true, "\u6821\u6b63\u5f52\u4e00\u5b8c\u6210\uff0c\u542b\u91cf\u4e3a\u767e\u5206\u6d53\u5ea6\u3002", percentRows(analytes, peaks, settings, outcome.percent), List.of(), chromatogram, Double.NaN, List.of(), QuantitationMethod.CORRECTED_NORMALIZATION.label());
+	}
+
+	private static BaijiuAnalysisResult quantifyMultipoint(IChromatogram chromatogram, List<? extends IPeak> peaks, BaijiuMethodSettings settings) {
+
+		List<BaijiuCompound> analytes = analytes(settings);
+		if(analytes.isEmpty()) {
+			return BaijiuAnalysisResult.failure("\u591a\u70b9\u6821\u6b63\u9700\u8981\u7ec4\u5206\u8868\u548c\u5de5\u4f5c\u66f2\u7ebf\u3002");
+		}
+		PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks, settings);
+		MatchedPeak istd = internalStandardPeak(settings, matchResult);
+		if(settings.internalStandard() != null && istd == null) {
+			return BaijiuAnalysisResult.failure("\u672a\u5339\u914d\u5230\u5185\u6807\u5cf0\u3002");
+		}
+		double istdAmount = settings.internalStandard() == null ? Double.NaN : settings.injectedIstdGramsPerLiter();
+		if(settings.internalStandard() != null && (!(istdAmount > 0.0d) || !Double.isFinite(istdAmount))) {
+			return BaijiuAnalysisResult.failure("\u672c\u9488\u5185\u6807\u91cf\u65e0\u6548\u3002");
+		}
+		List<BaijiuQuantRow> rows = new ArrayList<>();
+		for(BaijiuCompound compound : analytes) {
+			WorkingCurve curve = settings.getWorkingCurves().get(compound.getId());
+			if(curve == null || !curve.isValid()) {
+				return BaijiuAnalysisResult.failure(settings.displayName(compound) + " \u6ca1\u6709\u5de5\u4f5c\u66f2\u7ebf\u3002");
+			}
+			MatchedPeak match = matchResult.get(compound.getId());
+			double raw = match == null ? 0.0d : responseOf(match.getPeak(), settings);
+			double y = raw;
+			if(istd != null) {
+				double istdResponse = responseOf(istd.getPeak(), settings);
+				if(!(istdResponse > 0.0d)) {
+					return BaijiuAnalysisResult.failure("\u5185\u6807\u54cd\u5e94\u65e0\u6548\u3002");
+				}
+				y = (raw / istdResponse) * istdAmount;
+			}
+			double concentration = ConcentrationScale.apply(curve.concentrationOf(y), settings.getConcentrationMultiplier(), settings.getConcentrationDivisor());
+			if(!Double.isFinite(concentration)) {
+				return BaijiuAnalysisResult.failure(settings.displayName(compound) + " \u4e0d\u80fd\u7531\u5de5\u4f5c\u66f2\u7ebf\u8ba1\u7b97\u6d53\u5ea6\u3002");
+			}
+			rows.add(new BaijiuQuantRow(compound, match == null ? null : match.getPeak(), settings.expectedRtMin(compound), match == null ? Double.NaN : match.getRetentionTimeMin(), match == null ? 0.0d : match.getArea(), settings.mixGramsPerLiter(compound), null, concentration, ""));
+		}
+		return new BaijiuAnalysisResult(true, "\u591a\u70b9\u6821\u6b63\u5b8c\u6210\u3002", rows, List.of(), chromatogram, istdAmount, List.of(), QuantitationMethod.MULTI_POINT.label());
+	}
+
+	public static JointCalculation.Injection injection(String label, IChromatogram chromatogram, BaijiuMethodSettings settings, boolean standard, double istdAmountOverride) {
+
+		List<JointCalculation.Reading> readings = new ArrayList<>();
+		List<? extends IPeak> peaks = chromatogram == null ? List.of() : chromatogram.getPeaks();
+		PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks == null ? List.of() : peaks, settings);
+		MatchedPeak istd = internalStandardPeak(settings, matchResult);
+		boolean useIstd = settings != null && settings.internalStandard() != null;
+		double istdResponse = istd == null ? Double.NaN : responseOf(istd.getPeak(), settings);
+		double istdAmount = Double.isFinite(istdAmountOverride) && istdAmountOverride > 0.0d ? istdAmountOverride : standard ? settings.getMixIstdGramsPerLiter() : settings.injectedIstdGramsPerLiter();
+		if(!useIstd) {
+			istdResponse = Double.NaN;
+			istdAmount = Double.NaN;
+		}
+		for(BaijiuCompound compound : analytes(settings)) {
+			MatchedPeak match = matchResult.get(compound.getId());
+			double response = match == null ? 0.0d : responseOf(match.getPeak(), settings);
+			readings.add(new JointCalculation.Reading(compound.getId(), settings.displayName(compound), settings.mixGramsPerLiter(compound), response, istdResponse, istdAmount, match != null && response > 0.0d));
+		}
+		return new JointCalculation.Injection(label, readings);
+	}
+
+	private static List<BaijiuCompound> analytes(BaijiuMethodSettings settings) {
+
+		List<BaijiuCompound> analytes = new ArrayList<>();
+		if(settings == null) {
+			return analytes;
+		}
+		for(BaijiuCompound compound : settings.components()) {
+			if(!compound.isInternalStandard()) {
+				analytes.add(compound);
+			}
+		}
+		return analytes;
+	}
+
+	private static double[] responses(List<BaijiuCompound> analytes, PeakMatchResult matchResult, BaijiuMethodSettings settings) {
+
+		double[] response = new double[analytes.size()];
+		for(int i = 0; i < analytes.size(); i++) {
+			MatchedPeak match = matchResult.get(analytes.get(i).getId());
+			response[i] = match == null ? 0.0d : responseOf(match.getPeak(), settings);
+		}
+		return response;
+	}
+
+	private static List<BaijiuQuantRow> percentRows(List<BaijiuCompound> analytes, List<? extends IPeak> peaks, BaijiuMethodSettings settings, double[] percent) {
+
+		PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks, settings);
+		List<BaijiuQuantRow> rows = new ArrayList<>();
+		for(int i = 0; i < analytes.size(); i++) {
+			BaijiuCompound compound = analytes.get(i);
+			MatchedPeak match = matchResult.get(compound.getId());
+			Double rf = settings.responseFactor(compound.getId());
+			rows.add(new BaijiuQuantRow(compound, match == null ? null : match.getPeak(), settings.expectedRtMin(compound), match == null ? Double.NaN : match.getRetentionTimeMin(), match == null ? 0.0d : match.getArea(), settings.mixGramsPerLiter(compound), rf, percent[i], ""));
+		}
+		return rows;
+	}
+
+	private static MatchedPeak internalStandardPeak(BaijiuMethodSettings settings, PeakMatchResult matchResult) {
+
+		BaijiuCompound istd = settings.internalStandard();
+		if(istd == null) {
+			return null;
+		}
+		return matchResult.get(istd.getId());
+	}
+
+	public static double responseOf(IPeak peak, BaijiuMethodSettings settings) {
+
+		if(settings != null && settings.isQuantifyByHeight()) {
+			if(peak == null || peak.getPeakModel() == null || peak.getPeakModel().getPeakMaximum() == null) {
+				return 0.0d;
+			}
+			double signal = peak.getPeakModel().getPeakMaximum().getTotalSignal();
+			return Double.isFinite(signal) && signal > 0.0d ? signal : 0.0d;
+		}
+		return PeakMatcher.area(peak);
 	}
 
 	private static void removePreviousQuant(IPeak peak) {

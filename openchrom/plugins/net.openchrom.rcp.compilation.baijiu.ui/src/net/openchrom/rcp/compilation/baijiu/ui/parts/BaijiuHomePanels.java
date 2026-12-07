@@ -146,6 +146,23 @@ public final class BaijiuHomePanels {
 		}
 	}
 
+	public static void createAnalysisPage(Composite parent, Object partService, String page) {
+
+		try {
+			prepare(parent);
+			Class<?> shellType = loadBundleClass(BAIJIU_BUNDLE_ID, ANALYSIS_SHELL_TYPE);
+			Object selection = resolveChromatogramSelection(partService);
+			Method createIn = findCreateIn(shellType, 4);
+			if(createIn == null) {
+				throw new IllegalStateException("未找到按页嵌入的分析方法。");
+			}
+			createIn.invoke(null, parent, selection, partService, page);
+			layout(parent);
+		} catch(Throwable t) {
+			showError(parent, t);
+		}
+	}
+
 	public static void createAnalysisShell(Composite parent, Object partService) {
 
 		try {

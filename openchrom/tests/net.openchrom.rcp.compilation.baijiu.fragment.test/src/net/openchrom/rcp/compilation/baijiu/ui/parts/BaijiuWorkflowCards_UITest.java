@@ -303,9 +303,7 @@ public class BaijiuWorkflowCards_UITest {
 			assertNoIconCards(report);
 			assertNoIconCards(qc);
 			assertNoIconCards(analysis);
-			assertEquals(1, labelsStarting(right, "当前已保存方法：").size());
-			assertEquals(1, labelsStarting(right, "内标：").size());
-			assertEquals(1, labelsEqual(right, "当前方法组分（本机 RT）").size());
+			assertEquals(0, labelsEqual(right, "演示三点（0.5/1.0/1.5）").size());
 			assertEquals(0, labelsEqual(right, "切换方法包").size());
 			assertEquals(0, labelsStarting(right, "当前方法包：").size());
 			assertTrue(BaijiuPlantStatus.skuAvailable(BaijiuPlantStatus.WORKING_SKU));

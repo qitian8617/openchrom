@@ -47,6 +47,13 @@ public final class BaijiuMethodSettings {
 	private double sampleVolumeMl = DEFAULT_SAMPLE_ML;
 	private double istdVolumeMl = DEFAULT_ISTD_ML;
 	private double defaultWindowMin = DEFAULT_WINDOW_MIN;
+	private QuantitationMethod quantitationMethod = QuantitationMethod.SINGLE_POINT;
+	private boolean quantifyByHeight;
+	private double concentrationMultiplier = 1.0d;
+	private double concentrationDivisor = 1.0d;
+	private int curveOrder = 1;
+	private boolean curveThroughOrigin;
+	private final Map<String, WorkingCurve> workingCurves = new LinkedHashMap<>();
 	private double instrumentRtOffsetMin = BaijiuCatalog.DEFAULT_INSTRUMENT_RT_OFFSET_MIN;
 	private final Map<String, String> compoundNames = new LinkedHashMap<>();
 	private final Map<String, Double> instrumentRtMin = new LinkedHashMap<>();
@@ -131,6 +138,12 @@ public final class BaijiuMethodSettings {
 		setSampleVolumeMl(source.getSampleVolumeMl());
 		setIstdVolumeMl(source.getIstdVolumeMl());
 		setDefaultWindowMin(source.getDefaultWindowMin());
+		setQuantitationMethod(source.getQuantitationMethod());
+		setQuantifyByHeight(source.isQuantifyByHeight());
+		setConcentrationMultiplier(source.getConcentrationMultiplier());
+		setConcentrationDivisor(source.getConcentrationDivisor());
+		setCurveOrder(source.getCurveOrder());
+		setCurveThroughOrigin(source.isCurveThroughOrigin());
 		setInstrumentRtOffsetMin(source.getInstrumentRtOffsetMin());
 		explicitComponents = source.explicitComponents;
 		componentOrder.clear();
@@ -149,6 +162,7 @@ public final class BaijiuMethodSettings {
 			calibrationPoints.add(point.copy());
 		}
 		replaceMap(calibrationFits, source.calibrationFits);
+		replaceMap(workingCurves, source.workingCurves);
 	}
 
 	private static <V> void replaceMap(Map<String, V> target, Map<String, V> source) {
@@ -317,6 +331,71 @@ public final class BaijiuMethodSettings {
 	public void setDefaultWindowMin(double defaultWindowMin) {
 
 		this.defaultWindowMin = defaultWindowMin;
+	}
+
+	public QuantitationMethod getQuantitationMethod() {
+
+		return quantitationMethod == null ? QuantitationMethod.SINGLE_POINT : quantitationMethod;
+	}
+
+	public void setQuantitationMethod(QuantitationMethod quantitationMethod) {
+
+		this.quantitationMethod = quantitationMethod == null ? QuantitationMethod.SINGLE_POINT : quantitationMethod;
+	}
+
+	public boolean isQuantifyByHeight() {
+
+		return quantifyByHeight;
+	}
+
+	public void setQuantifyByHeight(boolean quantifyByHeight) {
+
+		this.quantifyByHeight = quantifyByHeight;
+	}
+
+	public double getConcentrationMultiplier() {
+
+		return concentrationMultiplier;
+	}
+
+	public void setConcentrationMultiplier(double concentrationMultiplier) {
+
+		this.concentrationMultiplier = Double.isFinite(concentrationMultiplier) ? concentrationMultiplier : 1.0d;
+	}
+
+	public double getConcentrationDivisor() {
+
+		return concentrationDivisor;
+	}
+
+	public void setConcentrationDivisor(double concentrationDivisor) {
+
+		this.concentrationDivisor = Double.isFinite(concentrationDivisor) && concentrationDivisor != 0.0d ? concentrationDivisor : 1.0d;
+	}
+
+	public int getCurveOrder() {
+
+		return curveOrder >= 2 ? 2 : 1;
+	}
+
+	public void setCurveOrder(int curveOrder) {
+
+		this.curveOrder = curveOrder >= 2 ? 2 : 1;
+	}
+
+	public boolean isCurveThroughOrigin() {
+
+		return curveThroughOrigin;
+	}
+
+	public void setCurveThroughOrigin(boolean curveThroughOrigin) {
+
+		this.curveThroughOrigin = curveThroughOrigin;
+	}
+
+	public Map<String, WorkingCurve> getWorkingCurves() {
+
+		return workingCurves;
 	}
 
 	public double getInstrumentRtOffsetMin() {
@@ -641,6 +720,37 @@ public final class BaijiuMethodSettings {
 		setQuantified(id, quantify);
 	}
 
+	/**
+	 * Designate one custom component as the internal standard. Catalog rows
+	 * keep the flag they were defined with.
+	 */
+	public void setInternalStandard(String id, boolean internalStandard) {
+
+		BaijiuCompound current = compound(id);
+		if(current == null || BaijiuCatalog.byId(id) != null) {
+			return;
+		}
+		if(internalStandard) {
+			for(BaijiuCompound other : new ArrayList<>(components())) {
+				if(!other.getId().equals(id) && other.isInternalStandard() && BaijiuCatalog.byId(other.getId()) == null) {
+					redefineCustom(other, false);
+				}
+			}
+		}
+		redefineCustom(current, internalStandard);
+		if(internalStandard) {
+			setIstdName(displayName(current));
+			setQuantified(id, false);
+		} else if(internalStandard() == null) {
+			setIstdName("");
+		}
+	}
+
+	private void redefineCustom(BaijiuCompound current, boolean internalStandard) {
+
+		customComponents.put(current.getId(), new BaijiuCompound(current.getId(), displayName(current), current.getVendorRtMin(), current.getDefaultMixGramsPerLiter(), internalStandard, current.isMethanol(), current.isVerifyOnReceipt(), current.getNote()));
+	}
+
 	public boolean removeComponent(String id) {
 
 		if(id == null || id.isBlank()) {
@@ -654,6 +764,7 @@ public final class BaijiuMethodSettings {
 		windowMin.remove(id);
 		mixGramsPerLiter.remove(id);
 		responseFactors.remove(id);
+		workingCurves.remove(id);
 		manualAssignmentsRtMin.remove(id);
 		quantified.remove(id);
 		return removed;

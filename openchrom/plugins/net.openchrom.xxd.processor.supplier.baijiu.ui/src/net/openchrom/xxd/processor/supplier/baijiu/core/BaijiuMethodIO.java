@@ -150,6 +150,7 @@ public final class BaijiuMethodIO {
 		putText(settings::setSplitRatio, properties, "gas.split", overwriteExisting, settings.getSplitRatio());
 		putText(settings::setInjectorTempC, properties, "gas.injector.c", overwriteExisting, settings.getInjectorTempC());
 		putText(settings::setDetectorTempC, properties, "gas.detector.c", overwriteExisting, settings.getDetectorTempC());
+		applyQuantitation(settings, properties, overwriteExisting);
 		if(properties.containsKey("component.order")) {
 			applyExplicitComponents(settings, properties, overwriteExisting);
 			if(overwriteExisting || settings.getCalibrationPoints().isEmpty()) {
@@ -201,6 +202,17 @@ public final class BaijiuMethodIO {
 		properties.setProperty("gas.split", settings.getSplitRatio());
 		properties.setProperty("gas.injector.c", settings.getInjectorTempC());
 		properties.setProperty("gas.detector.c", settings.getDetectorTempC());
+		properties.setProperty("quant.method", settings.getQuantitationMethod().name());
+		properties.setProperty("quant.height", Boolean.toString(settings.isQuantifyByHeight()));
+		properties.setProperty("quant.multiplier", format(settings.getConcentrationMultiplier()));
+		properties.setProperty("quant.divisor", format(settings.getConcentrationDivisor()));
+		properties.setProperty("curve.order", Integer.toString(settings.getCurveOrder()));
+		properties.setProperty("curve.origin", Boolean.toString(settings.isCurveThroughOrigin()));
+		for(java.util.Map.Entry<String, WorkingCurve> curve : settings.getWorkingCurves().entrySet()) {
+			if(curve.getValue() != null && curve.getValue().isValid()) {
+				properties.setProperty("curve." + curve.getKey(), curve.getValue().format());
+			}
+		}
 		if(settings.isExplicitComponents()) {
 			properties.setProperty("component.order", settings.componentOrderCsv());
 		}
@@ -329,6 +341,35 @@ public final class BaijiuMethodIO {
 			putCompoundDouble(settings.getResponseFactors(), properties, "compound." + id + ".rf", overwriteExisting);
 			putCompoundDouble(settings.getManualAssignmentsRtMin(), properties, "compound." + id + ".assigned.rt", overwriteExisting);
 			putCompoundBoolean(settings.getQuantified(), properties, "compound." + id + ".quantify", overwriteExisting);
+		}
+	}
+
+	private static void applyQuantitation(BaijiuMethodSettings settings, Properties properties, boolean overwrite) {
+
+		if(properties.containsKey("quant.method")) {
+			settings.setQuantitationMethod(QuantitationMethod.fromLabel(properties.getProperty("quant.method")));
+		}
+		if(properties.containsKey("quant.height")) {
+			settings.setQuantifyByHeight(Boolean.parseBoolean(properties.getProperty("quant.height")));
+		}
+		putDouble(settings::setConcentrationMultiplier, properties, "quant.multiplier", true, settings.getConcentrationMultiplier());
+		putDouble(settings::setConcentrationDivisor, properties, "quant.divisor", true, settings.getConcentrationDivisor());
+		if(properties.containsKey("curve.order")) {
+			settings.setCurveOrder((int)parseDouble(properties.getProperty("curve.order"), settings.getCurveOrder()));
+		}
+		if(properties.containsKey("curve.origin")) {
+			settings.setCurveThroughOrigin(Boolean.parseBoolean(properties.getProperty("curve.origin")));
+		}
+		if(overwrite) {
+			settings.getWorkingCurves().clear();
+		}
+		for(String key : properties.stringPropertyNames()) {
+			if(key.startsWith("curve.") && !"curve.order".equals(key) && !"curve.origin".equals(key)) {
+				WorkingCurve curve = WorkingCurve.parse(properties.getProperty(key));
+				if(curve.isValid()) {
+					settings.getWorkingCurves().put(key.substring("curve.".length()), curve);
+				}
+			}
 		}
 	}
 
