@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import org.eclipse.core.runtime.preferences.InstanceScope;
+import org.osgi.service.prefs.BackingStoreException;
+import org.osgi.service.prefs.Preferences;
+
 import org.eclipse.chemclipse.csd.model.core.IChromatogramCSD;
 import org.eclipse.chemclipse.csd.model.core.IScanCSD;
 import org.eclipse.chemclipse.csd.model.core.selection.IChromatogramSelectionCSD;
@@ -42,6 +46,15 @@ public final class ChromatogramEditorNotifier {
 	 * axis only brackets the stored signals; it does not scale them.
 	 */
 	static final String CHROMATOGRAM_SERIES_ID = "Chromatogram";
+	/**
+	 * {@code true} when the operator chose area fill for this editor.
+	 * Absent means the plant default: a line.
+	 */
+	public static final String TRACE_AREA_KEY = "net.openchrom.gcws.traceArea";
+	private static final String PLANT_NODE = "net.openchrom.rcp.compilation.baijiu.ui";
+	private static final String PLANT_TRACE_KEY = "chromatogramTraceArea";
+	private static final String CHEMCLIPSE_NODE = "org.eclipse.chemclipse.ux.extension.xxd.ui";
+	private static final String CHEMCLIPSE_AREA_KEY = "enableChromatogramArea";
 	private static final String DISPLAY_CHROMATOGRAM_KEY = "net.openchrom.gcws.displayChromatogram";
 	private static final String LAST_REDRAW_KEY = "net.openchrom.gcws.lastRedrawNanos";
 	private static final AtomicBoolean LIVE_UPDATE_QUEUED = new AtomicBoolean();
@@ -460,18 +473,98 @@ public final class ChromatogramEditorNotifier {
 	}
 
 	/**
-	 * The chromatogram series is the red trace. Peak and baseline series stay
-	 * as they are. Area fill stays off so a flat baseline is a line.
+	 * ChemClipse's chart preference defaults to a filled area. The plant
+	 * default is a line until the operator uses the chart toggle. A later
+	 * {@code editor.update()} rebuilds the series from that preference, so
+	 * the choice is stored there as well as on the editor.
 	 */
-	static void applyTraceStyle(ExtendedChromatogramUI editor) {
+	public static void installLineDefault() {
 
-		if(editor == null || editor.isDisposed() || editor.getChromatogramChart() == null) {
+		Preferences plant = InstanceScope.INSTANCE.getNode(PLANT_NODE);
+		String chosen = plant.get(PLANT_TRACE_KEY, null);
+		if(chosen == null) {
+			rememberTraceArea(false);
 			return;
 		}
-		org.eclipse.swtchart.ISeries<?> series = editor.getChromatogramChart().getBaseChart().getSeriesSet().getSeries(CHROMATOGRAM_SERIES_ID);
+		setChemclipseArea("area".equals(chosen));
+	}
+
+	/**
+	 * Flip line and area for the open editor. The chart toolbar calls this.
+	 *
+	 * @return the area-fill state after the click
+	 */
+	public static boolean toggleTraceArea(Object editor) {
+
+		boolean area = !traceAreaChosen(editor);
+		if(editor instanceof org.eclipse.swt.widgets.Widget widget && !widget.isDisposed()) {
+			widget.setData(TRACE_AREA_KEY, Boolean.valueOf(area));
+		}
+		rememberTraceArea(area);
+		applyTraceStyle(editor);
+		return area;
+	}
+
+	public static boolean traceAreaSelected(Object editor) {
+
+		return traceAreaChosen(editor);
+	}
+
+	/**
+	 * Paint the chromatogram series as a line, or as an area when the
+	 * operator has chosen that. Peak and baseline series are left alone.
+	 */
+	public static void applyTraceStyle(Object editor) {
+
+		if(!(editor instanceof ExtendedChromatogramUI chart) || chart.isDisposed() || chart.getChromatogramChart() == null) {
+			return;
+		}
+		org.eclipse.swtchart.ISeries<?> series = chart.getChromatogramChart().getBaseChart().getSeriesSet().getSeries(CHROMATOGRAM_SERIES_ID);
 		if(series instanceof org.eclipse.swtchart.ILineSeries<?> line) {
-			line.enableArea(false);
+			line.enableArea(traceAreaChosen(editor));
 			line.setLineWidth(1);
+			chart.getChromatogramChart().redraw();
+		}
+	}
+
+	private static boolean traceAreaChosen(Object editor) {
+
+		if(editor instanceof org.eclipse.swt.widgets.Widget widget && !widget.isDisposed() && widget.getData(TRACE_AREA_KEY) instanceof Boolean chosen) {
+			return chosen.booleanValue();
+		}
+		return "area".equals(InstanceScope.INSTANCE.getNode(PLANT_NODE).get(PLANT_TRACE_KEY, "line"));
+	}
+
+	private static void rememberTraceArea(boolean area) {
+
+		Preferences plant = InstanceScope.INSTANCE.getNode(PLANT_NODE);
+		plant.put(PLANT_TRACE_KEY, area ? "area" : "line");
+		try {
+			plant.flush();
+		} catch(BackingStoreException e) {
+			// the editor flag still holds the choice for this session
+		}
+		setChemclipseArea(area);
+	}
+
+	private static void setChemclipseArea(boolean area) {
+
+		try {
+			org.osgi.framework.Bundle bundle = org.eclipse.core.runtime.Platform.getBundle(CHEMCLIPSE_NODE);
+			if(bundle == null) {
+				return;
+			}
+			Class<?> supplier = bundle.loadClass("org.eclipse.chemclipse.ux.extension.xxd.ui.preferences.PreferenceSupplier");
+			Object store = supplier.getMethod("getPreferenceStore").invoke(null);
+			store.getClass().getMethod("setValue", String.class, boolean.class).invoke(store, CHEMCLIPSE_AREA_KEY, Boolean.valueOf(area));
+		} catch(ReflectiveOperationException | RuntimeException e) {
+			Preferences node = InstanceScope.INSTANCE.getNode(CHEMCLIPSE_NODE);
+			node.putBoolean(CHEMCLIPSE_AREA_KEY, area);
+			try {
+				node.flush();
+			} catch(BackingStoreException ignored) {
+				// the editor flag still holds the choice for this session
+			}
 		}
 	}
 

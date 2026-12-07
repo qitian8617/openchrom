@@ -1002,6 +1002,10 @@ public class BaijiuShellChrome_1_Test {
 		assertTrue(BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Enable the chart grid.") < BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Toggle the chart legend marker."));
 		assertTrue(BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Toggle the chart legend marker.") < BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Toggle the chart range selector."));
 		assertTrue(BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Toggle the chart range selector.") < BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Reset the chromatogram"));
+		assertEquals(4, BaijiuShellChrome.chromatogramChartToolbarSlot(null, "\u7ebf\u6761\u663e\u793a / \u9762\u79ef\u663e\u793a"));
+		assertEquals(4, BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Toggle the chromatogram trace area."));
+		assertTrue(BaijiuShellChrome.isChromatogramChartToolbarKeep(null, BaijiuShellChrome.CHART_TOOLBAR_TIP_TRACE));
+		assertEquals(BaijiuShellChrome.CHART_TOOLBAR_TIP_TRACE, BaijiuShellChrome.chromatogramChartToolbarTip(4, null));
 		assertEquals(-1, BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Toggle the chart series legend."));
 		assertEquals(-1, BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Show the chart legend."));
 		assertEquals(-1, BaijiuShellChrome.chromatogramChartToolbarSlot(null, "Enable the table content edit modus."));

@@ -389,6 +389,18 @@ public final class BaijiuPlantStatus {
 	 * Live chart X axis uses the loaded method run time. Zero when no method
 	 * runtime is available; the chart then keeps a growing window.
 	 */
+	public static void installLineTraceDefault() {
+
+		try {
+			Class<?> type = load("net.openchrom.xxd.control.supplier.temperature.ui", "net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramEditorNotifier");
+			if(type != null) {
+				type.getMethod("installLineDefault").invoke(null);
+			}
+		} catch(Throwable t) {
+			// acquisition plugin not in this product
+		}
+	}
+
 	public static void installAcquisitionDisplayPlan() {
 
 		try {

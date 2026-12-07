@@ -120,7 +120,7 @@ public final class BaijiuShellMenus {
 	 */
 	private static final String CHART_TOOLBAR_SLOT = "net.openchrom.baijiu.chartToolbarSlot";
 	private static final String CHART_REDRAW_HELD = "net.openchrom.baijiu.chartRedrawHeld";
-	private static final int CHART_TOOLBAR_SLOTS = 4;
+	private static final int CHART_TOOLBAR_SLOTS = 5;
 	private static final int CHART_TOOLBAR_RETRY_LIMIT = 8;
 	/**
 	 * {@code ViewerColumn.COLUMN_VIEWER_KEY} ({@code Policy.JFACE + ".columnViewer"}).
@@ -1310,7 +1310,11 @@ public final class BaijiuShellMenus {
 		Button[] ordered = new Button[CHART_TOOLBAR_SLOTS];
 		seedChartToolbarRow(row, ordered);
 		collectChartToolbarButtons(section, section, row, ordered, 0);
+		if(ordered[4] == null || ordered[4].isDisposed()) {
+			ordered[4] = createTraceModeButton(row, editor);
+		}
 		placeChartToolbarKeepers(row, ordered);
+		applyOpenedTraceStyle(editor);
 		hideChartToolbarSiblings(section, row);
 		try {
 			row.moveAbove(null);
@@ -1356,8 +1360,10 @@ public final class BaijiuShellMenus {
 			if(slot < 0 || slot <= previous) {
 				return false;
 			}
+			if(slot == 4) {
+				seenButton = true;
+			}
 			previous = slot;
-			seenButton = true;
 		}
 		return seenButton;
 	}
@@ -1448,6 +1454,9 @@ public final class BaijiuShellMenus {
 
 		Composite row = findPlantChartToolbarRow(section);
 		if(row != null && !row.isDisposed()) {
+			if(row.getLayout() instanceof GridLayout existing) {
+				existing.numColumns = CHART_TOOLBAR_SLOTS + 1;
+			}
 			revealChartToolbarRow(row);
 			return row;
 		}
@@ -1688,6 +1697,56 @@ public final class BaijiuShellMenus {
 			return slot;
 		}
 		return slot;
+	}
+
+	private static Button createTraceModeButton(Composite row, Composite editor) {
+
+		Button button = new Button(row, SWT.PUSH);
+		button.setText(traceAreaSelected(editor) ? "\u9762" : "\u7ebf");
+		button.setToolTipText(BaijiuShellChrome.CHART_TOOLBAR_TIP_TRACE);
+		button.addListener(SWT.Selection, event -> {
+			boolean area = false;
+			try {
+				Class<?> type = BaijiuPlantStatus.load("net.openchrom.xxd.control.supplier.temperature.ui", "net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramEditorNotifier");
+				if(type != null) {
+					Object value = type.getMethod("toggleTraceArea", Object.class).invoke(null, editor);
+					area = Boolean.TRUE.equals(value);
+				}
+			} catch(ReflectiveOperationException | RuntimeException e) {
+				area = !Boolean.TRUE.equals(editor.getData("net.openchrom.gcws.traceArea"));
+				editor.setData("net.openchrom.gcws.traceArea", Boolean.valueOf(area));
+			}
+			if(!button.isDisposed()) {
+				button.setText(area ? "\u9762" : "\u7ebf");
+				button.setToolTipText(BaijiuShellChrome.CHART_TOOLBAR_TIP_TRACE);
+			}
+		});
+		return button;
+	}
+
+	private static boolean traceAreaSelected(Composite editor) {
+
+		try {
+			Class<?> type = BaijiuPlantStatus.load("net.openchrom.xxd.control.supplier.temperature.ui", "net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramEditorNotifier");
+			if(type != null) {
+				return Boolean.TRUE.equals(type.getMethod("traceAreaSelected", Object.class).invoke(null, editor));
+			}
+		} catch(ReflectiveOperationException | RuntimeException e) {
+			return false;
+		}
+		return false;
+	}
+
+	private static void applyOpenedTraceStyle(Composite editor) {
+
+		try {
+			Class<?> type = BaijiuPlantStatus.load("net.openchrom.xxd.control.supplier.temperature.ui", "net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramEditorNotifier");
+			if(type != null) {
+				type.getMethod("applyTraceStyle", Object.class).invoke(null, editor);
+			}
+		} catch(ReflectiveOperationException | RuntimeException e) {
+			// chart not ready
+		}
 	}
 
 	private static void disposeChartButton(Button button) {

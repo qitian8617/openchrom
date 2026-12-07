@@ -298,6 +298,11 @@ public final class BaijiuShellChrome {
 	public static final String CHART_TOOLBAR_TIP_MARKER = "图例标记";
 	public static final String CHART_TOOLBAR_TIP_RANGE = "显示/隐藏表格范围";
 	public static final String CHART_TOOLBAR_TIP_RESET = "恢复谱图";
+	/**
+	 * Line/area toggle on the right of the chart toolbar. Both phrases stay
+	 * in the tooltip so a later pass still recognises the button.
+	 */
+	public static final String CHART_TOOLBAR_TIP_TRACE = "线条显示 / 面积显示";
 	public static final List<String> PLANT_TOOLBAR_ITEM_IDS = List.of( //
 			OPEN_CHROMATOGRAM_TOOLITEM_ID, //
 			TOGGLE_GC_TOOLITEM_ID, //
@@ -2899,6 +2904,7 @@ public final class BaijiuShellChrome {
 	 * Left-to-right index of a plant chart-toolbar keeper.
 	 * {@code 0} grid, {@code 1} legend marker, {@code 2} range selector,
 	 * {@code 3} restore ({@code Reset the chromatogram} / 恢复谱图),
+	 * {@code 4} line/area ({@link #CHART_TOOLBAR_TIP_TRACE}),
 	 * {@code -1} when the control is not on the allowlist. Text and tooltip
 	 * are both checked; a keeper phrase wins over a blank side.
 	 */
@@ -2935,6 +2941,9 @@ public final class BaijiuShellChrome {
 		}
 		if(slot == 3) {
 			return CHART_TOOLBAR_TIP_RESET;
+		}
+		if(slot == 4) {
+			return CHART_TOOLBAR_TIP_TRACE;
 		}
 		return null;
 	}
@@ -3087,6 +3096,9 @@ public final class BaijiuShellChrome {
 		}
 		if(normalized.contains("reset the chromatogram") || normalized.contains(normalizeMenuLabel(CHART_TOOLBAR_TIP_RESET))) {
 			return 3;
+		}
+		if(normalized.contains("chromatogram trace") || normalized.contains("线条显示") || normalized.contains("面积显示") || normalized.contains("enable chromatogram area")) {
+			return 4;
 		}
 		return -1;
 	}

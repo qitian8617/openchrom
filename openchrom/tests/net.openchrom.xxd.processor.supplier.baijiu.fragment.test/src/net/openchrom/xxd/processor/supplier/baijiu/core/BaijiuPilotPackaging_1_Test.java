@@ -1109,7 +1109,8 @@ public class BaijiuPilotPackaging_1_Test {
 		assertTrue(shellMenusSrc.contains("consolidateChartToolbar"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("setRedraw(false)"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("CHART_TOOLBAR_ROW"), shellMenusSrc);
-		assertTrue(shellMenusSrc.contains("CHART_TOOLBAR_SLOTS = 4"), shellMenusSrc);
+		assertTrue(shellMenusSrc.contains("CHART_TOOLBAR_SLOTS = 5"), shellMenusSrc);
+		assertTrue(shellMenusSrc.contains("createTraceModeButton"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("BaijiuChartToolbarIcons.apply"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("applyPlantChartButtonChrome"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("rememberChartToolbarSlot"), shellMenusSrc);
