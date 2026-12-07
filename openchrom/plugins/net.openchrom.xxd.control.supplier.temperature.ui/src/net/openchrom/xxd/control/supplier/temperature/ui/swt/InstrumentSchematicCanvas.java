@@ -80,7 +80,6 @@ public final class InstrumentSchematicCanvas extends Canvas {
 		gc.fillRectangle(area);
 		int left = 16;
 		int top = 12;
-		int width = Math.max(40, area.width - 32);
 		int box = Math.min(72, Math.max(36, area.height / 5));
 		int y = top + 8;
 		gc.setForeground(line);

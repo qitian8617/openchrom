@@ -63,7 +63,7 @@ public class BaijiuCalibrationGate_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
 		BaijiuCompound alpha = settings.addComponent("Alpha", 1.2d, 0.05d, true);
-		BaijiuCompound beta = settings.addComponent("Beta", 2.4d, 0.05d, true);
+		settings.addComponent("Beta", 2.4d, 0.05d, true);
 		settings.getResponseFactors().put(alpha.getId(), 0.005d);
 		String message = BaijiuCalibrationGate.blockingMessage(settings);
 		assertFalse(BaijiuCalibrationGate.allowsQuantitation(settings));

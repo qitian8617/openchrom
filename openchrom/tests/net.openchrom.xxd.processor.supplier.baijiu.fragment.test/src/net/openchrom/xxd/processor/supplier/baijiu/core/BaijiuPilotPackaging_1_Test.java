@@ -1598,22 +1598,6 @@ public class BaijiuPilotPackaging_1_Test {
 		return ByteBuffer.wrap(data, offset, 4).order(ByteOrder.LITTLE_ENDIAN).getInt();
 	}
 
-	private static boolean containsBytes(byte[] haystack, byte[] needle) {
-
-		if(haystack == null || needle == null || haystack.length < needle.length) {
-			return false;
-		}
-		outer: for(int i = 0; i <= haystack.length - needle.length; i++) {
-			for(int j = 0; j < needle.length; j++) {
-				if(haystack[i + j] != needle[j]) {
-					continue outer;
-				}
-			}
-			return true;
-		}
-		return false;
-	}
-
 	private static void assertPlantPng(String relative, int size) throws Exception {
 
 		Path icon = locate("openchrom/plugins/net.openchrom.rcp.compilation.baijiu.ui/" + relative, "plugins/net.openchrom.rcp.compilation.baijiu.ui/" + relative);

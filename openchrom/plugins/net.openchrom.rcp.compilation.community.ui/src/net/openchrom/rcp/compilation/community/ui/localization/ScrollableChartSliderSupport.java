@@ -146,8 +146,8 @@ public final class ScrollableChartSliderSupport {
 			return;
 		}
 		shell.setData(SHELL_RESTORE_LISTENER_KEY, Boolean.TRUE);
-		shell.addListener(SWT.Deiconify, event -> scheduleRestoreRepaint(shell));
-		shell.addListener(SWT.Iconify, event -> {
+		shell.addListener(SWT.Deiconify, _ -> scheduleRestoreRepaint(shell));
+		shell.addListener(SWT.Iconify, _ -> {
 			restoreGeneration++;
 			windowRestoreInProgress = false;
 		});
@@ -515,20 +515,20 @@ public final class ScrollableChartSliderSupport {
 			return;
 		}
 		chart.setData(SLIDER_PAINT_SYNC_KEY, Boolean.TRUE);
-		Listener sync = event -> syncCustomSliders(chart);
+		Listener sync = _ -> syncCustomSliders(chart);
 		chart.addListener(SWT.Resize, sync);
-		chart.addPaintListener(e -> syncCustomSliders(chart));
+		chart.addPaintListener(_ -> syncCustomSliders(chart));
 		try {
 			Object baseChart = chart.getClass().getMethod("getBaseChart").invoke(chart);
 			Object plotArea = baseChart == null ? null : baseChart.getClass().getMethod("getPlotArea").invoke(baseChart);
 			if(plotArea instanceof Control plotControl && !plotControl.isDisposed()) {
-				plotControl.addPaintListener(e -> syncCustomSliders(chart));
+				plotControl.addPaintListener(_ -> syncCustomSliders(chart));
 				plotControl.addListener(SWT.Resize, sync);
 			} else if(plotArea != null) {
 				try {
 					Object plotControl = plotArea.getClass().getMethod("getControl").invoke(plotArea);
 					if(plotControl instanceof Control control && !control.isDisposed()) {
-						control.addPaintListener(e -> syncCustomSliders(chart));
+						control.addPaintListener(_ -> syncCustomSliders(chart));
 						control.addListener(SWT.Resize, sync);
 					}
 				} catch(ReflectiveOperationException ignored) {

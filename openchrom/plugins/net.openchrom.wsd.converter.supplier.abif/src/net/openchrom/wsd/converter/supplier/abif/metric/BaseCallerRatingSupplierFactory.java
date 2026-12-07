@@ -13,11 +13,9 @@
 package net.openchrom.wsd.converter.supplier.abif.metric;
 
 import org.eclipse.chemclipse.model.identifier.IRatingSupplier;
-import org.eclipse.chemclipse.model.identifier.IRatingSupplierFactory;
 
-public class BaseCallerRatingSupplierFactory implements IRatingSupplierFactory {
+public class BaseCallerRatingSupplierFactory {
 
-	@Override
 	public IRatingSupplier createRatingSupplier() {
 
 		return new BaseCallerRatingSupplier();
