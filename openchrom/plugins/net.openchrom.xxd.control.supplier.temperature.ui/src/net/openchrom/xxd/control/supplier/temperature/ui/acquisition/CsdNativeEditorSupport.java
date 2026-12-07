@@ -168,7 +168,11 @@ public final class CsdNativeEditorSupport {
 			part.setElementId(ChromatogramEditorCSD.ID);
 			part.setContributionURI(ChromatogramEditorCSD.CONTRIBUTION_URI);
 			part.setObject(chromatogram);
-			part.setLabel(chromatogram.getName() + " [CSD]");
+			String runName = chromatogram.getDataName();
+			if(runName == null || runName.isBlank()) {
+				runName = chromatogram.getName();
+			}
+			part.setLabel(runName + " \u91c7\u96c6\u4e2d");
 			part.setIconURI(ChromatogramEditorCSD.ICON_URI);
 			part.setTooltip(AbstractChromatogramEditor.TOOLTIP);
 			part.setCloseable(true);

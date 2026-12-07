@@ -592,6 +592,7 @@ public class BaijiuSequenceComposite extends Composite implements InjectionSeque
 			case DONE -> SWT.COLOR_DARK_GREEN;
 			case SKIPPED -> SWT.COLOR_DARK_YELLOW;
 			case FAILED -> SWT.COLOR_RED;
+			case ABORTED -> SWT.COLOR_DARK_YELLOW;
 		};
 	}
 

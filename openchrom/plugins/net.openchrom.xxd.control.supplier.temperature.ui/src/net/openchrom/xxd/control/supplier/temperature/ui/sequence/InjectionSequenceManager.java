@@ -109,6 +109,15 @@ public final class InjectionSequenceManager implements IAcquisitionListener {
 		return sequence.copy();
 	}
 
+	public synchronized InjectionSequenceEntry abortCurrent(String chromatogramPath) {
+
+		InjectionSequenceEntry entry = sequence.abortCurrent(chromatogramPath);
+		if(entry != null) {
+			persistAndFire();
+		}
+		return entry;
+	}
+
 	public synchronized InjectionSequenceEntry current() {
 
 		InjectionSequenceEntry entry = sequence.current();

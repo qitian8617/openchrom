@@ -414,7 +414,7 @@ public final class BaijiuPlantStatus {
 		}
 	}
 
-	private static int methodRunTimeMs() {
+	public static int methodRunTimeMs() {
 
 		try {
 			Object settings = currentMethod();

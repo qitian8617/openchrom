@@ -353,8 +353,23 @@ public final class InjectionSequence {
 	}
 
 	/**
-	 * After a failed acquire/save. Stays on the row so the operator can retry or skip.
+	 * Manual stop. The file is kept; the row stays visible as incomplete
+	 * and the queue moves on.
 	 */
+	public InjectionSequenceEntry abortCurrent(String chromatogramPath) {
+
+		InjectionSequenceEntry entry = current();
+		if(entry == null || entry.getStatus() != InjectionStatus.RUNNING) {
+			return null;
+		}
+		if(chromatogramPath != null && !chromatogramPath.isBlank()) {
+			entry.setChromatogramPath(chromatogramPath);
+		}
+		entry.setStatus(InjectionStatus.ABORTED);
+		advanceToNextPending();
+		return entry;
+	}
+
 	public InjectionSequenceEntry failCurrent() {
 
 		InjectionSequenceEntry entry = current();

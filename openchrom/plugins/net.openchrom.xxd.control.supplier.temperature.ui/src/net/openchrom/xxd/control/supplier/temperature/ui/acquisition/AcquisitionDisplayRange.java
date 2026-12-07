@@ -20,6 +20,10 @@ package net.openchrom.xxd.control.supplier.temperature.ui.acquisition;
 public final class AcquisitionDisplayRange {
 
 	public static final int MIN_WINDOW_MS = 60_000;
+	/** Empty chart and a run with no method length. */
+	public static final int DEFAULT_RUN_MS = 30 * 60_000;
+	/** Empty chart full scale, in the stored signal unit (mV). */
+	public static final float EMPTY_Y_MAX = 50f;
 	static final float Y_HEADROOM = 0.25f;
 
 	private AcquisitionDisplayRange() {
@@ -59,7 +63,7 @@ public final class AcquisitionDisplayRange {
 			int stop = Math.max(plannedStopMs, data);
 			return previous == null ? stop : Math.max(stop, previous.xStop());
 		}
-		int stepped = roundUp(Math.max(data, MIN_WINDOW_MS), MIN_WINDOW_MS);
+		int stepped = roundUp(Math.max(data, DEFAULT_RUN_MS), MIN_WINDOW_MS);
 		if(previous == null) {
 			return stepped;
 		}
@@ -83,9 +87,12 @@ public final class AcquisitionDisplayRange {
 		float floor = Math.max(1.0e-3f, Math.abs(high) * 0.5f);
 		if(previous == null) {
 			float yMin = Math.min(0f, fitted.min());
-			float yMax = Math.max(fitted.max(), yMin + floor);
-			float span = Math.max(floor, yMax - yMin);
-			return new float[]{yMin, yMin + span * (1f + Y_HEADROOM)};
+			float yMax = Math.max(EMPTY_Y_MAX, Math.max(fitted.max(), yMin + floor));
+			if(fitted.max() > EMPTY_Y_MAX) {
+				float span = Math.max(floor, yMax - yMin);
+				yMax = yMin + span * (1f + Y_HEADROOM);
+			}
+			return new float[]{yMin, yMax};
 		}
 		float yMin = previous.yMin();
 		float yMax = previous.yMax();

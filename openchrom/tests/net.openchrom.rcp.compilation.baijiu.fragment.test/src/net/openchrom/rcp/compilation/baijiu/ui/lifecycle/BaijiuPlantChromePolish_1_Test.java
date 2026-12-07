@@ -179,7 +179,8 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertTrue(report.contains("BaijiuPlantLayout.primary"));
 		assertTrue(report.contains("生成报告"));
 		assertTrue(integrate.contains("BaijiuPlantLayout.primary"));
-		assertTrue(home.contains("createChromatogramEmptyState(parent, true)"));
+		assertTrue(home.contains("BaijiuEmptyChromatogramCanvas"));
+		assertTrue(home.contains("BaijiuEmptyChromatogramFrame.runMinutes"));
 		assertTrue(panels.contains("if(!hostProvidesTitle)"));
 		assertTrue(panels.contains("CHROMATOGRAM_EMPTY_TITLE"));
 		assertTrue(panels.contains("CHROMATOGRAM_EMPTY_HINT"));

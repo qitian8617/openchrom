@@ -12,6 +12,8 @@ package net.openchrom.rcp.compilation.baijiu.ui.parts;
 import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.widgets.Composite;
 
+import net.openchrom.rcp.compilation.baijiu.ui.lifecycle.BaijiuPlantStatus;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 
@@ -28,6 +30,15 @@ import jakarta.inject.Inject;
 public class BaijiuChromatogramHomePart {
 
 	private boolean created;
+
+	private static int plannedRunMs() {
+
+		try {
+			return BaijiuPlantStatus.methodRunTimeMs();
+		} catch(Throwable t) {
+			return 0;
+		}
+	}
 
 	public BaijiuChromatogramHomePart() {
 
@@ -48,7 +59,8 @@ public class BaijiuChromatogramHomePart {
 		created = true;
 		try {
 			parent.setLayout(new FillLayout());
-			BaijiuHomePanels.createChromatogramEmptyState(parent, true);
+			int minutes = BaijiuEmptyChromatogramFrame.runMinutes(plannedRunMs());
+			new BaijiuEmptyChromatogramCanvas(parent, minutes);
 			parent.layout(true, true);
 		} catch(Throwable t) {
 			BaijiuHomePanels.showError(parent, t);

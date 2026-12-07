@@ -48,9 +48,9 @@ public class AcquisitionDisplayRange_1_Test {
 		AcquisitionDisplayRange.Axis first = AcquisitionDisplayRange.live(0, 2_000, 1f, 1f, 0, null);
 		AcquisitionDisplayRange.Axis inside = AcquisitionDisplayRange.live(0, 30_000, 1f, 1.2f, 0, first);
 		AcquisitionDisplayRange.Axis grown = AcquisitionDisplayRange.live(0, 70_000, 1f, 2f, 0, inside);
-		assertEquals(60_000, first.xStop());
-		assertEquals(60_000, inside.xStop());
-		assertTrue(grown.xStop() >= 120_000);
+		assertEquals(30 * 60_000, first.xStop());
+		assertEquals(30 * 60_000, inside.xStop());
+		assertTrue(grown.xStop() >= 30 * 60_000);
 		assertTrue(grown.xStop() >= inside.xStop());
 	}
 
