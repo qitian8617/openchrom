@@ -1788,7 +1788,7 @@ public final class BaijiuShellMenus {
 				 * height. 32 leaves room for the 22px plant glyph.
 				 */
 				GridData slotData = new GridData(SWT.CENTER, SWT.CENTER, false, false);
-				slotData.widthHint = 32;
+				slotData.widthHint = slot == 4 ? 44 : 32;
 				slotData.heightHint = 32;
 				button.setLayoutData(slotData);
 				if(!button.getVisible()) {

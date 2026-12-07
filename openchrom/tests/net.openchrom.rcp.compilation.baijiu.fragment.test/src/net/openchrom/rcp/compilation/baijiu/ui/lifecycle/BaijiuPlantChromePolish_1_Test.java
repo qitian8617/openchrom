@@ -129,6 +129,9 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertFalse(css.contains("partsash.gcConsole"), "GC window sash stays on the platform renderer");
 		assertTrue(pane.contains("sashWidth"));
 		assertTrue(pane.contains("DIVIDER_PX = 6"));
+		assertTrue(pane.contains("repaintSashPanes"), pane);
+		assertTrue(method(pane, "repaintSashPanes").contains("redraw()"));
+		assertFalse(method(pane, "watchSashResize").contains("layout("), "sash drag repaints; it does not relayout");
 		assertTrue(pane.contains("setRenderer"));
 		assertTrue(pane.contains("setTabHeight"));
 		assertTrue(pane.contains("227, 240, 250"));

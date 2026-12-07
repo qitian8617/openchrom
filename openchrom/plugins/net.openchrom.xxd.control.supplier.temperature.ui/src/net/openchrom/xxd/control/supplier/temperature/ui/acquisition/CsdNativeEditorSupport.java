@@ -370,7 +370,6 @@ public final class CsdNativeEditorSupport {
 	private static void refreshEditorLayout(MPart part) {
 
 		if(part != null && part.getWidget() instanceof Composite composite && !composite.isDisposed()) {
-			composite.layout(true, true);
 			composite.redraw();
 		}
 	}
@@ -380,18 +379,17 @@ public final class CsdNativeEditorSupport {
 		if(display == null) {
 			return;
 		}
-		for(int delay : new int[] {100, 300, 600}) {
-			display.timerExec(delay, () -> {
-				if(display.isDisposed() || chromatogram == null || chromatogram.getNumberOfScans() < 2) {
-					return;
-				}
-				ChromatogramEditorNotifier.publishLiveUpdate(chromatogram, null);
-				MPart part = findOpenedPart(chromatogram);
-				if(part != null) {
-					refreshEditorLayout(part);
-				}
-			});
-		}
+		display.timerExec(200, () -> {
+			if(display.isDisposed() || chromatogram == null || chromatogram.getNumberOfScans() < 2) {
+				return;
+			}
+			ChromatogramEditorNotifier.publishLiveUpdate(chromatogram, null);
+			MPart part = findOpenedPart(chromatogram);
+			if(part != null) {
+				ChromatogramEditorNotifier.applyTraceStyle(part.getWidget());
+				refreshEditorLayout(part);
+			}
+		});
 	}
 
 	private static void schedulePostOpenFileRefresh(Display display, EPartService partService, MPart part) {
@@ -399,16 +397,19 @@ public final class CsdNativeEditorSupport {
 		if(display == null || partService == null || part == null) {
 			return;
 		}
-		for(int delay : new int[] {300, 800, 1500, 3000}) {
-			display.timerExec(delay, () -> {
-				if(display.isDisposed()) {
-					return;
-				}
-				partService.activate(part);
-				refreshEditorLayout(part);
-				ChromatogramEditorNotifier.applyDisplayRange(part);
-			});
-		}
+		/*
+		 * One pass. Repeating activate/layout/range while the file is
+		 * opening makes the chart scrollbar appear and disappear.
+		 */
+		display.timerExec(200, () -> {
+			if(display.isDisposed() || part.getWidget() == null) {
+				return;
+			}
+			partService.activate(part);
+			ChromatogramEditorNotifier.applyTraceStyle(part.getWidget());
+			ChromatogramEditorNotifier.applyDisplayRange(part);
+			refreshEditorLayout(part);
+		});
 	}
 
 	private static MPart findOpenedPart(IChromatogramCSD chromatogram) {

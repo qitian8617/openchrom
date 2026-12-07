@@ -28,6 +28,7 @@ import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Layout;
 
@@ -54,6 +55,7 @@ public final class BaijiuPlantPaneChrome {
 	public static final int TITLE_PX = 32;
 
 	private static final String PLANT_SASH_PAINT = "baijiu.plant.sashPaint";
+	private static final String PLANT_SASH_RESIZE = "baijiu.plant.sashResize";
 
 	private static final int FILL = 0;
 	private static final int HEADER = 1;
@@ -110,6 +112,7 @@ public final class BaijiuPlantPaneChrome {
 				host.setData(PLANT_SASH_PAINT, Boolean.TRUE);
 				host.addListener(SWT.Paint, event -> paintGap(host, event.gc));
 			}
+			watchSashResize(host);
 			host.redraw();
 		} catch(RuntimeException | LinkageError e) {
 			return;
@@ -161,11 +164,123 @@ public final class BaijiuPlantPaneChrome {
 		if(colors == null) {
 			return;
 		}
-		Point size = host.getSize();
+		Rectangle damage = gc.getClipping();
 		Color previous = gc.getBackground();
+		gc.setBackground(colors[FILL]);
+		gc.fillRectangle(damage);
 		gc.setBackground(colors[INK]);
-		gc.fillRectangle(0, 0, size.x, size.y);
+		paintDividerStrip(host, gc);
 		gc.setBackground(previous);
+	}
+
+	/**
+	 * Divider drag resizes the panes without asking SWTChart to throw away
+	 * its previous frame, so axis labels and peaks stay in the area the
+	 * chart just left. Repaint both panes. Do not call {@code layout}: a
+	 * layout here fights the sash and makes the chart scrollbar jump.
+	 */
+	private static void watchSashResize(Composite host) {
+
+		if(host.getData(PLANT_SASH_RESIZE) != null) {
+			attachChildResize(host);
+			return;
+		}
+		host.setData(PLANT_SASH_RESIZE, Boolean.TRUE);
+		host.addListener(SWT.Resize, event -> repaintSashPanes(host));
+		attachChildResize(host);
+	}
+
+	private static void attachChildResize(Composite host) {
+
+		Control[] children;
+		try {
+			children = host.getChildren();
+		} catch(RuntimeException e) {
+			return;
+		}
+		for(int i = 0; i < children.length; i++) {
+			Control child = children[i];
+			if(child == null || child.isDisposed() || child.getData(PLANT_SASH_RESIZE) != null) {
+				continue;
+			}
+			child.setData(PLANT_SASH_RESIZE, Boolean.TRUE);
+			child.addListener(SWT.Resize, event -> repaintSashPanes(host));
+		}
+	}
+
+	private static void repaintSashPanes(Composite host) {
+
+		if(host == null || host.isDisposed()) {
+			return;
+		}
+		attachChildResize(host);
+		try {
+			host.redraw();
+			Control[] children = host.getChildren();
+			for(int i = 0; i < children.length; i++) {
+				redrawControl(children[i], 0);
+			}
+		} catch(RuntimeException e) {
+			// sash closing
+		}
+	}
+
+	private static void redrawControl(Control control, int depth) {
+
+		if(control == null || control.isDisposed() || depth > 5) {
+			return;
+		}
+		control.redraw();
+		if(control instanceof Composite composite) {
+			Control[] children;
+			try {
+				children = composite.getChildren();
+			} catch(RuntimeException e) {
+				return;
+			}
+			for(int i = 0; i < children.length; i++) {
+				redrawControl(children[i], depth + 1);
+			}
+		}
+	}
+
+	private static void paintDividerStrip(Composite host, GC gc) {
+
+		Control[] children;
+		try {
+			children = host.getChildren();
+		} catch(RuntimeException e) {
+			return;
+		}
+		Control above = null;
+		Control below = null;
+		for(int i = 0; i < children.length; i++) {
+			Control child = children[i];
+			if(child == null || child.isDisposed() || !child.getVisible()) {
+				continue;
+			}
+			Rectangle bounds = child.getBounds();
+			if(bounds.height < 4 || bounds.width < 4) {
+				continue;
+			}
+			if(above == null || bounds.y < above.getBounds().y) {
+				below = above;
+				above = child;
+			} else if(below == null || bounds.y < below.getBounds().y) {
+				below = child;
+			}
+		}
+		if(above == null || below == null) {
+			return;
+		}
+		Rectangle top = above.getBounds();
+		Rectangle bottom = below.getBounds();
+		int y = top.y + top.height;
+		int height = bottom.y - y;
+		if(height <= 0) {
+			return;
+		}
+		gc.fillRectangle(0, y, host.getSize().x, height);
 	}
 
 	private static void widen(Composite host) {
