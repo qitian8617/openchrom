@@ -12,6 +12,7 @@ package net.openchrom.xxd.processor.supplier.baijiu.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -62,7 +63,7 @@ public class BaijiuMultipointCalibration_1_Test {
 		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(sampleChromatogram(), demoSample(), settings);
 		assertTrue(result.isSuccess(), result.getMessage());
 		assertNotNull(row(result, "methanol").getConcentrationGL());
-		assertTrue(result.getGb2757Result().isJudged());
+		assertNull(result.getGb2757Result());
 	}
 
 	@Test
@@ -120,7 +121,7 @@ public class BaijiuMultipointCalibration_1_Test {
 		BaijiuAnalysisResult negative = BaijiuAnalysisEngine.quantify(chromatogram(100.0d, 400.0d, 500.0d, 600.0d, 1000.0d), demoSample(), settings);
 		assertTrue(negative.isSuccess(), negative.getMessage());
 		assertTrue(row(negative, BaijiuCatalog.METHANOL_ID).getConcentrationGL() == null);
-		assertFalse(negative.getGb2757Result().isJudged());
+		assertNull(negative.getGb2757Result());
 	}
 
 	@Test

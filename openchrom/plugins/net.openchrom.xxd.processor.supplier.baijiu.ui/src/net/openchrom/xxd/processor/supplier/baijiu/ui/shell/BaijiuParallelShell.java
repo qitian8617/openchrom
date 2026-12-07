@@ -36,6 +36,7 @@ import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelCompoundSt
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelResult;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuPreferences;
+import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportSupport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSampleInfo;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuTerms;
 
@@ -95,7 +96,7 @@ public final class BaijiuParallelShell {
 
 		BaijiuPlantLayout.hint(body, "同一样品进两针，看均值与简单相对偏差。甲醇标出。针 A / 针 B 可各选一个 .ocb；演示可用两次 sample-nongxiang.ocb。\nSame sample, two needles: mean and simple relative deviation. Methanol is highlighted. " + BaijiuCalibrationGate.OPERATOR_HINT);
 		BaijiuPlantLayout.hint(body, BaijiuParallelEngine.FORMULA_TEXT + "\n" + BaijiuParallelEngine.SCOPE_NOTE);
-		BaijiuPlantLayout.hint(body, "方法：" + settings.getMethodName() + "    内标：" + settings.getIstdName());
+		BaijiuPlantLayout.hint(body, BaijiuReportSupport.methodHeadline(settings));
 
 		Composite header = BaijiuPlantLayout.row(body, 2);
 		Label sampleLabel = new Label(header, SWT.NONE);

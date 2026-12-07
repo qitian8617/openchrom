@@ -40,6 +40,7 @@ import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuMethodSettings;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelResult;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuPreferences;
+import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportSupport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSampleInfo;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuTerms;
 
@@ -83,7 +84,7 @@ public final class BaijiuBatchShell {
 		BaijiuPlantLayout.hint(body, "\u9009\u62e9\u591a\u4e2a .ocb\uff0c\u6309\u540c\u4e00\u5382\u65b9\u6cd5\u5b9a\u91cf\uff0c\u5f97\u5230\u6837\u54c1\u00d7\u7ec4\u5206\u6c47\u603b\u8868\u3002" + BaijiuCalibrationGate.OPERATOR_HINT + " \u76f8\u540c\u6837\u54c1\u7f16\u53f7\u7684\u4e24\u884c\u4f5c\u4e3a" + BaijiuTerms.PARALLEL + "\uff08\u5747\u503c\u4e0e\u76f8\u5bf9\u504f\u5dee\uff09\u3002\u8fdb\u6837\u961f\u5217\uff08\u7a7a\u767d/\u6df7\u6807/QC/\u6837\u54c1\uff09\u5728\u300c\u8fdb\u6837\u5e8f\u5217\u300d\uff1b\u6309\u5e8f\u5217\u6c47\u603b\u8bf7\u7528\u300c" + BaijiuTerms.BATCH_RESULTS + "\u300d\u3002\u672c\u7a97\u4ecd\u662f\u4efb\u9009\u5df2\u4fdd\u5b58\u8c31\u56fe\uff0c\u4e0d\u505a\u81ea\u52a8\u8fdb\u6837\u5668\u6392\u7a0b\u3002\u82e5\u8c31\u56fe\u5c1a\u65e0\u5cf0\uff0c\u4f1a\u5148\u8dd1\u63a8\u8350\u79ef\u5206\u3002");
 
 		Composite header = BaijiuPlantLayout.row(body, 6);
-		BaijiuPlantLayout.hint(header, "\u65b9\u6cd5\uff1a" + settings.getMethodName() + "    \u5185\u6807\uff1a" + settings.getIstdName(), 6);
+		BaijiuPlantLayout.hint(header, BaijiuReportSupport.methodHeadline(settings), 6);
 
 		Label abvLabel = new Label(header, SWT.NONE);
 		abvLabel.setText("\u9ed8\u8ba4\u9152\u7cbe\u5ea6 %vol");
@@ -99,7 +100,6 @@ public final class BaijiuBatchShell {
 				addColumn(table, settings.displayName(compound), 72);
 			}
 		}
-		addColumn(table, "GB 2757", 72);
 		addColumn(table, "\u8bf4\u660e", 160);
 		BaijiuPlantLayout.fillTrailingColumn(table);
 
@@ -263,7 +263,6 @@ public final class BaijiuBatchShell {
 				Double value = row.concentrationOf(compound.getId());
 				item.setText(col++, value == null ? "-" : String.format(Locale.US, "%.4f", value));
 			}
-			item.setText(col++, row.getGbVerdict());
 			item.setText(col, row.getMessage());
 		}
 		BaijiuPlantLayout.fitColumns(table);

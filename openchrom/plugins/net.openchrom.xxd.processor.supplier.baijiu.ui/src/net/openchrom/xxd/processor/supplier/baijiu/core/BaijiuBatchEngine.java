@@ -62,7 +62,7 @@ public final class BaijiuBatchEngine {
 			}
 			csv.append(',').append(quote(settings == null ? compound.getName() : settings.displayName(compound)));
 		}
-		csv.append(',').append("GB 2757").append(',').append("\u8bf4\u660e").append('\n');
+		csv.append(',').append("\u8bf4\u660e").append('\n');
 		if(rows == null) {
 			return csv.toString();
 		}
@@ -78,7 +78,6 @@ public final class BaijiuBatchEngine {
 					csv.append(String.format(Locale.US, "%.4f", value));
 				}
 			}
-			csv.append(',').append(quote(row.getGbVerdict()));
 			csv.append(',').append(quote(row.getMessage())).append('\n');
 		}
 		return csv.toString();

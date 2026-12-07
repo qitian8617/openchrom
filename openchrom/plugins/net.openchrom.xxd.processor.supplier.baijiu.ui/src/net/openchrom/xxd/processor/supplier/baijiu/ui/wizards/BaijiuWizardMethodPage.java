@@ -46,7 +46,9 @@ public class BaijiuWizardMethodPage extends WizardPage {
 		BaijiuMethodSettings settings = wizard.getSettings();
 		BaijiuSampleInfo sample = wizard.getSample();
 		label(root, "方法：" + settings.getMethodName() + "    柱：" + settings.getColumnSummary());
-		label(root, "内标：" + settings.getIstdName() + "    储备液 " + settings.getIstdStockGramsPerLiter() + " g/L    加标 " + settings.getSampleVolumeMl() + "+" + settings.getIstdVolumeMl() + " mL");
+		if(settings.internalStandard() != null) {
+			label(root, "内标：" + settings.getIstdName() + "    储备液 " + settings.getIstdStockGramsPerLiter() + " g/L    加标 " + settings.getSampleVolumeMl() + "+" + settings.getIstdVolumeMl() + " mL");
+		}
 		String license = BaijiuLicenseGate.blockingMessage();
 		label(root, license == null ? BaijiuLicenseGate.statusLine() : license);
 		String gate = BaijiuCalibrationGate.blockingMessage(settings);

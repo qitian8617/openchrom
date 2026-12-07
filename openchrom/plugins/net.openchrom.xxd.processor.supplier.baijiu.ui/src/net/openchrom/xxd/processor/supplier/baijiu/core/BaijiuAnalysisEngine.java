@@ -203,8 +203,6 @@ public final class BaijiuAnalysisEngine {
 			warnings.addAll(sample.validate());
 		}
 		List<BaijiuQuantRow> rows = new ArrayList<>();
-		Double methanol = null;
-		BaijiuCompound gbTarget = settings.gb2757Compound();
 		for(BaijiuCompound compound : settings.components()) {
 			MatchedPeak match = matchResult.get(compound.getId());
 			double expected = settings.expectedRtMin(compound);
@@ -240,31 +238,14 @@ public final class BaijiuAnalysisEngine {
 					remark = "\u5b9a\u91cf\u5931\u8d25";
 				}
 			}
-			if(settings.isGb2757Target(compound) && concentration != null) {
-				methanol = concentration;
-			}
 			rows.add(new BaijiuQuantRow(compound, peak, expected, rt, area, mix, rf, concentration, remark));
-		}
-		Gb2757Result gb2757;
-		if(gbTarget == null || !settings.isQuantified(gbTarget)) {
-			gb2757 = Gb2757Judge.skipped(settings, "\u7ec4\u5206\u5e93\u672a\u52fe\u9009\u7532\u9187\u5224\u5b9a\u6216\u8be5\u7ec4\u5206\u4e0d\u5b9a\u91cf\uff0c\u5df2\u8df3\u8fc7 GB 2757\u3002", "GB 2757 skipped: methanol-judgment compound is not marked or not quantified.");
-		} else {
-			gb2757 = Gb2757Judge.judge(methanol, sample == null ? 0.0d : sample.getAbvPercent(), sample == null ? BaijiuRawMaterial.GRAIN : sample.getRawMaterial(), settings);
-		}
-		List<BaijiuQuantRow> flagged = new ArrayList<>();
-		for(BaijiuQuantRow row : rows) {
-			Boolean overLimit = null;
-			if(settings.isGb2757Target(row.getCompound()) && gb2757 != null && gb2757.isJudged() && gb2757.isMethanolDetected()) {
-				overLimit = !gb2757.isPassed();
-			}
-			flagged.add(row.withOverLimit(overLimit));
 		}
 		if(!matchResult.getUnmatched().isEmpty()) {
 			warnings.add("\u5c1a\u6709 " + matchResult.getUnmatched().size() + " \u4e2a\u672a\u5339\u914d\u5cf0");
 		}
 		String done = external ? "\u5b9a\u91cf\u5b8c\u6210\uff08\u5355\u70b9\u5916\u6807\uff09\u3002" : "\u5b9a\u91cf\u5b8c\u6210\u3002";
 		String methodLabel = external ? ESTD_METHOD : CalibrationMethod.ISTD.label();
-		return new BaijiuAnalysisResult(true, done, flagged, matchResult.getUnmatched(), gb2757, chromatogram, cIstd, warnings, methodLabel);
+		return new BaijiuAnalysisResult(true, done, rows, matchResult.getUnmatched(), null, chromatogram, cIstd, warnings, methodLabel);
 	}
 
 	private static double concentration(boolean external, Double responseFactor, double area, double injectedIstd, MatchedPeak istd, BaijiuLinearFit fit) {
@@ -291,13 +272,6 @@ public final class BaijiuAnalysisEngine {
 			return;
 		}
 		sample.writeTo(chromatogram);
-		Gb2757Result gb2757 = result.getGb2757Result();
-		if(gb2757 != null) {
-			if(gb2757.isJudged()) {
-				chromatogram.putHeaderData(BaijiuHeaderKeys.METHANOL_100, formatNumber(gb2757.getMethanol100GL()));
-			}
-			chromatogram.putHeaderData(BaijiuHeaderKeys.GB2757, gb2757.getVerdictLabel());
-		}
 		for(BaijiuQuantRow row : result.getRows()) {
 			IPeak peak = row.getPeak();
 			if(peak == null) {
@@ -349,13 +323,5 @@ public final class BaijiuAnalysisEngine {
 		if(!remove.isEmpty()) {
 			peak.removeQuantitationEntries(remove);
 		}
-	}
-
-	private static String formatNumber(double value) {
-
-		if(Double.isNaN(value)) {
-			return "";
-		}
-		return String.format(java.util.Locale.US, "%.4f", value);
 	}
 }

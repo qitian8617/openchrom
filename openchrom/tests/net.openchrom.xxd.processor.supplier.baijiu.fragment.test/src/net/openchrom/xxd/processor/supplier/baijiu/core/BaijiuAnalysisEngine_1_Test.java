@@ -50,9 +50,8 @@ public class BaijiuAnalysisEngine_1_Test {
 		BaijiuQuantRow methanol = row(result, "methanol");
 		assertNotNull(methanol);
 		assertEquals(0.180d, methanol.getConcentrationGL(), 1.0e-6d);
-		assertFalse(methanol.getOverLimit());
-		assertEquals("\u672a\u8d85\u9650", methanol.getOverLimitLabel());
-		assertTrue(result.getGb2757Result().isPassed());
+		assertNull(methanol.getOverLimit());
+		assertNull(result.getGb2757Result());
 	}
 
 	@Test
@@ -140,10 +139,7 @@ public class BaijiuAnalysisEngine_1_Test {
 		assertNotNull(methanol);
 		assertNull(methanol.getConcentrationGL());
 		assertNull(methanol.getOverLimit());
-		assertNotNull(result.getGb2757Result());
-		assertFalse(result.getGb2757Result().isJudged());
-		assertFalse(result.getGb2757Result().isPassed());
-		assertEquals(BaijiuTerms.UNJUDGED, result.getGb2757Result().getVerdictLabel());
+		assertNull(result.getGb2757Result());
 	}
 
 	@Test
@@ -164,7 +160,7 @@ public class BaijiuAnalysisEngine_1_Test {
 		assertEquals(hand, row(result, "methanol").getConcentrationGL(), 1.0e-12d);
 		assertEquals(0.3632d, settings.getMixIstdGramsPerLiter(), 1.0e-12d);
 		assertEquals(1.6d, settings.injectedIstdGramsPerLiter(), 1.0e-12d);
-		assertTrue(result.getGb2757Result().isJudged());
+		assertNull(result.getGb2757Result());
 	}
 
 	@Test

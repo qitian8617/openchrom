@@ -35,6 +35,7 @@ import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCompound;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuLicenseGate;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuMethodSettings;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuPreferences;
+import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportSupport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSampleInfo;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSequenceResultRow;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSequenceResultsEngine;
@@ -104,7 +105,7 @@ public final class BaijiuSequenceResultsShell {
 		BaijiuPlantLayout.hint(body, "按当前（或打开的）进样序列汇总：每一针一行。已完成且有谱图路径的行按厂方法定量；未进样 / 已跳过 / 失败的行仍列出原因，不会悄悄丢掉。" + BaijiuCalibrationGate.OPERATOR_HINT + " 平行针在备注中写甲醇均值与相对偏差，详细仍用工作台「" + BaijiuTerms.PARALLEL + "」。离线演示：打开指向 demo .ocb 的序列 JSON。");
 
 		Composite header = BaijiuPlantLayout.row(body, 6);
-		BaijiuPlantLayout.hint(header, "方法：" + settings.getMethodName() + "    内标：" + settings.getIstdName(), 6);
+		BaijiuPlantLayout.hint(header, BaijiuReportSupport.methodHeadline(settings), 6);
 
 		Label abvLabel = new Label(header, SWT.NONE);
 		abvLabel.setText("默认酒精度 %vol");
@@ -125,7 +126,6 @@ public final class BaijiuSequenceResultsShell {
 				addColumn(table, settings.displayName(compound), 80);
 			}
 		}
-		addColumn(table, "GB 2757", 72);
 		addColumn(table, "备注", 160);
 
 		AtomicBoolean running = new AtomicBoolean();
@@ -280,7 +280,6 @@ public final class BaijiuSequenceResultsShell {
 				Double value = row.concentrationOf(compound.getId());
 				item.setText(col++, value == null ? "-" : String.format(Locale.US, "%.4f", value));
 			}
-			item.setText(col++, row.getGbVerdict());
 			item.setText(col, row.getRemark());
 		}
 		BaijiuPlantLayout.fitColumns(table);
