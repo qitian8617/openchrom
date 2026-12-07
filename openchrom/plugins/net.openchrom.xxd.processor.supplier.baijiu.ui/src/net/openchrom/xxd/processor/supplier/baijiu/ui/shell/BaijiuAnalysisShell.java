@@ -147,6 +147,7 @@ public final class BaijiuAnalysisShell {
 	private Text divisorText;
 	private Table archiveTable;
 	private Label curveEquation;
+	private WorkingCurveCanvas curveCanvas;
 	private BaijiuAnalysisResult lastResult;
 
 	/**
@@ -550,6 +551,7 @@ public final class BaijiuAnalysisShell {
 		}
 		BaijiuPlantLayout.fillTrailingColumn(archiveTable);
 		curveEquation = BaijiuPlantLayout.hint(root, "");
+		curveCanvas = new WorkingCurveCanvas(root);
 		return page.chrome();
 	}
 
@@ -1866,6 +1868,9 @@ public final class BaijiuAnalysisShell {
 		}
 		StringBuilder text = new StringBuilder();
 		int fitted = 0;
+		WorkingCurve drawn = null;
+		double[] drawnX = new double[0];
+		double[] drawnY = new double[0];
 		for(BaijiuCompound compound : settings.components()) {
 			if(compound.isInternalStandard()) {
 				continue;
@@ -1893,6 +1898,9 @@ public final class BaijiuAnalysisShell {
 				return;
 			}
 			settings.getWorkingCurves().put(compound.getId(), curve);
+			drawn = curve;
+			drawnX = xx;
+			drawnY = yy;
 			if(text.length() > 0) {
 				text.append("\n");
 			}
@@ -1902,6 +1910,17 @@ public final class BaijiuAnalysisShell {
 		BaijiuPreferences.saveMethod(settings);
 		if(curveEquation != null && !curveEquation.isDisposed()) {
 			curveEquation.setText(text.toString());
+		}
+		if(curveCanvas != null && !curveCanvas.isDisposed()) {
+			double[] plotY = drawnY.clone();
+			if(drawn != null && Double.isFinite(drawn.getBlankResponse())) {
+				for(int i = 0; i < plotY.length; i++) {
+					if(Double.isFinite(plotY[i])) {
+						plotY[i] = plotY[i] - drawn.getBlankResponse();
+					}
+				}
+			}
+			curveCanvas.show(drawn, drawnX, plotY);
 		}
 		setStatus("\u5df2\u8ba1\u7b97 " + fitted + " \u6761\u5de5\u4f5c\u66f2\u7ebf\u5e76\u5199\u5165\u65b9\u6cd5\u3002");
 	}
