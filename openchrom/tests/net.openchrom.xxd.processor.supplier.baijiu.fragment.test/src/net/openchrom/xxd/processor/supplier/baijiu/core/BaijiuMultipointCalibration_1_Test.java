@@ -63,7 +63,6 @@ public class BaijiuMultipointCalibration_1_Test {
 		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(sampleChromatogram(), demoSample(), settings);
 		assertTrue(result.isSuccess(), result.getMessage());
 		assertNotNull(row(result, "methanol").getConcentrationGL());
-		assertNull(result.getGb2757Result());
 	}
 
 	@Test
@@ -121,7 +120,6 @@ public class BaijiuMultipointCalibration_1_Test {
 		BaijiuAnalysisResult negative = BaijiuAnalysisEngine.quantify(chromatogram(100.0d, 400.0d, 500.0d, 600.0d, 1000.0d), demoSample(), settings);
 		assertTrue(negative.isSuccess(), negative.getMessage());
 		assertTrue(row(negative, BaijiuCatalog.METHANOL_ID).getConcentrationGL() == null);
-		assertNull(negative.getGb2757Result());
 	}
 
 	@Test

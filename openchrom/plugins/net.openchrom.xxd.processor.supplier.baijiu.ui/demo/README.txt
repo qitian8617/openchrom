@@ -1,4 +1,5 @@
 厂里操作员请先读插件 docs/白酒FID试点操作手册.md（开箱 → 安装/许可 → 开机采集 → 校正定量 → 报告 → 常见故障）。
+新建方法从空白组分表开始。「加载示例方法」只有组分A/B/C，没有内标，也不是默认方法。下面旧演示步骤里的方法包文件名已改，不要再找已删除的浓香样品谱图。
 **目标操作员界面**是专用壳「白酒 FID 工作站」（docs/白酒FID专用壳架构.md）；社区 OpenChrom + 安装新软件现阶段仍支持。
 现场验收（真混标 / 合格 / 不合格）：docs/白酒FID试点演示与验收脚本.md（操作步骤节 M；打印勾选 demo/验收勾选表.txt）。
 英文仅指针：docs/GCWS-OPERATOR-MANUAL.md。下面 A–K 是演示点击原文，不是第二本手册（厂里入口见节 L / M；专用壳见节 N）。
@@ -7,7 +8,7 @@
 
 文件位置：E:\OpenChrom\baijiu-demo\
   混标：白酒混标_15组分加内标.ocb  （或 mix-15plus-istd.ocb）
-  样品：白酒样品_浓香模拟.ocb  （或 sample-nongxiang.ocb）
+  样品：已有谱图.ocb  （或 已有谱图.ocb）
 
 说明：CSD 是 FID 单通道数据类型，不是扩展名。.ocb 是本工作站固有色谱格式（与已能打开的农药残留样同格式）。这不是厂商实机原始文件，仅供软件流程演示。
 
@@ -18,7 +19,7 @@
   柱：XP-白酒 C2，30 m × 0.32 mm × 1.00 μm
   库：14 个待测 + 内标（15 种混标含内标，无乙酸异戊酯）
   采样：20 Hz，0–19 min。演示谱图 15 个峰，与默认本机 RT 对齐（内标 10.582 min，无乙酸异戊酯）
-  定稿方法包：demo/nongxiang-fid-default.bjm（浓香FID默认方法.bjm）
+  定稿方法包：demo/example-method.bjm（示例方法）
   试点许可演示：demo/sample-pilot.bjlic（见 操作步骤.txt 节 K / 手册第 3 节 / docs/GCWS-INSTALL.md）
   厂里操作手册：docs/白酒FID试点操作手册.md（节 L）
   现场验收脚本：docs/白酒FID试点演示与验收脚本.md（节 M；勾选表 demo/验收勾选表.txt）
@@ -30,7 +31,7 @@
 A. 打开混标并出峰
   1. 工作站主窗体（不是控制面板）：工具条「打开谱图」或 文件 → 打开 CSD 文件
      没有类型下拉框。留在「用户位置」，展开：E: → OpenChrom → baijiu-demo
-     应能看到 mix-15plus-istd.ocb 与 sample-nongxiang.ocb（及中文同名文件）
+     应能看到 mix-15plus-istd.ocb 与 已有谱图.ocb（及中文同名文件）
      点文件本身，红字「请至少选择一个有效的选项」消失后点「完成」
   2. 确认谱图上 2–17 min 有 15 个峰
   3. 插件 → 白酒分析（默认已加载浓香 FID 方法：内标乙酸正丁酯 17.6 g/L，加标 1.00+0.10 mL，RT 窗口 ±0.15 min）
@@ -41,7 +42,7 @@ A. 打开混标并出峰
      或「多点校正」页「演示三点」（同谱图 0.5/1.0/1.5，见 操作步骤.txt 节 I）
   7. 到「组分方法」页，应看到本机 RT 和 RF 已写入；可改 RT / 窗口 / 是否定量 / 是否甲醇判定后点「应用选中行」，再另存为厂方法 *.bjm
      误改后可点「加载默认浓香方法包」恢复 XP-C2 + 乙酸正丁酯 + 15 混标及上述四项默认（会清除 RF 与多点校正点）
-     演示文件：demo/nongxiang-fid-default.bjm（浓香FID默认方法.bjm）
+     演示文件：demo/example-method.bjm（示例方法）
 
 B. 打开样品并定量
   1. 同样打开样品 .ocb，点「推荐积分」（或先一阶导数峰检测，再峰梯形积分）
@@ -118,11 +119,11 @@ C. Week 2 白酒工作台（可选）
      按进样序列每一针一行。离线打开 demo/sequence-batch-results.json
      （先改 chromatogramPath 到本机 demo .ocb）。详见 操作步骤.txt 节 F
   6. 平行样：插件 → 白酒工作台 → 平行样
-     针 A / 针 B 各选 .ocb（演示可两次选 sample-nongxiang.ocb）
+     针 A / 针 B 各选 .ocb（演示可两次选 已有谱图.ocb）
      相对偏差 % = |针A − 针B| / 均值 × 100%
 
 回归检查清单（演示文件）
-  □ 打开 mix-15plus-istd.ocb 或 sample-nongxiang.ocb
+  □ 打开 mix-15plus-istd.ocb 或 已有谱图.ocb
   □ 推荐积分后峰数 15（2–17 min），无约 16.555 min 的多余峰
   □ 峰匹配：默认方法内标 乙酸正丁酯 本机 RT 10.582 min，演示谱图内标峰在同一位置
   □ 样品页填写酒精度 52、原料 粮谷酿造，定量后甲醇约 0.180 g/L

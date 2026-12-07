@@ -61,7 +61,7 @@ public class BaijiuReport_1_Test {
 		assertTrue(html.contains(BaijiuReportSupport.SAMPLE_NO));
 		assertTrue(html.contains(BaijiuReportSupport.LIQUOR_NAME));
 		assertTrue(html.contains(BaijiuReportSupport.BATCH_NO));
-		assertTrue(html.contains(BaijiuReportSupport.AROMA));
+		assertFalse(html.contains("\u9999\u578b"));
 		assertTrue(html.contains(BaijiuReportSupport.ABV));
 		assertTrue(html.contains(BaijiuReportSupport.RAW_MATERIAL));
 		assertTrue(html.contains(BaijiuReportSupport.ANALYST));
@@ -145,8 +145,7 @@ public class BaijiuReport_1_Test {
 	public void chromatogramSectionStaysVisibleWithoutScans() {
 
 		BaijiuQuantRow row = new BaijiuQuantRow(BaijiuCatalog.byId(BaijiuCatalog.METHANOL_ID), null, 2.718d, 2.718d, 180.0d, 0.4718d, 1.0d, 0.18d, "");
-		Gb2757Result gb = Gb2757Judge.judge(0.18d, 52.0d, BaijiuRawMaterial.GRAIN, BaijiuMethodSettings.defaultNongxiangFid());
-		BaijiuAnalysisResult result = new BaijiuAnalysisResult(true, "ok", List.of(row), gb, null, 1.6d, List.of());
+		BaijiuAnalysisResult result = new BaijiuAnalysisResult(true, "ok", List.of(row), null, 1.6d, List.of());
 		String html = BaijiuReportHtml.render(demoSample(), BaijiuMethodSettings.defaultNongxiangFid(), result);
 		assertTrue(html.contains(BaijiuReportSupport.SECTION_CHROMATOGRAM));
 		assertTrue(html.contains(BaijiuReportSupport.CHROMATOGRAM_MISSING));
@@ -157,8 +156,7 @@ public class BaijiuReport_1_Test {
 	public void unjudgedMethanolDoesNotRenderAsNotDetected() {
 
 		BaijiuQuantRow row = new BaijiuQuantRow(BaijiuCatalog.byId(BaijiuCatalog.METHANOL_ID), null, 2.718d, Double.NaN, 0.0d, 0.4718d, 1.0d, null, "\u672a\u5339\u914d");
-		Gb2757Result gb = Gb2757Judge.judge(null, 52.0d, BaijiuRawMaterial.GRAIN, BaijiuMethodSettings.defaultNongxiangFid());
-		BaijiuAnalysisResult result = new BaijiuAnalysisResult(true, "ok", List.of(row), gb, null, 1.6d, List.of());
+		BaijiuAnalysisResult result = new BaijiuAnalysisResult(true, "ok", List.of(row), null, 1.6d, List.of());
 		String html = BaijiuReportHtml.render(demoSample(), BaijiuMethodSettings.defaultNongxiangFid(), result);
 		assertFalse(html.contains("GB 2757"));
 		assertFalse(html.contains("<td>\u672a\u68c0\u51fa</td>"));
@@ -232,6 +230,7 @@ public class BaijiuReport_1_Test {
 		assertTrue(html.contains(BaijiuReportSupport.SECTION_CHROMATOGRAM));
 		assertTrue(html.contains("<svg"));
 		assertFalse(html.contains("GB 2757"));
+		assertFalse(html.contains("\u9999\u578b"));
 		assertFalse(html.contains(BaijiuTerms.ISTD_STOCK));
 		assertFalse(html.contains(BaijiuReportSupport.SPIKE));
 		assertFalse(html.contains(BaijiuReportSupport.INJECTED_ISTD));

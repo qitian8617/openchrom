@@ -37,7 +37,7 @@ public final class BaijiuHandoffMessages {
 
 	public static String dialogHint(boolean chinese) {
 
-		return chinese ? "可点「结果」将该谱图交给结果（推荐积分 → 定量 → GB 2757）。" : "Click Results to hand this chromatogram to Results (integrate → quantify → GB 2757).";
+		return chinese ? "可点「结果」将该谱图交给结果（推荐积分 → 定量 → 报告）。" : "Click Results to hand this chromatogram to Results (integrate, quantify, report).";
 	}
 
 	public static String pluginMissing(boolean chinese) {

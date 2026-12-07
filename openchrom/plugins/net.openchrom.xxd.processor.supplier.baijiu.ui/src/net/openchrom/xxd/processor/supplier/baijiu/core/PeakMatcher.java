@@ -37,7 +37,7 @@ public final class PeakMatcher {
 		Map<String, MatchedPeak> matched = new LinkedHashMap<>();
 		List<BaijiuCompound> manual = new ArrayList<>();
 		List<BaijiuCompound> automatic = new ArrayList<>();
-		BaijiuMethodSettings resolved = settings == null ? BaijiuMethodSettings.defaultNongxiangFid() : settings;
+		BaijiuMethodSettings resolved = settings == null ? BaijiuMethodSettings.blank() : settings;
 		for(BaijiuCompound compound : resolved.components()) {
 			Double assigned = settings == null ? null : settings.getManualAssignmentsRtMin().get(compound.getId());
 			if(assigned != null && assigned > 0.0d && Double.isFinite(assigned)) {
@@ -55,7 +55,7 @@ public final class PeakMatcher {
 		if(compounds.isEmpty() || peaks.isEmpty()) {
 			return;
 		}
-		BaijiuMethodSettings resolved = settings == null ? BaijiuMethodSettings.defaultNongxiangFid() : settings;
+		BaijiuMethodSettings resolved = settings == null ? BaijiuMethodSettings.blank() : settings;
 		final double unmatchedCost = 1.0e6d;
 		int compoundCount = compounds.size();
 		int peakCount = peaks.size();

@@ -141,16 +141,6 @@ public final class BaijiuSampleInfo {
 		return !Double.isFinite(abvPercent) || abvPercent < 0.0d || abvPercent > 100.0d;
 	}
 
-	public void applyMethodDefaults(BaijiuMethodSettings settings) {
-
-		if(settings == null) {
-			return;
-		}
-		if(aromaType == null) {
-			aromaType = settings.getAromaTemplate();
-		}
-	}
-
 	public void writeTo(IChromatogram chromatogram) {
 
 		if(chromatogram == null) {
@@ -164,11 +154,9 @@ public final class BaijiuSampleInfo {
 			chromatogram.setOperator(analyst);
 		}
 		chromatogram.setDate(toDate());
-		chromatogram.setColumnDetails(BaijiuCatalog.COLUMN_DETAILS);
 		chromatogram.putHeaderData(BaijiuHeaderKeys.SAMPLE_NO, sampleNo);
 		chromatogram.putHeaderData(BaijiuHeaderKeys.LIQUOR_NAME, liquorName);
 		chromatogram.putHeaderData(BaijiuHeaderKeys.BATCH, batchNo);
-		chromatogram.putHeaderData(BaijiuHeaderKeys.AROMA, aromaType.getLabel());
 		chromatogram.putHeaderData(BaijiuHeaderKeys.ABV, Double.toString(abvPercent));
 		chromatogram.putHeaderData(BaijiuHeaderKeys.ANALYST, analyst);
 		chromatogram.putHeaderData(BaijiuHeaderKeys.DATE, dateText);

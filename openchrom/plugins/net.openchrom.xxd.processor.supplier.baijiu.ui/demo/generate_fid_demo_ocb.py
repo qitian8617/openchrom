@@ -142,27 +142,19 @@ def apexes(signals: list[float], floor: float = 200.0) -> list[tuple[float, floa
 
 def main() -> None:
     mix_template = DEMO_DIR / "mix-15plus-istd.ocb"
-    sample_template = DEMO_DIR / "sample-nongxiang.ocb"
     mix_signals = signals_for("mix")
-    sample_signals = signals_for("sample")
-    for label, signals in (("mix", mix_signals), ("sample", sample_signals)):
-        peaks = apexes(signals)
-        rts = [round(rt, 3) for rt, _ in peaks]
-        expected = [rt for _, rt, *_ in COMPOUNDS]
-        print(label, "peaks", len(peaks), rts)
-        if len(peaks) != 15:
-            raise SystemExit(f"{label} peak count {len(peaks)} != 15")
-        for got, want in zip(rts, expected):
-            if abs(got - want) > 0.002:
-                raise SystemExit(f"{label} apex {got} != {want}")
-        if any(abs(rt - 16.555) < 0.02 for rt, _ in peaks):
-            raise SystemExit(f"{label} still has an isoamyl acetate apex")
-
+    peaks = apexes(mix_signals)
+    rts = [round(rt, 3) for rt, _ in peaks]
+    expected = [rt for _, rt, *_ in COMPOUNDS]
+    print("mix", "peaks", len(peaks), rts)
+    if len(peaks) != 15:
+        raise SystemExit(f"mix peak count {len(peaks)} != 15")
+    for got, want in zip(rts, expected):
+        if abs(got - want) > 0.002:
+            raise SystemExit(f"mix apex {got} != {want}")
     rewrite_ocb(mix_template, mix_template, mix_signals)
-    rewrite_ocb(sample_template, sample_template, sample_signals)
     shutil.copyfile(mix_template, DEMO_DIR / "白酒混标_15组分加内标.ocb")
-    shutil.copyfile(sample_template, DEMO_DIR / "白酒样品_浓香模拟.ocb")
-    print("wrote mix and sample .ocb (English + Chinese twins)")
+    print("wrote mix .ocb")
 
 
 if __name__ == "__main__":

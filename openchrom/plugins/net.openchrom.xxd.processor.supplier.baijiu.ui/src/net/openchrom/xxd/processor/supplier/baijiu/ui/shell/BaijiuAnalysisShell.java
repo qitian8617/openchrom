@@ -43,7 +43,6 @@ import org.eclipse.swt.widgets.Text;
 
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuAnalysisEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuAnalysisResult;
-import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuAromaType;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCalibrationGate;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCalibrationPoint;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCatalog;
@@ -79,7 +78,6 @@ public final class BaijiuAnalysisShell {
 	private Text samplingHz;
 	private Text runTimeMin;
 	private Text istdName;
-	private Combo aromaTemplate;
 	private Text carrierGas;
 	private Text splitRatio;
 	private Text injectorTemp;
@@ -87,7 +85,6 @@ public final class BaijiuAnalysisShell {
 	private Text sampleNo;
 	private Text liquorName;
 	private Text batchNo;
-	private Combo aroma;
 	private Text abv;
 	private Text analyst;
 	private Text dateText;
@@ -246,7 +243,6 @@ public final class BaijiuAnalysisShell {
 		liquorName = BaijiuPlantLayout.labeledText(idRow, "\u9152\u540d", BaijiuPlantLayout.SAMPLE_NAME);
 		Composite batchRow = BaijiuPlantLayout.row(sampleGroup, 4);
 		batchNo = BaijiuPlantLayout.labeledText(batchRow, "\u6279\u53f7", BaijiuPlantLayout.SAMPLE_ID);
-		aroma = BaijiuPlantLayout.labeledCombo(batchRow, "\u9999\u578b", labels(BaijiuAromaType.values()), BaijiuPlantLayout.AROMA);
 		Composite abvRow = BaijiuPlantLayout.row(sampleGroup, 6);
 		abv = BaijiuPlantLayout.labeledText(abvRow, "\u9152\u7cbe\u5ea6 %vol", BaijiuPlantLayout.ABV);
 		analyst = BaijiuPlantLayout.labeledText(abvRow, "\u68c0\u6d4b\u4eba", BaijiuPlantLayout.PERSON);
@@ -290,8 +286,6 @@ public final class BaijiuAnalysisShell {
 		samplingHz = BaijiuPlantLayout.labeledText(methodShorts, "\u91c7\u6837 Hz", BaijiuPlantLayout.NUMERIC);
 		runTimeMin = BaijiuPlantLayout.labeledText(methodShorts, "\u8dd1\u6837 min", BaijiuPlantLayout.NUMERIC);
 		windowMin = BaijiuPlantLayout.labeledText(methodShorts, "RT \u7a97\u53e3 min", BaijiuPlantLayout.NUMERIC);
-		Composite methodMeta = BaijiuPlantLayout.row(methodGroup, 2);
-		aromaTemplate = BaijiuPlantLayout.labeledCombo(methodMeta, "\u9999\u578b\u6a21\u677f", labels(BaijiuAromaType.values()), BaijiuPlantLayout.AROMA);
 
 		Composite gasGroup = BaijiuPlantLayout.group(root, "\u6c14\u8def\uff08\u4ec5\u8bb0\u5f55\uff0c\u4e0d\u63a7\u5236\u4eea\u5668\uff09", 1);
 		Composite gasRow = BaijiuPlantLayout.row(gasGroup, 4);
@@ -402,7 +396,7 @@ public final class BaijiuAnalysisShell {
 		BaijiuPlantLayout.WorkbenchPage page = BaijiuPlantLayout.railTab(parent);
 		Composite root = page.main();
 		Composite rail = page.rail();
-		BaijiuPlantLayout.hint(root, "\u591a\u70b9\u6df7\u6807\u6821\u6b63\uff08\u8bd5\u70b9 P1\uff09\uff1a\u7532\u9187\u3001\u4e59\u9178\u4e59\u916f\u3001\u4e73\u9178\u4e59\u916f\u3001\u5df1\u9178\u4e59\u916f\u3002\u6bcf\u9488\u58f0\u660e\u6df7\u6807\u500d\u6570\uff08\u76f8\u5bf9\u65b9\u6cd5\u6df7\u6807 g/L\uff09\uff0c\u4ece\u5f53\u524d\u8c31\u56fe\u52a0\u70b9\uff1b\u2265 3 \u70b9\u540e\u300c\u62df\u5408\u300d\u7ebf\u6027\u66f2\u7ebf\u5e76\u663e\u793a\u659c\u7387/\u622a\u8ddd/R\u00b2\u3002\u6709\u6548 RF \u5199\u5165\u65e2\u6709 RF \u8868\uff0c\u5b9a\u91cf\u4e0e\u95e8\u95ea\u4e0d\u53d8\u3002\u5176\u4f59\u7ec4\u5206\u4ecd\u7528\u300c\u7528\u5f53\u524d\u8c31\u56fe\u505a\u6821\u6b63\u300d\u5355\u70b9 RF\u3002\u79bb\u7ebf\u6f14\u793a\u53ef\u7528\u540c\u4e00\u5f20 mix-15plus-istd.ocb\uff0c\u52fe\u9009\u6309\u500d\u6570\u7f29\u653e\u5f85\u6d4b\u5cf0\u9762\u79ef\u6216\u76f4\u63a5\u300c\u6f14\u793a\u4e09\u70b9\u300d\uff08 0.5 / 1.0 / 1.5\uff09\u3002\u8be6\u89c1 docs/GCWS-MULTIPOINT.md\u3002");
+		BaijiuPlantLayout.hint(root, "\u591a\u70b9\u6821\u6b63\u4ecd\u53ea\u8986\u76d6\u65e2\u6709\u8bd5\u70b9\u7ec4\u5206\u3002\u6bcf\u9488\u58f0\u660e\u6df7\u6807\u500d\u6570\uff0c\u4ece\u5f53\u524d\u8c31\u56fe\u52a0\u70b9\uff1b\u2265 3 \u70b9\u540e\u300c\u62df\u5408\u300d\u3002\u5176\u4f59\u7ec4\u5206\u7528\u300c\u7528\u5f53\u524d\u8c31\u56fe\u505a\u6821\u6b63\u300d\u5199\u5355\u70b9\u54cd\u5e94\u56e0\u5b50\u3002");
 
 		Composite level = BaijiuPlantLayout.row(root, 6);
 		mixScale = BaijiuPlantLayout.labeledText(level, "\u672c\u9488\u6df7\u6807\u500d\u6570", BaijiuPlantLayout.NUMERIC);
@@ -474,16 +468,12 @@ public final class BaijiuAnalysisShell {
 
 		BaijiuSampleInfo sample = chromatogram() == null ? new BaijiuSampleInfo() : BaijiuSampleInfo.from(chromatogram());
 		BaijiuPreferences.loadSampleDefaults(sample);
-		if(sample.getAromaType() == null) {
-			sample.setAromaType(settings.getAromaTemplate());
-		}
 		methodName.setText(settings.getMethodName());
 		columnSummary.setText(settings.getColumnSummary());
 		ovenProgram.setText(settings.getOvenProgram());
 		samplingHz.setText(format(settings.getSamplingRateHz(), 1));
 		runTimeMin.setText(format(settings.getRunTimeMin(), 1));
 		istdName.setText(settings.getIstdName());
-		aromaTemplate.select(settings.getAromaTemplate().ordinal());
 		carrierGas.setText(settings.getCarrierGas());
 		splitRatio.setText(settings.getSplitRatio());
 		injectorTemp.setText(settings.getInjectorTempC());
@@ -491,7 +481,6 @@ public final class BaijiuAnalysisShell {
 		sampleNo.setText(sample.getSampleNo());
 		liquorName.setText(sample.getLiquorName());
 		batchNo.setText(sample.getBatchNo());
-		aroma.select(sample.getAromaType().ordinal());
 		abv.setText(sample.getAbvPercent() > 0.0d ? format(sample.getAbvPercent(), 2) : "");
 		analyst.setText(sample.getAnalyst());
 		dateText.setText(sample.getDateText());
@@ -1244,8 +1233,6 @@ public final class BaijiuAnalysisShell {
 		sample.setSampleNo(sampleNo.getText());
 		sample.setLiquorName(liquorName.getText());
 		sample.setBatchNo(batchNo.getText());
-		int aromaIndex = aroma.getSelectionIndex();
-		sample.setAromaType(aromaIndex >= 0 ? BaijiuAromaType.values()[aromaIndex] : BaijiuAromaType.NONG);
 		sample.setAbvPercent(parse(abv.getText(), 0.0d));
 		sample.setAnalyst(analyst.getText());
 		sample.setDateText(dateText.getText());
@@ -1272,8 +1259,6 @@ public final class BaijiuAnalysisShell {
 			settings.setSamplingRateHz(samplingRateHz);
 			settings.setRunTimeMin(runtime);
 			settings.setIstdName(istdName.getText());
-			int templateIndex = aromaTemplate.getSelectionIndex();
-			settings.setAromaTemplate(templateIndex >= 0 ? BaijiuAromaType.values()[templateIndex] : BaijiuAromaType.NONG);
 			settings.setIstdStockGramsPerLiter(istdStockGramsPerLiter);
 			settings.setMixIstdGramsPerLiter(mixIstdGramsPerLiter);
 			settings.setSampleVolumeMl(sampleVolumeMl);
@@ -1425,15 +1410,6 @@ public final class BaijiuAnalysisShell {
 				|| "\u63a8\u8350\u79ef\u5206".equals(title) //
 				|| "\u751f\u6210\u62a5\u544a".equals(title) //
 				|| "\u5b9a\u91cf\u5e76\u5199\u56de\u5cf0\u8868".equals(title);
-	}
-
-	private static String[] labels(BaijiuAromaType[] types) {
-
-		String[] labels = new String[types.length];
-		for(int i = 0; i < types.length; i++) {
-			labels[i] = types[i].getLabel();
-		}
-		return labels;
 	}
 
 	private String[] compoundLabels() {

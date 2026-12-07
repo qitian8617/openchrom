@@ -38,7 +38,6 @@ public final class BaijiuMethodSettings {
 	private double samplingRateHz = BaijiuCatalog.DEFAULT_SAMPLING_HZ;
 	private double runTimeMin = BaijiuCatalog.DEFAULT_RUNTIME_MIN;
 	private String istdName = BaijiuCatalog.ISTD_NAME;
-	private BaijiuAromaType aromaTemplate = BaijiuAromaType.NONG;
 	private String carrierGas = BaijiuCatalog.DEFAULT_CARRIER_GAS;
 	private String splitRatio = BaijiuCatalog.DEFAULT_SPLIT;
 	private String injectorTempC = "";
@@ -49,10 +48,6 @@ public final class BaijiuMethodSettings {
 	private double istdVolumeMl = DEFAULT_ISTD_ML;
 	private double defaultWindowMin = DEFAULT_WINDOW_MIN;
 	private double instrumentRtOffsetMin = BaijiuCatalog.DEFAULT_INSTRUMENT_RT_OFFSET_MIN;
-	private double gb2757GrainLimit100VolGL = Double.NaN;
-	private double gb2757OtherLimit100VolGL = Double.NaN;
-	private String gb2757Standard = "GB 2757";
-	private String gb2757LimitSource = "\u5382\u65b9\u6cd5/\u504f\u597d\u8bbe\u7f6e";
 	private final Map<String, String> compoundNames = new LinkedHashMap<>();
 	private final Map<String, Double> instrumentRtMin = new LinkedHashMap<>();
 	private final Map<String, Double> windowMin = new LinkedHashMap<>();
@@ -60,14 +55,16 @@ public final class BaijiuMethodSettings {
 	private final Map<String, Double> responseFactors = new LinkedHashMap<>();
 	private final Map<String, Double> manualAssignmentsRtMin = new LinkedHashMap<>();
 	private final Map<String, Boolean> quantified = new LinkedHashMap<>();
-	private final Map<String, Boolean> methanolJudgment = new LinkedHashMap<>();
 	private final List<BaijiuCalibrationPoint> calibrationPoints = new ArrayList<>();
 	private final Map<String, BaijiuLinearFit> calibrationFits = new LinkedHashMap<>();
 
+	/**
+	 * In-memory compound library used by regression tests. A new operator
+	 * method is {@link #blank()}, not this library.
+	 */
 	public static BaijiuMethodSettings defaultNongxiangFid() {
 
 		BaijiuMethodSettings settings = new BaijiuMethodSettings();
-		BaijiuMethodIO.applyBundledDefaults(settings);
 		settings.seedFrozenLibrary();
 		settings.seedInstrumentRetentionTimes();
 		return settings;
@@ -101,9 +98,7 @@ public final class BaijiuMethodSettings {
 			mixGramsPerLiter.putIfAbsent(compound.getId(), compound.getDefaultMixGramsPerLiter());
 			windowMin.putIfAbsent(compound.getId(), defaultWindowMin);
 			quantified.putIfAbsent(compound.getId(), Boolean.valueOf(!compound.isInternalStandard()));
-			methanolJudgment.putIfAbsent(compound.getId(), Boolean.valueOf(compound.isMethanol()));
 		}
-		normalizeMethanolJudgment();
 	}
 
 	public void seedInstrumentRetentionTimes() {
@@ -127,7 +122,6 @@ public final class BaijiuMethodSettings {
 		setSamplingRateHz(source.getSamplingRateHz());
 		setRunTimeMin(source.getRunTimeMin());
 		setIstdName(source.getIstdName());
-		setAromaTemplate(source.getAromaTemplate());
 		setCarrierGas(source.getCarrierGas());
 		setSplitRatio(source.getSplitRatio());
 		setInjectorTempC(source.getInjectorTempC());
@@ -138,10 +132,6 @@ public final class BaijiuMethodSettings {
 		setIstdVolumeMl(source.getIstdVolumeMl());
 		setDefaultWindowMin(source.getDefaultWindowMin());
 		setInstrumentRtOffsetMin(source.getInstrumentRtOffsetMin());
-		setGb2757GrainLimit100VolGL(source.getGb2757GrainLimit100VolGL());
-		setGb2757OtherLimit100VolGL(source.getGb2757OtherLimit100VolGL());
-		setGb2757Standard(source.getGb2757Standard());
-		setGb2757LimitSource(source.getGb2757LimitSource());
 		explicitComponents = source.explicitComponents;
 		componentOrder.clear();
 		componentOrder.addAll(source.componentOrder);
@@ -154,7 +144,6 @@ public final class BaijiuMethodSettings {
 		replaceMap(responseFactors, source.responseFactors);
 		replaceMap(manualAssignmentsRtMin, source.manualAssignmentsRtMin);
 		replaceMap(quantified, source.quantified);
-		replaceMap(methanolJudgment, source.methanolJudgment);
 		calibrationPoints.clear();
 		for(BaijiuCalibrationPoint point : source.calibrationPoints) {
 			calibrationPoints.add(point.copy());
@@ -238,16 +227,6 @@ public final class BaijiuMethodSettings {
 			return;
 		}
 		this.istdName = istdName.trim();
-	}
-
-	public BaijiuAromaType getAromaTemplate() {
-
-		return aromaTemplate;
-	}
-
-	public void setAromaTemplate(BaijiuAromaType aromaTemplate) {
-
-		this.aromaTemplate = aromaTemplate == null ? BaijiuAromaType.NONG : aromaTemplate;
 	}
 
 	public String getCarrierGas() {
@@ -350,51 +329,6 @@ public final class BaijiuMethodSettings {
 		this.instrumentRtOffsetMin = Double.isNaN(instrumentRtOffsetMin) ? BaijiuCatalog.DEFAULT_INSTRUMENT_RT_OFFSET_MIN : instrumentRtOffsetMin;
 	}
 
-	public double getGb2757GrainLimit100VolGL() {
-
-		return gb2757GrainLimit100VolGL;
-	}
-
-	public void setGb2757GrainLimit100VolGL(double gb2757GrainLimit100VolGL) {
-
-		this.gb2757GrainLimit100VolGL = gb2757GrainLimit100VolGL;
-	}
-
-	public double getGb2757OtherLimit100VolGL() {
-
-		return gb2757OtherLimit100VolGL;
-	}
-
-	public void setGb2757OtherLimit100VolGL(double gb2757OtherLimit100VolGL) {
-
-		this.gb2757OtherLimit100VolGL = gb2757OtherLimit100VolGL;
-	}
-
-	public String getGb2757Standard() {
-
-		return gb2757Standard;
-	}
-
-	public void setGb2757Standard(String gb2757Standard) {
-
-		this.gb2757Standard = gb2757Standard == null || gb2757Standard.isBlank() ? "GB 2757" : gb2757Standard.trim();
-	}
-
-	public String getGb2757LimitSource() {
-
-		return gb2757LimitSource;
-	}
-
-	public void setGb2757LimitSource(String gb2757LimitSource) {
-
-		this.gb2757LimitSource = gb2757LimitSource == null || gb2757LimitSource.isBlank() ? "\u5382\u65b9\u6cd5/\u504f\u597d\u8bbe\u7f6e" : gb2757LimitSource.trim();
-	}
-
-	public double gb2757Limit100VolGL(BaijiuRawMaterial rawMaterial) {
-
-		return rawMaterial == BaijiuRawMaterial.OTHER ? gb2757OtherLimit100VolGL : gb2757GrainLimit100VolGL;
-	}
-
 	public Map<String, String> getCompoundNames() {
 
 		return compoundNames;
@@ -430,11 +364,6 @@ public final class BaijiuMethodSettings {
 		return quantified;
 	}
 
-	public Map<String, Boolean> getMethanolJudgment() {
-
-		return methanolJudgment;
-	}
-
 	/**
 	 * Analytes default to quantified; ISTD is never quantified.
 	 */
@@ -457,89 +386,6 @@ public final class BaijiuMethodSettings {
 			return;
 		}
 		quantified.put(compoundId, Boolean.valueOf(enabled));
-	}
-
-	/**
-	 * At most one compound may drive GB 2757. Empty / all-false means skip
-	 * judgment. Catalog methanol is the default when flags were never set.
-	 */
-	public boolean isGb2757Target(BaijiuCompound compound) {
-
-		BaijiuCompound target = gb2757Compound();
-		return compound != null && target != null && target.getId().equals(compound.getId());
-	}
-
-	public BaijiuCompound gb2757Compound() {
-
-		BaijiuCompound marked = null;
-		boolean anyFlag = false;
-		for(BaijiuCompound compound : components()) {
-			Boolean flag = methanolJudgment.get(compound.getId());
-			if(flag != null) {
-				anyFlag = true;
-			}
-			if(Boolean.TRUE.equals(flag) && !compound.isInternalStandard()) {
-				marked = compound;
-			}
-		}
-		if(marked != null) {
-			return marked;
-		}
-		if(anyFlag || explicitComponents) {
-			return null;
-		}
-		return BaijiuCatalog.byId(BaijiuCatalog.METHANOL_ID);
-	}
-
-	public void setGb2757Target(String compoundId, boolean enabled) {
-
-		BaijiuCompound compound = compound(compoundId);
-		if(compound == null || compound.isInternalStandard()) {
-			return;
-		}
-		if(enabled) {
-			for(BaijiuCompound candidate : components()) {
-				methanolJudgment.put(candidate.getId(), Boolean.valueOf(candidate.getId().equals(compoundId)));
-			}
-			return;
-		}
-		methanolJudgment.put(compoundId, Boolean.FALSE);
-	}
-
-	/**
-	 * GB 2757 target when one is marked, otherwise the first quantified
-	 * component on an explicit method, otherwise catalog methanol. The
-	 * quantitation gate does not consult this; it requires a response factor
-	 * on every quantified component.
-	 */
-	public BaijiuCompound calibrationRequiredCompound() {
-
-		BaijiuCompound target = gb2757Compound();
-		if(target != null) {
-			return target;
-		}
-		if(!explicitComponents) {
-			return BaijiuCatalog.byId(BaijiuCatalog.METHANOL_ID);
-		}
-		for(BaijiuCompound compound : components()) {
-			if(!compound.isInternalStandard() && isQuantified(compound)) {
-				return compound;
-			}
-		}
-		return null;
-	}
-
-	void normalizeMethanolJudgment() {
-
-		BaijiuCompound target = gb2757Compound();
-		if(target == null) {
-			return;
-		}
-		for(BaijiuCompound compound : components()) {
-			if(methanolJudgment.containsKey(compound.getId()) || compound.getId().equals(target.getId())) {
-				methanolJudgment.put(compound.getId(), Boolean.valueOf(compound.getId().equals(target.getId())));
-			}
-		}
 	}
 
 	public List<BaijiuCalibrationPoint> getCalibrationPoints() {
@@ -709,8 +555,8 @@ public final class BaijiuMethodSettings {
 	}
 
 	/**
-	 * Copy the catalog into an editable list the first time the operator
-	 * adds or removes a row. Legacy methods stay on the catalog until then.
+	 * Stop implying the in-memory library. A new row is only the row the
+	 * operator adds.
 	 */
 	public void becomeExplicit() {
 
@@ -718,10 +564,6 @@ public final class BaijiuMethodSettings {
 			return;
 		}
 		explicitComponents = true;
-		componentOrder.clear();
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
-			componentOrder.add(compound.getId());
-		}
 	}
 
 	/**
@@ -814,7 +656,6 @@ public final class BaijiuMethodSettings {
 		responseFactors.remove(id);
 		manualAssignmentsRtMin.remove(id);
 		quantified.remove(id);
-		methanolJudgment.remove(id);
 		return removed;
 	}
 

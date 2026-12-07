@@ -245,7 +245,7 @@ public final class BaijiuAnalysisEngine {
 		}
 		String done = external ? "\u5b9a\u91cf\u5b8c\u6210\uff08\u5355\u70b9\u5916\u6807\uff09\u3002" : "\u5b9a\u91cf\u5b8c\u6210\u3002";
 		String methodLabel = external ? ESTD_METHOD : CalibrationMethod.ISTD.label();
-		return new BaijiuAnalysisResult(true, done, rows, matchResult.getUnmatched(), null, chromatogram, cIstd, warnings, methodLabel);
+		return new BaijiuAnalysisResult(true, done, rows, matchResult.getUnmatched(), chromatogram, cIstd, warnings, methodLabel);
 	}
 
 	private static double concentration(boolean external, Double responseFactor, double area, double injectedIstd, MatchedPeak istd, BaijiuLinearFit fit) {

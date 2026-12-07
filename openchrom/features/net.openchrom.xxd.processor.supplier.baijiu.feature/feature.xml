@@ -9,8 +9,8 @@
       license-feature-version="2.0.2.qualifier">
 
    <description url="http://www.openchrom.net">
-      色谱峰识别、内标定量与 GB 2757 甲醇判定。
-      Peak identification, ISTD quantitation, and GB 2757 methanol judgement.
+      色谱峰识别、保留时间定性，以及单点外标或单点内标定量。
+      Peak identification, retention-time assignment, and single-point external or internal standard quantitation.
    </description>
 
    <copyright url="http://www.openchrom.net">

@@ -60,14 +60,6 @@ public final class BaijiuBatchRow {
 		return result != null && result.isSuccess();
 	}
 
-	public String getGbVerdict() {
-
-		if(result == null || result.getGb2757Result() == null) {
-			return "";
-		}
-		return result.getGb2757Result().getVerdictLabel();
-	}
-
 	public Double concentrationOf(String compoundId) {
 
 		if(result == null) {

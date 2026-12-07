@@ -56,7 +56,7 @@ public final class BaijiuBatchEngine {
 
 		StringBuilder csv = new StringBuilder();
 		csv.append("\u6837\u54c1");
-		for(BaijiuCompound compound : settings == null ? BaijiuCatalog.compounds() : settings.components()) {
+		for(BaijiuCompound compound : settings == null ? java.util.List.<BaijiuCompound>of() : settings.components()) {
 			if(!includeBatchColumn(settings, compound)) {
 				continue;
 			}
@@ -68,7 +68,7 @@ public final class BaijiuBatchEngine {
 		}
 		for(BaijiuBatchRow row : rows) {
 			csv.append(quote(row.getSampleLabel()));
-			for(BaijiuCompound compound : settings == null ? BaijiuCatalog.compounds() : settings.components()) {
+			for(BaijiuCompound compound : settings == null ? java.util.List.<BaijiuCompound>of() : settings.components()) {
 				if(!includeBatchColumn(settings, compound)) {
 					continue;
 				}

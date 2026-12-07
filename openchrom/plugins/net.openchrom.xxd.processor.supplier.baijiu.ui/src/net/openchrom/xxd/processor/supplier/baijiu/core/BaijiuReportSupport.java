@@ -37,7 +37,6 @@ public final class BaijiuReportSupport {
 	public static final String SAMPLE_NO = "\u6837\u54c1\u7f16\u53f7";
 	public static final String LIQUOR_NAME = "\u9152\u540d";
 	public static final String BATCH_NO = "\u6279\u53f7";
-	public static final String AROMA = "\u9999\u578b";
 	public static final String ABV = "\u9152\u7cbe\u5ea6 %vol";
 	public static final String RAW_MATERIAL = "\u539f\u6599";
 	public static final String ANALYST = "\u68c0\u6d4b\u4eba";
@@ -106,14 +105,6 @@ public final class BaijiuReportSupport {
 		return value;
 	}
 
-	public static String aroma(BaijiuSampleInfo sample) {
-
-		if(sample == null || sample.getAromaType() == null) {
-			return EMPTY;
-		}
-		return display(sample.getAromaType().getLabel());
-	}
-
 	public static String rawMaterial(BaijiuSampleInfo sample) {
 
 		if(sample == null || sample.getRawMaterial() == null) {
@@ -128,12 +119,6 @@ public final class BaijiuReportSupport {
 			return EMPTY;
 		}
 		return format(settings.getSampleVolumeMl(), 3) + " mL + " + format(settings.getIstdVolumeMl(), 3) + " mL";
-	}
-
-	public static String gbSectionTitle(Gb2757Result gb) {
-
-		String standard = gb == null || isBlank(gb.getStandardLabel()) ? "GB 2757" : gb.getStandardLabel();
-		return "\u7532\u9187 " + standard + " \u5224\u5b9a";
 	}
 
 	public static String remark(BaijiuMethodSettings settings, BaijiuQuantRow row) {
@@ -243,7 +228,6 @@ public final class BaijiuReportSupport {
 		headers.add(SAMPLE_NO);
 		headers.add(LIQUOR_NAME);
 		headers.add(BATCH_NO);
-		headers.add(AROMA);
 		headers.add(ABV);
 		headers.add(RAW_MATERIAL);
 		headers.add(ANALYST);

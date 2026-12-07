@@ -29,15 +29,10 @@ public final class BaijiuPreferences {
 	private static final String SAMPLE_ML = "volume.sample.ml";
 	private static final String ISTD_ML = "volume.istd.ml";
 	private static final String WINDOW = "rt.window.min";
-	private static final String AROMA_TEMPLATE = "method.aroma";
 	private static final String GAS_CARRIER = "gas.carrier";
 	private static final String GAS_SPLIT = "gas.split";
 	private static final String GAS_INJECTOR = "gas.injector.c";
 	private static final String GAS_DETECTOR = "gas.detector.c";
-	private static final String GB_GRAIN = "gb2757.grain.limit";
-	private static final String GB_OTHER = "gb2757.other.limit";
-	private static final String GB_STANDARD = "gb2757.standard";
-	private static final String GB_SOURCE = "gb2757.limit.source";
 	private static final String RF = "rf.";
 	private static final String RT = "rt.";
 	private static final String MIX = "mix.";
@@ -52,7 +47,6 @@ public final class BaijiuPreferences {
 	private static final String SAMPLE_NO = "sample.no";
 	private static final String LIQUOR_NAME = "sample.liquor";
 	private static final String BATCH = "sample.batch";
-	private static final String AROMA = "sample.aroma";
 	private static final String ABV = "sample.abv";
 	private static final String ANALYST = "sample.analyst";
 	private static final String RAW = "sample.raw";
@@ -73,45 +67,7 @@ public final class BaijiuPreferences {
 		if(!contains(prefs, METHOD_NAME) && !contains(prefs, COMPONENT_ORDER)) {
 			return BaijiuMethodSettings.blank();
 		}
-		if(contains(prefs, COMPONENT_ORDER)) {
-			return loadExplicitMethod(prefs);
-		}
-		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
-		overlayScalars(prefs, settings);
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
-			String id = compound.getId();
-			overlayText(prefs, NAME + id, value -> settings.getCompoundNames().put(id, value));
-			double rf = prefs.getDouble(RF + id, Double.NaN);
-			if(BaijiuCalibrationGate.isValidResponseFactor(rf)) {
-				settings.getResponseFactors().put(id, rf);
-			}
-			double rt = prefs.getDouble(RT + id, Double.NaN);
-			if(!Double.isNaN(rt) && rt > 0.0d) {
-				settings.getInstrumentRtMin().put(id, rt);
-			}
-			double mix = prefs.getDouble(MIX + id, Double.NaN);
-			if(!Double.isNaN(mix) && mix >= 0.0d) {
-				settings.getMixGramsPerLiter().put(id, mix);
-			}
-			double window = prefs.getDouble(WIN + id, Double.NaN);
-			if(!Double.isNaN(window) && window > 0.0d) {
-				settings.getWindowMin().put(id, window);
-			}
-			double assigned = prefs.getDouble(ASSIGN + id, Double.NaN);
-			if(!Double.isNaN(assigned) && assigned > 0.0d) {
-				settings.getManualAssignmentsRtMin().put(id, assigned);
-			}
-			if(contains(prefs, QUANTIFY + id)) {
-				settings.setQuantified(id, prefs.getBoolean(QUANTIFY + id, settings.isQuantified(compound)));
-			}
-			if(contains(prefs, GB_TARGET + id)) {
-				settings.getMethanolJudgment().put(id, Boolean.valueOf(prefs.getBoolean(GB_TARGET + id, settings.isGb2757Target(compound))));
-			}
-		}
-		settings.normalizeMethanolJudgment();
-		overlayCalibration(prefs, settings);
-		settings.seedInstrumentRetentionTimes();
-		return settings;
+		return loadExplicitMethod(prefs);
 	}
 
 	public static void saveMethod(BaijiuMethodSettings settings) {
@@ -131,19 +87,10 @@ public final class BaijiuPreferences {
 		prefs.putDouble(SAMPLE_ML, settings.getSampleVolumeMl());
 		prefs.putDouble(ISTD_ML, settings.getIstdVolumeMl());
 		prefs.putDouble(WINDOW, settings.getDefaultWindowMin());
-		prefs.put(AROMA_TEMPLATE, settings.getAromaTemplate().getId());
 		prefs.put(GAS_CARRIER, settings.getCarrierGas());
 		prefs.put(GAS_SPLIT, settings.getSplitRatio());
 		prefs.put(GAS_INJECTOR, settings.getInjectorTempC());
 		prefs.put(GAS_DETECTOR, settings.getDetectorTempC());
-		if(!Double.isNaN(settings.getGb2757GrainLimit100VolGL())) {
-			prefs.putDouble(GB_GRAIN, settings.getGb2757GrainLimit100VolGL());
-		}
-		if(!Double.isNaN(settings.getGb2757OtherLimit100VolGL())) {
-			prefs.putDouble(GB_OTHER, settings.getGb2757OtherLimit100VolGL());
-		}
-		prefs.put(GB_STANDARD, settings.getGb2757Standard());
-		prefs.put(GB_SOURCE, settings.getGb2757LimitSource());
 		if(settings.isExplicitComponents()) {
 			prefs.put(COMPONENT_ORDER, settings.componentOrderCsv());
 			java.util.HashSet<String> keep = new java.util.HashSet<>(settings.componentIds());
@@ -169,7 +116,6 @@ public final class BaijiuPreferences {
 			putOrRemove(prefs, WIN + id, settings.getWindowMin().get(id));
 			putOrRemove(prefs, ASSIGN + id, settings.getManualAssignmentsRtMin().get(id));
 			prefs.putBoolean(QUANTIFY + id, settings.isQuantified(compound));
-			prefs.putBoolean(GB_TARGET + id, settings.isGb2757Target(compound));
 			if(BaijiuCatalog.byId(id) == null) {
 				prefs.putBoolean(ISTD_FLAG + id, compound.isInternalStandard());
 			} else {
@@ -192,9 +138,6 @@ public final class BaijiuPreferences {
 		if(sample.getBatchNo().isEmpty()) {
 			sample.setBatchNo(prefs.get(BATCH, ""));
 		}
-		if(!sample.hasExplicitAromaType()) {
-			sample.setAromaType(BaijiuAromaType.fromId(prefs.get(AROMA, BaijiuAromaType.NONG.getId())));
-		}
 		if(sample.getAbvPercent() <= 0.0d) {
 			sample.setAbvPercent(prefs.getDouble(ABV, 0.0d));
 		}
@@ -212,7 +155,6 @@ public final class BaijiuPreferences {
 		prefs.put(SAMPLE_NO, sample.getSampleNo());
 		prefs.put(LIQUOR_NAME, sample.getLiquorName());
 		prefs.put(BATCH, sample.getBatchNo());
-		prefs.put(AROMA, sample.getAromaType().getId());
 		prefs.putDouble(ABV, sample.getAbvPercent());
 		prefs.put(ANALYST, sample.getAnalyst());
 		prefs.put(RAW, sample.getRawMaterial().getId());
@@ -261,7 +203,11 @@ public final class BaijiuPreferences {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
 		overlayScalars(prefs, settings);
-		settings.markExplicit(prefs.get(COMPONENT_ORDER, ""));
+		String order = prefs.get(COMPONENT_ORDER, "");
+		if(order.isBlank()) {
+			order = discoverComponentOrder(prefs);
+		}
+		settings.markExplicit(order);
 		for(String id : settings.componentIds()) {
 			if(BaijiuCatalog.byId(id) == null) {
 				String name = prefs.get(NAME + id, id);
@@ -293,11 +239,7 @@ public final class BaijiuPreferences {
 			if(contains(prefs, QUANTIFY + id) && compound != null) {
 				settings.setQuantified(id, prefs.getBoolean(QUANTIFY + id, settings.isQuantified(compound)));
 			}
-			if(contains(prefs, GB_TARGET + id)) {
-				settings.getMethanolJudgment().put(id, Boolean.valueOf(prefs.getBoolean(GB_TARGET + id, false)));
-			}
 		}
-		settings.normalizeMethanolJudgment();
 		overlayCalibration(prefs, settings);
 		return settings;
 	}
@@ -329,19 +271,33 @@ public final class BaijiuPreferences {
 		if(contains(prefs, WINDOW)) {
 			settings.setDefaultWindowMin(prefs.getDouble(WINDOW, settings.getDefaultWindowMin()));
 		}
-		overlayText(prefs, AROMA_TEMPLATE, value -> settings.setAromaTemplate(BaijiuAromaType.fromId(value)));
 		overlayText(prefs, GAS_CARRIER, settings::setCarrierGas);
 		overlayText(prefs, GAS_SPLIT, settings::setSplitRatio);
 		overlayText(prefs, GAS_INJECTOR, settings::setInjectorTempC);
 		overlayText(prefs, GAS_DETECTOR, settings::setDetectorTempC);
-		if(contains(prefs, GB_GRAIN)) {
-			settings.setGb2757GrainLimit100VolGL(prefs.getDouble(GB_GRAIN, settings.getGb2757GrainLimit100VolGL()));
+	}
+
+	private static String discoverComponentOrder(IEclipsePreferences prefs) {
+
+		try {
+			StringBuilder order = new StringBuilder();
+			for(String key : prefs.keys()) {
+				if(!key.startsWith(NAME)) {
+					continue;
+				}
+				String id = key.substring(NAME.length());
+				if(id.isEmpty()) {
+					continue;
+				}
+				if(order.length() > 0) {
+					order.append(',');
+				}
+				order.append(id);
+			}
+			return order.toString();
+		} catch(BackingStoreException e) {
+			return "";
 		}
-		if(contains(prefs, GB_OTHER)) {
-			settings.setGb2757OtherLimit100VolGL(prefs.getDouble(GB_OTHER, settings.getGb2757OtherLimit100VolGL()));
-		}
-		overlayText(prefs, GB_STANDARD, settings::setGb2757Standard);
-		overlayText(prefs, GB_SOURCE, settings::setGb2757LimitSource);
 	}
 
 	private static void removeCompoundKeys(IEclipsePreferences prefs, String id) {

@@ -94,7 +94,7 @@ public final class BaijiuParallelShell {
 		}
 		Shell host = parent.getShell();
 
-		BaijiuPlantLayout.hint(body, "同一样品进两针，看均值与简单相对偏差。甲醇标出。针 A / 针 B 可各选一个 .ocb；演示可用两次 sample-nongxiang.ocb。\nSame sample, two needles: mean and simple relative deviation. Methanol is highlighted. " + BaijiuCalibrationGate.OPERATOR_HINT);
+		BaijiuPlantLayout.hint(body, "同一样品进两针，看均值与简单相对偏差。针 A / 针 B 各选一个已经采集的 .ocb。\nSame sample, two needles: mean and simple relative deviation. " + BaijiuCalibrationGate.OPERATOR_HINT);
 		BaijiuPlantLayout.hint(body, BaijiuParallelEngine.FORMULA_TEXT + "\n" + BaijiuParallelEngine.SCOPE_NOTE);
 		BaijiuPlantLayout.hint(body, BaijiuReportSupport.methodHeadline(settings));
 
@@ -151,7 +151,7 @@ public final class BaijiuParallelShell {
 		BaijiuPlantButton[] calculateRef = new BaijiuPlantButton[1];
 		BaijiuPlantButton calculate = BaijiuPlantLayout.railPrimary(rail, "计算均值与偏差", e -> {
 			if(files[0] == null || files[1] == null) {
-				warn(host, "请先为针 A 和针 B 各选一个 .ocb（演示可两次选择 sample-nongxiang.ocb）。\nChoose a chromatogram for needle A and needle B (the demo file may be used twice).");
+				warn(host, "请先为针 A 和针 B 各选一个 .ocb。\nChoose a chromatogram for needle A and needle B.");
 				return;
 			}
 			if(BaijiuLicenseShell.blockQuantify(host)) {
@@ -257,18 +257,12 @@ public final class BaijiuParallelShell {
 		for(BaijiuParallelCompoundStat row : result.getRows()) {
 			TableItem item = new TableItem(table, SWT.NONE);
 			String name = settings == null ? row.getCompound().getName() : settings.displayName(row.getCompound());
-			if(row.isMethanol()) {
-				name = name + "（重点）";
-			}
 			item.setText(0, name);
 			item.setText(1, BaijiuParallelEngine.formatConcentration(row.getNeedleA()));
 			item.setText(2, BaijiuParallelEngine.formatConcentration(row.getNeedleB()));
 			item.setText(3, BaijiuParallelEngine.formatConcentration(row.getMean()));
 			item.setText(4, BaijiuParallelEngine.formatPercent(row.getRelativeDeviationPercent()));
 			item.setText(5, annotateRemark(row.getRemark(), row.getRelativeDeviationPercent(), allowedRsdPercent));
-			if(row.isMethanol()) {
-				item.setForeground(display.getSystemColor(SWT.COLOR_DARK_BLUE));
-			}
 			if(exceedsAllowed(row.getRelativeDeviationPercent(), allowedRsdPercent)) {
 				item.setForeground(display.getSystemColor(SWT.COLOR_DARK_RED));
 			}
@@ -305,10 +299,6 @@ public final class BaijiuParallelShell {
 			for(BaijiuParallelCompoundStat row : result.getRows()) {
 				TableItem item = new TableItem(table, SWT.NONE);
 				String name = settings == null ? row.getCompound().getName() : settings.displayName(row.getCompound());
-				if(row.isMethanol()) {
-					name = name + "（重点）";
-					item.setForeground(display.getSystemColor(SWT.COLOR_DARK_BLUE));
-				}
 				item.setText(0, result.getSampleLabel());
 				item.setText(1, name);
 				item.setText(2, BaijiuParallelEngine.formatConcentration(row.getNeedleA()));
