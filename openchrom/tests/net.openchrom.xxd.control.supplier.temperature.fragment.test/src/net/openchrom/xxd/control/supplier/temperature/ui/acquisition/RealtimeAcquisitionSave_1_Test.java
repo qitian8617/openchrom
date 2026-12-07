@@ -51,6 +51,7 @@ public class RealtimeAcquisitionSave_1_Test {
 		assertTrue(editorSrc.contains("SAVED_FILE_KEY"), editorSrc);
 		assertTrue(editorSrc.contains("savedEditorLabel"), editorSrc);
 		assertTrue(editorSrc.contains("syncExec"), "rebind live editor before notifySaved/handoff");
+		assertFalse(editorSrc.contains("forceActive"), "live open must not pull this window in front of other programs");
 		assertTrue(editorSrc.contains("replaceWithFileEditorOnUi"), "edge case: open saved file when no live editor");
 		assertTrue(editorSrc.contains("MPart existing = findOpenedPart(chromatogram)"), editorSrc);
 		assertFalse(editorSrc.contains("removePart(livePart)"), "must not close the live editor to swap in a file tab");

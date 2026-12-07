@@ -278,6 +278,7 @@ public class BaijiuShellAddon {
 			return;
 		}
 		BaijiuShellParts.disablePartStackMinMax(application);
+		BaijiuPlantStatus.installAcquisitionDisplayPlan();
 		BaijiuOpenSelectViewHandler.bindWorkbench(application, modelService);
 		try {
 			applyChromeUnguarded(application, modelService);

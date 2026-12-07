@@ -12,6 +12,7 @@ package net.openchrom.rcp.compilation.baijiu.ui.lifecycle;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntSupplier;
 
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.e4.core.contexts.IEclipseContext;
@@ -381,6 +382,48 @@ public final class BaijiuPlantStatus {
 			return List.copyOf(lines);
 		} catch(Throwable t) {
 			return List.of();
+		}
+	}
+
+	/**
+	 * Live chart X axis uses the loaded method run time. Zero when no method
+	 * runtime is available; the chart then keeps a growing window.
+	 */
+	public static void installAcquisitionDisplayPlan() {
+
+		try {
+			Class<?> plan = load("net.openchrom.xxd.control.supplier.temperature.ui", "net.openchrom.xxd.control.supplier.temperature.ui.acquisition.AcquisitionDisplayPlan");
+			if(plan == null) {
+				return;
+			}
+			plan.getMethod("setLookup", IntSupplier.class).invoke(null, (IntSupplier)BaijiuPlantStatus::methodRunTimeMs);
+		} catch(Throwable t) {
+			// acquisition plugin not in this product
+		}
+	}
+
+	private static int methodRunTimeMs() {
+
+		try {
+			Object settings = currentMethod();
+			if(settings == null) {
+				return 0;
+			}
+			Object value = settings.getClass().getMethod("getRunTimeMin").invoke(settings);
+			if(!(value instanceof Number number)) {
+				return 0;
+			}
+			double minutes = number.doubleValue();
+			if(!Double.isFinite(minutes) || minutes <= 0d) {
+				return 0;
+			}
+			long ms = Math.round(minutes * 60_000d);
+			if(ms > Integer.MAX_VALUE) {
+				return Integer.MAX_VALUE;
+			}
+			return (int)ms;
+		} catch(Throwable t) {
+			return 0;
 		}
 	}
 

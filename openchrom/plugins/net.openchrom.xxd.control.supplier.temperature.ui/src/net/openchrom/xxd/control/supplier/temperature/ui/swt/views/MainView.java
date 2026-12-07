@@ -33,6 +33,7 @@ import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
 
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.AcquisitionDisplayCadence;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.AcquisitionHandoffUi;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.AcquisitionMessages;
 import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.AcquisitionPoint;
@@ -84,6 +85,7 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 	};
 
 	private final RealtimeAcquisitionManager acquisitionManager = RealtimeAcquisitionManager.getInstance();
+	private final AcquisitionDisplayCadence.Gate statusGate = new AcquisitionDisplayCadence.Gate();
 	private final InjectionSequenceManager sequenceManager = InjectionSequenceManager.getInstance();
 	private final GcConnectionManager connectionManager = GcConnectionManager.getInstance();
 	private final GcEventListModel eventModel = GcEventListModel.getInstance();
@@ -1726,7 +1728,11 @@ public class MainView extends Composite implements LanguageListener, IAcquisitio
 		acquisitionPoints = totalPoints;
 		acquisitionRetentionTimeMs = point.retentionTimeMs();
 		acquisitionSignal = point.signal();
+		if(!statusGate.tryAcquire()) {
+			return;
+		}
 		getDisplay().asyncExec(() -> {
+			statusGate.release();
 			if(!isDisposed() && acquisitionManager.isAcquiring()) {
 				setAcquisitionStatus(AcquisitionMessages.liveStatus(acquisitionPoints, acquisitionRetentionTimeMs, acquisitionSignal, chinese));
 			}

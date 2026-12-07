@@ -1,0 +1,128 @@
+/*******************************************************************************
+ * Copyright (c) 2026 OpenChrom.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *******************************************************************************/
+package net.openchrom.xxd.control.supplier.temperature.ui.acquisition;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+public class AcquisitionDisplayRange_1_Test {
+
+	@Test
+	public void plannedRunKeepsXStableWhilePointsArrive() {
+
+		int planned = 19 * 60_000;
+		AcquisitionDisplayRange.Axis first = AcquisitionDisplayRange.live(0, 2_000, 0.10f, 0.12f, planned, null);
+		AcquisitionDisplayRange.Axis later = AcquisitionDisplayRange.live(0, 40_000, 0.10f, 0.40f, planned, first);
+		assertEquals(0, first.xStart());
+		assertEquals(planned, first.xStop());
+		assertEquals(planned, later.xStop());
+		assertTrue(later.yMax() >= first.yMax());
+	}
+
+	@Test
+	public void xExtendsWhenTheRunPassesThePlanAndDoesNotShrink() {
+
+		int planned = 60_000;
+		AcquisitionDisplayRange.Axis plannedAxis = AcquisitionDisplayRange.live(0, 10_000, 0f, 1f, planned, null);
+		AcquisitionDisplayRange.Axis overrun = AcquisitionDisplayRange.live(0, 90_000, 0f, 1f, planned, plannedAxis);
+		AcquisitionDisplayRange.Axis still = AcquisitionDisplayRange.live(0, 50_000, 0f, 1f, planned, overrun);
+		assertEquals(90_000, overrun.xStop());
+		assertEquals(90_000, still.xStop());
+	}
+
+	@Test
+	public void withoutAPlanTheWindowGrowsInSteps() {
+
+		AcquisitionDisplayRange.Axis first = AcquisitionDisplayRange.live(0, 2_000, 1f, 1f, 0, null);
+		AcquisitionDisplayRange.Axis inside = AcquisitionDisplayRange.live(0, 30_000, 1f, 1.2f, 0, first);
+		AcquisitionDisplayRange.Axis grown = AcquisitionDisplayRange.live(0, 70_000, 1f, 2f, 0, inside);
+		assertEquals(60_000, first.xStop());
+		assertEquals(60_000, inside.xStop());
+		assertTrue(grown.xStop() >= 120_000);
+		assertTrue(grown.xStop() >= inside.xStop());
+	}
+
+	@Test
+	public void yDoesNotContractWhenTheSignalReturnsTowardBaseline() {
+
+		AcquisitionDisplayRange.Axis peak = AcquisitionDisplayRange.live(0, 1_000, 0f, 10f, 60_000, null);
+		AcquisitionDisplayRange.Axis back = AcquisitionDisplayRange.live(0, 2_000, 0f, 1f, 60_000, peak);
+		assertTrue(back.yMax() >= peak.yMax() - 0.01f);
+		assertTrue(back.yMin() <= peak.yMin() + 0.01f);
+		assertTrue(peak.yMax() > 10f);
+	}
+
+	@Test
+	public void operatorZoomIsDistinctFromTheAppliedAxis() {
+
+		AcquisitionDisplayRange.Axis applied = new AcquisitionDisplayRange.Axis(0, 1_140_000, 0f, 12f);
+		assertFalse(AcquisitionDisplayRange.operatorAdjustedX(0, 1_140_000, applied));
+		assertFalse(AcquisitionDisplayRange.operatorAdjustedX(-100, 1_150_000, applied));
+		assertTrue(AcquisitionDisplayRange.operatorAdjustedX(200_000, 400_000, applied));
+	}
+
+	@Test
+	public void decimateKeepsEndsAndCapsLength() {
+
+		int n = 10_000;
+		double[] x = new double[n];
+		double[] y = new double[n];
+		for(int i = 0; i < n; i++) {
+			x[i] = i;
+			y[i] = i == 5000 ? 100d : 1d;
+		}
+		assertNull(AcquisitionDisplayCadence.decimate(x, y, n));
+		double[][] reduced = AcquisitionDisplayCadence.decimate(x, y, AcquisitionDisplayCadence.MAX_DISPLAY_POINTS);
+		assertNotNull(reduced);
+		assertTrue(reduced[0].length <= AcquisitionDisplayCadence.MAX_DISPLAY_POINTS);
+		assertEquals(0d, reduced[0][0]);
+		assertEquals(n - 1d, reduced[0][reduced[0].length - 1]);
+		double max = reduced[1][0];
+		for(double value : reduced[1]) {
+			max = Math.max(max, value);
+		}
+		assertEquals(100d, max);
+	}
+
+	@Test
+	public void cadenceSlowsAsScansGrowAndCoalesces() {
+
+		assertEquals(150, AcquisitionDisplayCadence.intervalMs(100));
+		assertEquals(300, AcquisitionDisplayCadence.intervalMs(5_000));
+		assertEquals(600, AcquisitionDisplayCadence.intervalMs(20_000));
+		assertTrue(AcquisitionDisplayCadence.due(0L, 1L, 100));
+		assertFalse(AcquisitionDisplayCadence.due(1_000_000_000L, 1_000_000_000L + 50_000_000L, 100));
+		assertTrue(AcquisitionDisplayCadence.due(1_000_000_000L, 1_000_000_000L + 200_000_000L, 100));
+		AcquisitionDisplayCadence.Gate gate = new AcquisitionDisplayCadence.Gate();
+		assertTrue(gate.tryAcquire());
+		assertFalse(gate.tryAcquire());
+		gate.release();
+		assertTrue(gate.tryAcquire());
+	}
+
+	@Test
+	public void planCapturesLookupForTheRun() {
+
+		AcquisitionDisplayPlan.clearRun();
+		AcquisitionDisplayPlan.setLookup(() -> 19 * 60_000);
+		AcquisitionDisplayPlan.captureForRun();
+		assertEquals(19 * 60_000, AcquisitionDisplayPlan.activeStopMs());
+		AcquisitionDisplayPlan.setLookup(() -> 5_000);
+		assertEquals(19 * 60_000, AcquisitionDisplayPlan.activeStopMs());
+		AcquisitionDisplayPlan.clearRun();
+		assertEquals(0, AcquisitionDisplayPlan.activeStopMs());
+		AcquisitionDisplayPlan.setLookup(null);
+	}
+}

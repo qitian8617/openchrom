@@ -1,0 +1,116 @@
+/*******************************************************************************
+ * Copyright (c) 2026 OpenChrom.
+ *
+ * This program and the accompanying materials are made
+ * available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *******************************************************************************/
+package net.openchrom.xxd.control.supplier.temperature.ui.acquisition;
+
+/**
+ * Live chart axis. Stored scans are not changed.
+ * <p>
+ * X stays on the planned run when one is known, so the first seconds do not
+ * fill the window and later points do not shrink the trace. Without a plan
+ * the window only grows, in one-minute steps. Y expands with headroom and
+ * does not contract while the run is drawing.
+ */
+public final class AcquisitionDisplayRange {
+
+	public static final int MIN_WINDOW_MS = 60_000;
+	static final float Y_HEADROOM = 0.25f;
+
+	private AcquisitionDisplayRange() {
+	}
+
+	public record Axis(int xStart, int xStop, float yMin, float yMax) {
+	}
+
+	public static Axis live(int dataStart, int dataStop, float dataMin, float dataMax, int plannedStopMs, Axis previous) {
+
+		int xStart = Math.min(0, dataStart);
+		int xStop = stableXStop(Math.max(dataStart, dataStop), plannedStopMs, previous);
+		if(xStop <= xStart) {
+			xStop = xStart + MIN_WINDOW_MS;
+		}
+		float[] y = stableY(dataMin, dataMax, previous);
+		return new Axis(xStart, xStop, y[0], y[1]);
+	}
+
+	/**
+	 * True when the chart X range is no longer the axis this policy applied.
+	 * A small chart padding is not treated as an operator zoom.
+	 */
+	public static boolean operatorAdjustedX(double xMin, double xMax, Axis applied) {
+
+		if(applied == null || !Double.isFinite(xMin) || !Double.isFinite(xMax) || xMax <= xMin) {
+			return false;
+		}
+		double span = Math.max(1d, applied.xStop() - applied.xStart());
+		return Math.abs(xMin - applied.xStart()) > span * 0.08d || Math.abs(xMax - applied.xStop()) > span * 0.08d;
+	}
+
+	static int stableXStop(int dataStop, int plannedStopMs, Axis previous) {
+
+		int data = Math.max(0, dataStop);
+		if(plannedStopMs > 0) {
+			int stop = Math.max(plannedStopMs, data);
+			return previous == null ? stop : Math.max(stop, previous.xStop());
+		}
+		int stepped = roundUp(Math.max(data, MIN_WINDOW_MS), MIN_WINDOW_MS);
+		if(previous == null) {
+			return stepped;
+		}
+		int current = Math.max(previous.xStop(), MIN_WINDOW_MS);
+		if(data <= current) {
+			return current;
+		}
+		return roundUp(Math.max(current + MIN_WINDOW_MS, data), MIN_WINDOW_MS);
+	}
+
+	static float[] stableY(float dataMin, float dataMax, Axis previous) {
+
+		float low = Float.isFinite(dataMin) ? dataMin : 0f;
+		float high = Float.isFinite(dataMax) ? dataMax : low;
+		if(high < low) {
+			float swap = low;
+			low = high;
+			high = swap;
+		}
+		AcquisitionTraceGeometry.SignalAxis fitted = AcquisitionTraceGeometry.signalAxis(low, high);
+		float floor = Math.max(1.0e-3f, Math.abs(high) * 0.5f);
+		if(previous == null) {
+			float yMin = Math.min(0f, fitted.min());
+			float yMax = Math.max(fitted.max(), yMin + floor);
+			float span = Math.max(floor, yMax - yMin);
+			return new float[]{yMin, yMin + span * (1f + Y_HEADROOM)};
+		}
+		float yMin = previous.yMin();
+		float yMax = previous.yMax();
+		if(fitted.min() < yMin) {
+			yMin = fitted.min();
+		}
+		if(fitted.max() > yMax) {
+			float span = Math.max(yMax - yMin, fitted.max() - yMin);
+			yMax = fitted.max() + span * Y_HEADROOM;
+		}
+		if(!(yMax > yMin)) {
+			yMax = yMin + floor;
+		}
+		return new float[]{yMin, yMax};
+	}
+
+	private static int roundUp(int value, int step) {
+
+		if(step <= 1) {
+			return value;
+		}
+		int mod = value % step;
+		if(mod == 0) {
+			return value;
+		}
+		return value + (step - mod);
+	}
+}

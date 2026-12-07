@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.chemclipse.csd.model.core.IChromatogramCSD;
 import org.eclipse.chemclipse.csd.model.core.IScanCSD;
@@ -42,6 +43,8 @@ public final class ChromatogramEditorNotifier {
 	 */
 	static final String CHROMATOGRAM_SERIES_ID = "Chromatogram";
 	private static final String DISPLAY_CHROMATOGRAM_KEY = "net.openchrom.gcws.displayChromatogram";
+	private static final String LAST_REDRAW_KEY = "net.openchrom.gcws.lastRedrawNanos";
+	private static final AtomicBoolean LIVE_UPDATE_QUEUED = new AtomicBoolean();
 
 	private ChromatogramEditorNotifier() {
 	}
@@ -289,7 +292,7 @@ public final class ChromatogramEditorNotifier {
 			IChromatogram chromatogram = selection.getChromatogram();
 			Viewport viewport = readViewport(editor);
 			if(viewport == null) {
-				refreshSelectionRange(selection, chromatogram);
+				refreshSelectionRange(selection, chromatogram, null);
 				editor.update();
 				applyChartRange(editor, selection);
 				viewport = readViewport(editor);
@@ -334,22 +337,24 @@ public final class ChromatogramEditorNotifier {
 				editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, previous.dataSignature(), actual, followLive));
 				return;
 			}
-			Viewport latestViewport = followLive && same ? latestViewport(actual, chromatogram) : null;
-			if(latestViewport != null) {
-				current.setRanges((int)Math.round(latestViewport.xMin()), (int)Math.round(latestViewport.xMax()), (float)latestViewport.yMin(), (float)latestViewport.yMax(), false);
+			if(followLive && !redrawDue(editor, latest.scans())) {
+				return;
+			}
+			boolean keepOperatorX = followLive && same && previous != null && actual != null && AcquisitionDisplayRange.operatorAdjustedX(actual.xMin(), actual.xMax(), new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax()));
+			if(keepOperatorX) {
+				current.setRanges((int)Math.round(actual.xMin()), (int)Math.round(actual.xMax()), (float)actual.yMin(), (float)actual.yMax(), false);
 			} else if(followLive || !same || actual == null) {
-				refreshSelectionRange(current, chromatogram);
+				refreshSelectionRange(current, chromatogram, same ? previous : null);
 			} else {
 				current.setRanges((int)Math.round(actual.xMin()), (int)Math.round(actual.xMax()), (float)actual.yMin(), (float)actual.yMax(), false);
 			}
 			editor.update();
+			decimateDisplaySeries(editor);
 			applyTraceStyle(editor);
 			applyChartRange(editor, current);
-			if(!seriesReachesStop(editor, chromatogram)) {
-				return;
-			}
+			editor.setData(LAST_REDRAW_KEY, Long.valueOf(System.nanoTime()));
 			Viewport renderedViewport = readViewport(editor);
-			if(renderedViewport == null) {
+			if(renderedViewport == null || !seriesReachesStop(editor, chromatogram)) {
 				renderedViewport = new Viewport(current.getStartRetentionTime(), current.getStopRetentionTime(), current.getStartAbundance(), current.getStopAbundance());
 			}
 			editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, latest, renderedViewport, followLive));
@@ -357,14 +362,29 @@ public final class ChromatogramEditorNotifier {
 		runOnDisplay(editor, update);
 	}
 
+	private static boolean redrawDue(ExtendedChromatogramUI editor, int scans) {
+
+		Object stamp = editor.getData(LAST_REDRAW_KEY);
+		long last = stamp instanceof Long value ? value.longValue() : 0L;
+		return AcquisitionDisplayCadence.due(last, System.nanoTime(), scans);
+	}
+
 	private static void runOnDisplay(ExtendedChromatogramUI editor, Runnable runnable) {
 
 		org.eclipse.swt.widgets.Display display = editor.getDisplay();
 		if(display.getThread() == Thread.currentThread()) {
 			runnable.run();
-		} else {
-			display.asyncExec(runnable);
+			return;
 		}
+		if(!LIVE_UPDATE_QUEUED.compareAndSet(false, true)) {
+			return;
+		}
+		display.asyncExec(() -> {
+			LIVE_UPDATE_QUEUED.set(false);
+			if(!editor.isDisposed()) {
+				runnable.run();
+			}
+		});
 	}
 
 	private static DisplayState displayState(ExtendedChromatogramUI editor) {
@@ -397,41 +417,6 @@ public final class ChromatogramEditorNotifier {
 		return new Viewport(x.lower, x.upper, y.lower, y.upper);
 	}
 
-	private static boolean isFullViewport(Viewport actual, IChromatogram chromatogram) {
-
-		AcquisitionTraceGeometry.SignalAxis axis;
-		int start;
-		int stop;
-		synchronized(chromatogram) {
-			start = chromatogram.getStartRetentionTime();
-			stop = chromatogram.getStopRetentionTime();
-			axis = AcquisitionTraceGeometry.signalAxis(chromatogram.getMinSignal(), chromatogram.getMaxSignal());
-		}
-		return actual.nearlyEquals(new Viewport(start, stop, axis.min(), axis.max()));
-	}
-
-	private static Viewport latestViewport(Viewport actual, IChromatogram chromatogram) {
-
-		if(actual == null || isFullViewport(actual, chromatogram)) {
-			return null;
-		}
-		int start;
-		int stop;
-		synchronized(chromatogram) {
-			start = chromatogram.getStartRetentionTime();
-			stop = chromatogram.getStopRetentionTime();
-		}
-		double fullSpan = stop - start;
-		double window = actual.xMax() - actual.xMin();
-		if(fullSpan <= 0d || window <= 0d) {
-			return null;
-		}
-		if(window >= fullSpan) {
-			return new Viewport(start, stop, actual.yMin(), actual.yMax());
-		}
-		return new Viewport(Math.max(start, stop - window), stop, actual.yMin(), actual.yMax());
-	}
-
 	private record DisplayState(IChromatogram chromatogram, DataSignature dataSignature, Viewport viewport, boolean followLive) {
 	}
 
@@ -439,17 +424,6 @@ public final class ChromatogramEditorNotifier {
 	}
 
 	private record Viewport(double xMin, double xMax, double yMin, double yMax) {
-
-		private boolean nearlyEquals(Viewport other) {
-
-			return other != null && close(xMin, other.xMin()) && close(xMax, other.xMax()) && close(yMin, other.yMin()) && close(yMax, other.yMax());
-		}
-
-		private static boolean close(double a, double b) {
-
-			double scale = Math.max(1d, Math.max(Math.abs(a), Math.abs(b)));
-			return Math.abs(a - b) <= scale * 1.0e-7d;
-		}
 	}
 
 	private static void applyChartRange(ExtendedChromatogramUI editor, IChromatogramSelection selection) {
@@ -510,11 +484,10 @@ public final class ChromatogramEditorNotifier {
 		if(series == null || series.getXSeries() == null || series.getXSeries().length == 0) {
 			return false;
 		}
-		double maxX = series.getXSeries()[0];
-		for(double x : series.getXSeries()) {
-			if(x > maxX) {
-				maxX = x;
-			}
+		double[] xs = series.getXSeries();
+		double maxX = xs[xs.length - 1];
+		if(xs[0] > maxX) {
+			maxX = xs[0];
 		}
 		int stop;
 		synchronized(chromatogram) {
@@ -559,7 +532,72 @@ public final class ChromatogramEditorNotifier {
 		return null;
 	}
 
-	private static void refreshSelectionRange(IChromatogramSelection selection, IChromatogram chromatogram) {
+	private static void decimateDisplaySeries(ExtendedChromatogramUI editor) {
+
+		if(editor.getChromatogramChart() == null) {
+			return;
+		}
+		org.eclipse.swtchart.ISeries<?> series = editor.getChromatogramChart().getBaseChart().getSeriesSet().getSeries(CHROMATOGRAM_SERIES_ID);
+		if(series == null) {
+			return;
+		}
+		double[] y = asDoubles(series.getYSeries());
+		double[][] reduced = AcquisitionDisplayCadence.decimate(series.getXSeries(), y, AcquisitionDisplayCadence.MAX_DISPLAY_POINTS);
+		if(reduced == null) {
+			return;
+		}
+		replaceSeries(series, reduced[0], reduced[1]);
+	}
+
+	private static double[] asDoubles(Object raw) {
+
+		if(raw instanceof double[] values) {
+			return values;
+		}
+		if(raw instanceof Double[] boxed) {
+			double[] values = new double[boxed.length];
+			for(int i = 0; i < boxed.length; i++) {
+				values[i] = boxed[i] == null ? 0d : boxed[i].doubleValue();
+			}
+			return values;
+		}
+		return null;
+	}
+
+	/**
+	 * SWTChart 1.x types the Y series. Try the primitive setter, then the
+	 * boxed one. A miss leaves the full series; stored scans are untouched.
+	 */
+	private static void replaceSeries(org.eclipse.swtchart.ISeries<?> series, double[] x, double[] y) {
+
+		try {
+			series.getClass().getMethod("setXSeries", double[].class).invoke(series, x);
+		} catch(ReflectiveOperationException e) {
+			return;
+		}
+		try {
+			series.getClass().getMethod("setYSeries", double[].class).invoke(series, y);
+			return;
+		} catch(NoSuchMethodException e) {
+			Double[] boxed = new Double[y.length];
+			for(int i = 0; i < y.length; i++) {
+				boxed[i] = Double.valueOf(y[i]);
+			}
+			try {
+				try {
+					series.getClass().getMethod("setYSeries", Double[].class).invoke(series, (Object)boxed);
+				} catch(NoSuchMethodException missing) {
+					series.getClass().getMethod("setYSeries", Object[].class).invoke(series, (Object)boxed);
+				}
+			} catch(ReflectiveOperationException ignored) {
+				// full series stays on screen
+			}
+		} catch(ReflectiveOperationException e) {
+			// full series stays on screen
+		}
+	}
+
+	private static void refreshSelectionRange(IChromatogramSelection selection, IChromatogram chromatogram, DisplayState previous) {
 
 		int startRetentionTime;
 		int stopRetentionTime;
@@ -573,12 +611,24 @@ public final class ChromatogramEditorNotifier {
 			}
 			startRetentionTime = chromatogram.getStartRetentionTime();
 			stopRetentionTime = chromatogram.getStopRetentionTime();
-			AcquisitionTraceGeometry.SignalAxis axis = AcquisitionTraceGeometry.signalAxis(chromatogram.getMinSignal(), chromatogram.getMaxSignal());
-			minSignal = axis.min();
-			maxSignal = axis.max();
+			minSignal = chromatogram.getMinSignal();
+			maxSignal = chromatogram.getMaxSignal();
 			if(selection instanceof IChromatogramSelectionCSD && chromatogram instanceof IChromatogramCSD chromatogramCSD) {
 				latestScan = chromatogramCSD.getScan(scans);
 			}
+		}
+		boolean liveRun = RealtimeAcquisitionManager.getInstance().isReceiving() && RealtimeAcquisitionManager.getInstance().getChromatogram() == chromatogram;
+		if(liveRun) {
+			AcquisitionDisplayRange.Axis prior = previous == null || previous.viewport() == null ? null : new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax());
+			AcquisitionDisplayRange.Axis axis = AcquisitionDisplayRange.live(startRetentionTime, stopRetentionTime, minSignal, maxSignal, AcquisitionDisplayPlan.activeStopMs(), prior);
+			startRetentionTime = axis.xStart();
+			stopRetentionTime = axis.xStop();
+			minSignal = axis.yMin();
+			maxSignal = axis.yMax();
+		} else {
+			AcquisitionTraceGeometry.SignalAxis fitted = AcquisitionTraceGeometry.signalAxis(minSignal, maxSignal);
+			minSignal = fitted.min();
+			maxSignal = fitted.max();
 		}
 		selection.setRanges(startRetentionTime, stopRetentionTime, minSignal, maxSignal, false);
 		if(selection instanceof IChromatogramSelectionCSD chromatogramSelectionCSD && latestScan != null) {

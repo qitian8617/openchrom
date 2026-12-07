@@ -28,14 +28,12 @@ import org.eclipse.e4.ui.model.application.ui.MDirtyable;
 import org.eclipse.e4.ui.model.application.ui.MUIElement;
 import org.eclipse.e4.ui.model.application.ui.basic.MPart;
 import org.eclipse.e4.ui.model.application.ui.basic.MPartStack;
-import org.eclipse.e4.ui.model.application.ui.basic.MWindow;
 import org.eclipse.e4.ui.workbench.modeling.EModelService;
 import org.eclipse.e4.ui.workbench.modeling.EPartService;
 import org.eclipse.e4.ui.workbench.modeling.EPartService.PartState;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
-import org.eclipse.swt.widgets.Shell;
 
 import net.openchrom.xxd.control.supplier.temperature.ui.TemperatureControlIds;
 
@@ -165,7 +163,6 @@ public final class CsdNativeEditorSupport {
 				logger.warn("Cannot open CSD editor: editor part stack not found");
 				return false;
 			}
-			MWindow window = application.getChildren().isEmpty() ? null : application.getChildren().get(0);
 			MPart part = modelService.createModelElement(MPart.class);
 			part.getTags().add(EPartService.REMOVE_ON_HIDE_TAG);
 			part.setElementId(ChromatogramEditorCSD.ID);
@@ -182,8 +179,8 @@ public final class CsdNativeEditorSupport {
 			} catch(RuntimeException | LinkageError e) {
 				// plant stack selection above
 			}
-			refreshEditorLayout(window, part);
-			schedulePostOpenRefresh(Display.getDefault(), chromatogram, window);
+			refreshEditorLayout(part);
+			schedulePostOpenRefresh(Display.getDefault(), chromatogram);
 			boolean ready = part.getWidget() instanceof Control control && !control.isDisposed();
 			if(!ready) {
 				logger.warn("CSD editor part has no widget after showPart for " + chromatogram.getName());
@@ -219,10 +216,6 @@ public final class CsdNativeEditorSupport {
 			}
 			EModelService modelService = ContextAddon.getModelService();
 			MApplication application = ContextAddon.getApplication();
-			MWindow window = null;
-			if(application != null && !application.getChildren().isEmpty()) {
-				window = application.getChildren().get(0);
-			}
 			if(modelService != null && application != null && partService != null) {
 				try {
 					net.openchrom.xxd.control.supplier.temperature.ui.TemperatureControlWorkbench.showAcquisitionSurface(application, modelService, partService);
@@ -230,7 +223,7 @@ public final class CsdNativeEditorSupport {
 					// plant stack selection above
 				}
 			}
-			refreshEditorLayout(window, livePart);
+			refreshEditorLayout(livePart);
 		}
 		ChromatogramEditorNotifier.publishFinalUpdate(chromatogram);
 	}
@@ -296,7 +289,6 @@ public final class CsdNativeEditorSupport {
 				logger.warn("Cannot open saved CSD file: editor part stack not found");
 				return false;
 			}
-			MWindow window = application.getChildren().isEmpty() ? null : application.getChildren().get(0);
 			MPart part = modelService.createModelElement(MPart.class);
 			part.getTags().add(EPartService.REMOVE_ON_HIDE_TAG);
 			part.setElementId(ChromatogramEditorCSD.ID);
@@ -313,8 +305,8 @@ public final class CsdNativeEditorSupport {
 			} catch(RuntimeException | LinkageError e) {
 				// plant stack selection above
 			}
-			refreshEditorLayout(window, part);
-			schedulePostOpenFileRefresh(Display.getDefault(), partService, part, window);
+			refreshEditorLayout(part);
+			schedulePostOpenFileRefresh(Display.getDefault(), partService, part);
 			logger.info("Opened saved CSD file " + file.getAbsolutePath());
 			return true;
 		} catch(Exception e) {
@@ -375,20 +367,15 @@ public final class CsdNativeEditorSupport {
 		return map;
 	}
 
-	private static void refreshEditorLayout(MWindow window, MPart part) {
+	private static void refreshEditorLayout(MPart part) {
 
-		if(window != null && window.getWidget() instanceof Shell shell && !shell.isDisposed()) {
-			shell.setMinimized(false);
-			shell.forceActive();
-			shell.layout(true, true);
-		}
 		if(part != null && part.getWidget() instanceof Composite composite && !composite.isDisposed()) {
 			composite.layout(true, true);
 			composite.redraw();
 		}
 	}
 
-	private static void schedulePostOpenRefresh(Display display, IChromatogramCSD chromatogram, MWindow window) {
+	private static void schedulePostOpenRefresh(Display display, IChromatogramCSD chromatogram) {
 
 		if(display == null) {
 			return;
@@ -401,13 +388,13 @@ public final class CsdNativeEditorSupport {
 				ChromatogramEditorNotifier.publishLiveUpdate(chromatogram, null);
 				MPart part = findOpenedPart(chromatogram);
 				if(part != null) {
-					refreshEditorLayout(window, part);
+					refreshEditorLayout(part);
 				}
 			});
 		}
 	}
 
-	private static void schedulePostOpenFileRefresh(Display display, EPartService partService, MPart part, MWindow window) {
+	private static void schedulePostOpenFileRefresh(Display display, EPartService partService, MPart part) {
 
 		if(display == null || partService == null || part == null) {
 			return;
@@ -418,7 +405,7 @@ public final class CsdNativeEditorSupport {
 					return;
 				}
 				partService.activate(part);
-				refreshEditorLayout(window, part);
+				refreshEditorLayout(part);
 				ChromatogramEditorNotifier.applyDisplayRange(part);
 			});
 		}

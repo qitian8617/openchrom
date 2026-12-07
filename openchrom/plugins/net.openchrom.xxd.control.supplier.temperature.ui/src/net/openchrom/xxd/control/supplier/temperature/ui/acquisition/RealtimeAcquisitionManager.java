@@ -120,6 +120,7 @@ public final class RealtimeAcquisitionManager {
 			return;
 		}
 		chromatogram = AcquisitionChromatogramStore.createChromatogram();
+		AcquisitionDisplayPlan.captureForRun();
 		points = 0;
 		runTracker = new AcquisitionRunTracker();
 		nativeEditorOpened = false;
@@ -350,6 +351,7 @@ public final class RealtimeAcquisitionManager {
 
 		if(activeRunId == runId && state == RunState.FINISHING) {
 			state = RunState.IDLE;
+			AcquisitionDisplayPlan.clearRun();
 		}
 	}
 
