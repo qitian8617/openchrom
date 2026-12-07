@@ -873,6 +873,12 @@ public class BaijiuShellChrome_1_Test {
 		assertFalse(BaijiuShellChrome.shouldHidePartStackMenuItem("Close"));
 		assertFalse(BaijiuShellChrome.shouldHidePartStackMenuItem("Restore"));
 		assertEquals("关闭", BaijiuShellChrome.translatePartStackMenuItem("Close"));
+		assertEquals("关闭右侧标签", BaijiuShellChrome.translatePartStackMenuItem("Close Tabs to the Right"));
+		assertEquals("关闭左侧标签", BaijiuShellChrome.translatePartStackMenuItem("&Close Tabs to the Left"));
+		assertEquals("关闭其他", BaijiuShellChrome.translatePartStackMenuItem("Close Others"));
+		assertEquals("全部关闭", BaijiuShellChrome.translatePartStackMenuItem("Close All"));
+		assertFalse(BaijiuShellChrome.shouldHidePartStackMenuItem("Close Tabs to the Right"));
+		assertFalse(BaijiuShellChrome.shouldHidePartStackMenuItem("Close Tabs to the Left"));
 		assertEquals("还原", BaijiuShellChrome.translatePartStackMenuItem("&Restore"));
 		assertEquals("最小化", BaijiuShellChrome.translatePartStackMenuItem("Minimize"));
 		assertEquals("最大化", BaijiuShellChrome.translatePartStackMenuItem("Maximize"));

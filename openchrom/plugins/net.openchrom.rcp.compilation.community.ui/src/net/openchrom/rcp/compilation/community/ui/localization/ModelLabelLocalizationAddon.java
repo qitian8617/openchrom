@@ -2934,6 +2934,9 @@ public class ModelLabelLocalizationAddon {
 		labels.put("Save As...", "\u53E6\u5B58\u4E3A...");
 		labels.put("Close All", "\u5168\u90E8\u5173\u95ED");
 		labels.put("Close", "\u5173\u95ED");
+		labels.put("Close Tabs to the Left", "\u5173\u95ED\u5DE6\u4FA7\u6807\u7B7E");
+		labels.put("Close Tabs to the Right", "\u5173\u95ED\u53F3\u4FA7\u6807\u7B7E");
+		labels.put("Close Others", "\u5173\u95ED\u5176\u4ED6");
 		labels.put("New Process Method", "\u65B0\u5EFA\u5904\u7406\u65B9\u6CD5");
 		labels.put("Select View", "\u9009\u62E9\u89C6\u56FE");
 		labels.put("Perspective Switcher", "\u5207\u6362\u900F\u89C6\u56FE");

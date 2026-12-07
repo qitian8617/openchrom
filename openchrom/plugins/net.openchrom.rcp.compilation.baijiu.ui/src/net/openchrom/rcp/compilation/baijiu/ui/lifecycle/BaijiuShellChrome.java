@@ -1352,7 +1352,11 @@ public final class BaijiuShellChrome {
 			new String[]{"Restore", "还原"}, //
 			new String[]{"Minimize", "最小化"}, //
 			new String[]{"Maximize", "最大化"}, //
-			new String[]{"Close", "关闭"});
+			new String[]{"Close", "关闭"}, //
+			new String[]{"Close Tabs to the Left", "关闭左侧标签"}, //
+			new String[]{"Close Tabs to the Right", "关闭右侧标签"}, //
+			new String[]{"Close Others", "关闭其他"}, //
+			new String[]{"Close All", "全部关闭"});
 
 	private BaijiuShellChrome() {
 
