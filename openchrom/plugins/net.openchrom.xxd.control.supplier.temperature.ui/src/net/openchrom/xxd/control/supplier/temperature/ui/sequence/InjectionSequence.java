@@ -381,6 +381,28 @@ public final class InjectionSequence {
 		return true;
 	}
 
+	/**
+	 * Link an already acquired chromatogram and mark the row done. A running
+	 * row is left alone. If the row is the current needle, the queue moves
+	 * to the next pending row.
+	 */
+	public boolean attachAcquiredChromatogram(int index, String chromatogramPath) {
+
+		InjectionSequenceEntry entry = get(index);
+		if(entry == null || chromatogramPath == null || chromatogramPath.isBlank()) {
+			return false;
+		}
+		if(entry.getStatus() == InjectionStatus.RUNNING) {
+			return false;
+		}
+		entry.setChromatogramPath(chromatogramPath.trim());
+		entry.setStatus(InjectionStatus.DONE);
+		if(index == currentIndex) {
+			advanceToNextPending();
+		}
+		return true;
+	}
+
 	public boolean retry(int index) {
 
 		InjectionSequenceEntry entry = get(index);

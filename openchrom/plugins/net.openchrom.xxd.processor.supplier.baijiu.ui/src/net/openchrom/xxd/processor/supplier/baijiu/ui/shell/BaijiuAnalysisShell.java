@@ -972,11 +972,11 @@ public final class BaijiuAnalysisShell {
 
 		MessageBox confirm = new MessageBox(shell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
 		confirm.setText("\u7ed3\u679c");
-		confirm.setMessage("\u52a0\u8f7d\u793a\u4f8b\u65b9\u6cd5\u4f1a\u8986\u76d6\u5f53\u524d\u7ec4\u5206\u8868\uff0c\u5e76\u6e05\u9664\u5df2\u5199\u5165\u7684 RF \u4e0e\u591a\u70b9\u6821\u6b63\u70b9\u3002\u793a\u4f8b\u65b9\u6cd5\u4e0d\u662f\u65b0\u5efa\u65b9\u6cd5\u7684\u8d77\u70b9\u3002\u9700\u91cd\u65b0\u505a\u6df7\u6807\u6821\u6b63\u540e\u518d\u5b9a\u91cf\u3002");
+		confirm.setMessage("\u52a0\u8f7d\u793a\u4f8b\u65b9\u6cd5\u4f1a\u8986\u76d6\u5f53\u524d\u7ec4\u5206\u8868\u3002\u793a\u4f8b\u65b9\u6cd5\u53ea\u6709\u4e09\u4e2a\u7ec4\u5206\uff0c\u6ca1\u6709\u5185\u6807\uff0c\u4e0d\u662f\u65b0\u5efa\u65b9\u6cd5\u7684\u8d77\u70b9\u3002");
 		if(confirm.open() != SWT.OK) {
 			return;
 		}
-		BaijiuMethodIO.restoreBundledDefaultPackage(settings);
+		BaijiuMethodIO.restoreExampleMethod(settings);
 		BaijiuPreferences.saveMethod(settings);
 		loadFields();
 		fillMethodTable();

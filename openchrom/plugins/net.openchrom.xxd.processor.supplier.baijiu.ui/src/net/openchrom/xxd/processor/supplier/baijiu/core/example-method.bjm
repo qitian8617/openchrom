@@ -1,0 +1,21 @@
+# Neutral example method. Not the starting point of a new method, and not a flavor pack.
+method.name=示例方法
+column.summary=
+oven.program=
+istd.name=
+component.order=c1,c2,c3
+compound.c1.name=组分A
+compound.c1.rt=1.200
+compound.c1.window=0.100
+compound.c1.quantify=true
+compound.c1.mix=1.0000
+compound.c2.name=组分B
+compound.c2.rt=2.400
+compound.c2.window=0.100
+compound.c2.quantify=true
+compound.c2.mix=2.0000
+compound.c3.name=组分C
+compound.c3.rt=3.600
+compound.c3.window=0.100
+compound.c3.quantify=true
+compound.c3.mix=0.5000

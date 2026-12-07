@@ -35,6 +35,8 @@
 
 #define MyAppName "莱恩德气相色谱工作站"
 #define MyAppVersion "1.6.32"
+; Keep this filename. Shortcuts and About already show 莱恩德气相色谱工作站.
+; Renaming the exe or {sd}\BaijiuFID would break PCs that update in place.
 #define MyAppExeName "baijiu-fid.exe"
 
 [Setup]

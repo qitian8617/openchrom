@@ -102,7 +102,7 @@ public final class BaijiuSequenceResultsShell {
 		List<BaijiuSequenceResultRow> rows = new ArrayList<>();
 		Shell host = parent.getShell();
 
-		BaijiuPlantLayout.hint(body, "按当前（或打开的）进样序列汇总：每一针一行。已完成且有谱图路径的行按厂方法定量；未进样 / 已跳过 / 失败的行仍列出原因，不会悄悄丢掉。" + BaijiuCalibrationGate.OPERATOR_HINT + " 平行针在备注中写甲醇均值与相对偏差，详细仍用工作台「" + BaijiuTerms.PARALLEL + "」。离线演示：打开指向 demo .ocb 的序列 JSON。");
+		BaijiuPlantLayout.hint(body, "每一行是序列里的一针。状态为已完成且带有谱图的行，按当前方法定量。未进样、已跳过或没有谱图的行仍列出，不写含量。" + BaijiuCalibrationGate.OPERATOR_HINT);
 
 		Composite header = BaijiuPlantLayout.row(body, 6);
 		BaijiuPlantLayout.hint(header, BaijiuReportSupport.methodHeadline(settings), 6);
@@ -167,11 +167,6 @@ public final class BaijiuSequenceResultsShell {
 			source.addAll(loaded);
 			runTable(host, source, settings, template, abv, rows, table, summary, fromCurrent, fromJson, cancel, export, running, cancelled);
 		});
-
-		Button parallel = new Button(rail, SWT.PUSH);
-		parallel.setText(BaijiuTerms.PARALLEL + "…");
-		BaijiuPlantLayout.inRail(parallel);
-		parallel.addListener(SWT.Selection, e -> BaijiuParallelShell.open(host));
 
 		if(parent instanceof Shell dialog) {
 			BaijiuPlantLayout.railGap(rail);

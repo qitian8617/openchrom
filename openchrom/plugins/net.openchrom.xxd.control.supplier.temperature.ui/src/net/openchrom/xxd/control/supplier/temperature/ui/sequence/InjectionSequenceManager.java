@@ -217,6 +217,15 @@ public final class InjectionSequenceManager implements IAcquisitionListener {
 		return skipped;
 	}
 
+	public synchronized boolean attachAcquiredChromatogram(int index, String chromatogramPath) {
+
+		boolean attached = sequence.attachAcquiredChromatogram(index, chromatogramPath);
+		if(attached) {
+			persistAndFire();
+		}
+		return attached;
+	}
+
 	public synchronized boolean retry(int index) {
 
 		boolean retried = sequence.retry(index);

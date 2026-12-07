@@ -131,6 +131,25 @@ public class BaijiuMethodIO_1_Test {
 	}
 
 	@Test
+	public void exampleMethodIsThreeComponentsWithoutTheCatalog() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuMethodIO.restoreExampleMethod(settings);
+		assertEquals(BaijiuMethodIO.EXAMPLE_METHOD_NAME, settings.getMethodName());
+		assertEquals(3, settings.components().size());
+		assertEquals("\u7ec4\u5206A", settings.displayName(settings.components().get(0)));
+		assertEquals("\u7ec4\u5206B", settings.displayName(settings.components().get(1)));
+		assertEquals("\u7ec4\u5206C", settings.displayName(settings.components().get(2)));
+		assertEquals(1.20d, settings.expectedRtMin(settings.components().get(0)), 1.0e-9d);
+		assertEquals(1.0d, settings.mixGramsPerLiter(settings.components().get(0)), 1.0e-9d);
+		assertNull(settings.internalStandard());
+		assertFalse(settings.containsCatalog());
+		assertFalse(settings.hasResponseFactor(settings.components().get(0).getId()));
+		assertNull(settings.gb2757Compound());
+	}
+
+	@Test
 	public void frozenPackageAgreesWithCatalogAndBundledFiles() throws Exception {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();

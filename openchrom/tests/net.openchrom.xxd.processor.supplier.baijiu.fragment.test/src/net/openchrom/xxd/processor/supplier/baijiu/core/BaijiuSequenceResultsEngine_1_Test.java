@@ -89,6 +89,29 @@ public class BaijiuSequenceResultsEngine_1_Test {
 	}
 
 	@Test
+	public void batchTableQuantifiesEachDoneChromatogram() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = settings.addComponent("Alpha", 2.718d, 0.15d, true);
+		settings.getResponseFactors().put(alpha.getId(), 0.01d);
+		BaijiuSequenceVial first = BaijiuSequenceVial.of(1, BaijiuSequenceVial.TYPE_SAMPLE, "S-1", "一", BaijiuSequenceVial.STATUS_DONE, "/tmp/a.ocb", chromatogram("S-1", 100.0d));
+		BaijiuSequenceVial second = BaijiuSequenceVial.of(2, BaijiuSequenceVial.TYPE_SAMPLE, "S-2", "二", BaijiuSequenceVial.STATUS_DONE, "/tmp/b.ocb", chromatogram("S-2", 250.0d));
+		BaijiuSequenceVial waiting = BaijiuSequenceVial.of(3, BaijiuSequenceVial.TYPE_SAMPLE, "S-3", "三", BaijiuSequenceVial.STATUS_PENDING, "", null);
+		List<BaijiuSequenceResultRow> rows = BaijiuSequenceResultsEngine.run(List.of(first, second, waiting), settings, sample("ignored"), false, file -> null);
+		assertEquals(3, rows.size());
+		assertTrue(rows.get(0).isSuccess(), rows.get(0).getRemark());
+		assertEquals(1.0d, rows.get(0).concentrationOf(alpha.getId()), 1.0e-9d);
+		assertEquals(2.5d, rows.get(1).concentrationOf(alpha.getId()), 1.0e-9d);
+		assertFalse(rows.get(2).isSuccess());
+		String csv = BaijiuSequenceResultsEngine.toCsv(rows, settings);
+		assertTrue(csv.contains("Alpha"));
+		assertTrue(csv.contains("1.0000"));
+		assertTrue(csv.contains("2.5000"));
+		assertTrue(csv.contains("S-3"));
+		assertFalse(csv.contains("GB 2757"));
+	}
+
+	@Test
 	public void missingCalibrationBlocksSampleQuantify() {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();

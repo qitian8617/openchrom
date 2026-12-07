@@ -24,6 +24,8 @@ public final class BaijiuMethodIO {
 	public static final String BUNDLED_PACKAGE_FILE_NAME = "nongxiang-fid-default.bjm";
 	public static final String BUNDLED_PACKAGE_RESOURCE = "nongxiang-fid-default.bjm";
 	public static final String DEMO_PACKAGE_PATH = "demo/nongxiang-fid-default.bjm";
+	public static final String EXAMPLE_METHOD_RESOURCE = "example-method.bjm";
+	public static final String EXAMPLE_METHOD_NAME = "\u793a\u4f8b\u65b9\u6cd5";
 	private static final String DEFAULTS_RESOURCE = "baijiu-defaults.properties";
 
 	private BaijiuMethodIO() {
@@ -43,6 +45,36 @@ public final class BaijiuMethodIO {
 	 * Clears RF, multi-point calibration points, and manual assignments so plants
 	 * re-calibrate after a bad edit.
 	 */
+	/**
+	 * Operator-facing example: three named components, no internal standard,
+	 * and no flavor-pack rows. A new method still starts blank.
+	 */
+	public static void restoreExampleMethod(BaijiuMethodSettings settings) {
+
+		if(settings == null) {
+			return;
+		}
+		Properties properties = loadResource(EXAMPLE_METHOD_RESOURCE);
+		if(properties.isEmpty()) {
+			settings.replaceWith(fallbackExampleMethod());
+			return;
+		}
+		replaceFromProperties(settings, properties);
+	}
+
+	private static BaijiuMethodSettings fallbackExampleMethod() {
+
+		BaijiuMethodSettings example = BaijiuMethodSettings.blank();
+		example.setMethodName(EXAMPLE_METHOD_NAME);
+		BaijiuCompound first = example.addComponent("\u7ec4\u5206A", 1.20d, 0.10d, true);
+		BaijiuCompound second = example.addComponent("\u7ec4\u5206B", 2.40d, 0.10d, true);
+		BaijiuCompound third = example.addComponent("\u7ec4\u5206C", 3.60d, 0.10d, true);
+		example.getMixGramsPerLiter().put(first.getId(), 1.0d);
+		example.getMixGramsPerLiter().put(second.getId(), 2.0d);
+		example.getMixGramsPerLiter().put(third.getId(), 0.5d);
+		return example;
+	}
+
 	public static void restoreBundledDefaultPackage(BaijiuMethodSettings settings) {
 
 		if(settings == null) {
