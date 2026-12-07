@@ -62,7 +62,7 @@ public final class BaijiuCalibrationGate {
 		}
 		List<String> invalid = new ArrayList<>();
 		Map<String, Double> factors = settings.getResponseFactors();
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			if(compound.isInternalStandard()) {
 				continue;
 			}
@@ -86,6 +86,9 @@ public final class BaijiuCalibrationGate {
 		}
 		BaijiuCompound required = settings.calibrationRequiredCompound();
 		if(required == null) {
+			if(settings.isExplicitComponents()) {
+				return settings.components().isEmpty() ? missingCalibrationMessage("\u7ec4\u5206") : null;
+			}
 			required = BaijiuCatalog.byId(BaijiuCatalog.METHANOL_ID);
 		}
 		String requiredName = settings.displayName(required);

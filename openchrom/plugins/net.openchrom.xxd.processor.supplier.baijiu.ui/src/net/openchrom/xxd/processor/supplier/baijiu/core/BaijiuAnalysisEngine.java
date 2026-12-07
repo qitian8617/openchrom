@@ -47,7 +47,11 @@ public final class BaijiuAnalysisEngine {
 			return "\u5f53\u524d\u8c31\u56fe\u6ca1\u6709\u5cf0\u3002\u8bf7\u5148\u70b9\u300c\u63a8\u8350\u79ef\u5206\u300d\uff0c\u6216\u624b\u52a8\u505a\u5cf0\u68c0\u6d4b\u548c\u79ef\u5206\u3002";
 		}
 		PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks, settings);
-		MatchedPeak istd = matchResult.get(BaijiuCatalog.ISTD_ID);
+		BaijiuCompound istdCompound = settings.internalStandard();
+		if(istdCompound == null) {
+			return "\u65b9\u6cd5\u6ca1\u6709\u5185\u6807\uff0c\u65e0\u6cd5\u6309\u5185\u6807\u6cd5\u6821\u6b63\u3002";
+		}
+		MatchedPeak istd = matchResult.get(istdCompound.getId());
 		if(istd == null) {
 			return "\u672a\u5339\u914d\u5230\u5185\u6807\u5cf0\uff08" + settings.getIstdName() + "\uff09\u3002\u8bf7\u5148\u586b\u672c\u673a\u4fdd\u7559\u65f6\u95f4\u3001\u52a0\u5bbd RT \u7a97\u53e3\uff0c\u6216\u5728\u5cf0\u5339\u914d\u9875\u624b\u52a8\u6307\u5b9a\u3002";
 		}
@@ -60,8 +64,8 @@ public final class BaijiuAnalysisEngine {
 		}
 		int calibrated = 0;
 		List<String> missing = new ArrayList<>();
-		settings.getInstrumentRtMin().put(BaijiuCatalog.ISTD_ID, istd.getRetentionTimeMin());
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		settings.getInstrumentRtMin().put(istdCompound.getId(), istd.getRetentionTimeMin());
+		for(BaijiuCompound compound : settings.components()) {
 			if(compound.isInternalStandard()) {
 				continue;
 			}
@@ -123,7 +127,11 @@ public final class BaijiuAnalysisEngine {
 			return BaijiuAnalysisResult.failure(calibrationBlock);
 		}
 		PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks, settings);
-		MatchedPeak istd = matchResult.get(BaijiuCatalog.ISTD_ID);
+		BaijiuCompound istdCompound = settings.internalStandard();
+		if(istdCompound == null) {
+			return BaijiuAnalysisResult.failure("\u65b9\u6cd5\u6ca1\u6709\u5185\u6807\uff0c\u65e0\u6cd5\u6309\u5185\u6807\u6cd5\u5b9a\u91cf\u3002");
+		}
+		MatchedPeak istd = matchResult.get(istdCompound.getId());
 		if(istd == null) {
 			return BaijiuAnalysisResult.failure("\u672a\u5339\u914d\u5230\u5185\u6807\u5cf0\uff08" + settings.getIstdName() + "\uff09\u3002\u53ef\u5728\u300c\u5cf0\u5339\u914d\u300d\u9875\u624b\u52a8\u6307\u5b9a\u3002");
 		}
@@ -137,7 +145,7 @@ public final class BaijiuAnalysisEngine {
 		List<BaijiuQuantRow> rows = new ArrayList<>();
 		Double methanol = null;
 		BaijiuCompound gbTarget = settings.gb2757Compound();
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			MatchedPeak match = matchResult.get(compound.getId());
 			double expected = settings.expectedRtMin(compound);
 			double mix = settings.mixGramsPerLiter(compound);

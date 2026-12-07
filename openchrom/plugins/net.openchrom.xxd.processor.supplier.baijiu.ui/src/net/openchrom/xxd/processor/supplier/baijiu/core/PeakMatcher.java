@@ -37,7 +37,8 @@ public final class PeakMatcher {
 		Map<String, MatchedPeak> matched = new LinkedHashMap<>();
 		List<BaijiuCompound> manual = new ArrayList<>();
 		List<BaijiuCompound> automatic = new ArrayList<>();
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		BaijiuMethodSettings resolved = settings == null ? BaijiuMethodSettings.defaultNongxiangFid() : settings;
+		for(BaijiuCompound compound : resolved.components()) {
 			Double assigned = settings == null ? null : settings.getManualAssignmentsRtMin().get(compound.getId());
 			if(assigned != null && assigned > 0.0d && Double.isFinite(assigned)) {
 				manual.add(compound);

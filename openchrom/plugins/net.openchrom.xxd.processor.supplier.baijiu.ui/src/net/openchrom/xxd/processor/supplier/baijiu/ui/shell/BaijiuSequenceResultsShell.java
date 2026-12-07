@@ -31,7 +31,6 @@ import org.eclipse.swt.widgets.Text;
 
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuBatchEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCalibrationGate;
-import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCatalog;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCompound;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuLicenseGate;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuMethodSettings;
@@ -121,7 +120,7 @@ public final class BaijiuSequenceResultsShell {
 		addColumn(table, "名称", 88);
 		addColumn(table, "状态", 72);
 		addColumn(table, "谱图路径", 180);
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			if(BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 				addColumn(table, settings.displayName(compound), 80);
 			}
@@ -274,7 +273,7 @@ public final class BaijiuSequenceResultsShell {
 			item.setText(col++, vial == null ? "" : vial.getSampleName());
 			item.setText(col++, vial == null ? "" : vial.getStatusLabel());
 			item.setText(col++, row.getChromatogramPath());
-			for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+			for(BaijiuCompound compound : settings.components()) {
 				if(!BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 					continue;
 				}

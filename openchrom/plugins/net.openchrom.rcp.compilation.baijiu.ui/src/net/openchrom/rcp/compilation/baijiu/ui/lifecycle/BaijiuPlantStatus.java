@@ -312,6 +312,7 @@ public final class BaijiuPlantStatus {
 				if(!name.isBlank()) {
 					return "内标：" + name;
 				}
+				return "内标：未设置";
 			}
 		} catch(Throwable t) {
 			// Fall through to the catalog default.
@@ -322,15 +323,21 @@ public final class BaijiuPlantStatus {
 	public static List<PeakLine> peakLines() {
 
 		try {
-			Class<?> catalog = load(BAIJIU_BUNDLE_ID, CATALOG_TYPE);
-			if(catalog == null) {
-				return List.of();
+			Object settings = currentMethod();
+			Object listed = null;
+			if(settings != null) {
+				listed = settings.getClass().getMethod("components").invoke(settings);
 			}
-			Object listed = catalog.getMethod("compounds").invoke(null);
+			if(!(listed instanceof List<?>)) {
+				Class<?> catalog = load(BAIJIU_BUNDLE_ID, CATALOG_TYPE);
+				if(catalog == null) {
+					return List.of();
+				}
+				listed = catalog.getMethod("compounds").invoke(null);
+			}
 			if(!(listed instanceof List<?> compounds)) {
 				return List.of();
 			}
-			Object settings = currentMethod();
 			List<PeakLine> lines = new ArrayList<>();
 			for(Object compound : compounds) {
 				if(compound == null) {

@@ -34,7 +34,6 @@ import org.eclipse.swt.widgets.Text;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuBatchEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuBatchRow;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCalibrationGate;
-import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCatalog;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuChromatogramFiles;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCompound;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuMethodSettings;
@@ -95,7 +94,7 @@ public final class BaijiuBatchShell {
 
 		Table table = BaijiuPlantLayout.table(body, 168);
 		addColumn(table, "\u6837\u54c1", 140);
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			if(BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 				addColumn(table, settings.displayName(compound), 72);
 			}
@@ -257,7 +256,7 @@ public final class BaijiuBatchShell {
 			TableItem item = new TableItem(table, SWT.NONE);
 			int col = 0;
 			item.setText(col++, row.getSampleLabel());
-			for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+			for(BaijiuCompound compound : settings.components()) {
 				if(!BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 					continue;
 				}

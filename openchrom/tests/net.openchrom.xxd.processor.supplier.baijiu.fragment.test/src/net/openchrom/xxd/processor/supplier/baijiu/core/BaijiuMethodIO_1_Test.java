@@ -68,6 +68,68 @@ public class BaijiuMethodIO_1_Test {
 	}
 
 	@Test
+	public void blankMethodSavesCustomComponentsWithoutTheCatalog(@TempDir Path dir) throws Exception {
+
+		BaijiuMethodSettings method = BaijiuMethodSettings.blank();
+		assertTrue(method.components().isEmpty());
+		assertFalse(method.containsCatalog());
+		assertEquals(BaijiuMethodSettings.BLANK_METHOD_NAME, method.getMethodName());
+
+		BaijiuCompound alpha = method.addComponent("Alpha", 1.20d, 0.10d, true);
+		BaijiuCompound beta = method.addComponent("Beta", 2.40d, 0.20d, true);
+		BaijiuCompound gamma = method.addComponent("Gamma", 3.60d, 0.15d, false);
+		assertEquals(3, method.components().size());
+		method.editComponent(beta.getId(), "Beta-2", 2.55d, 0.25d, true);
+		assertTrue(method.removeComponent(gamma.getId()));
+		assertEquals(2, method.components().size());
+		assertFalse(method.containsCatalog());
+
+		Path file = dir.resolve("custom.bjm");
+		BaijiuMethodIO.save(file, method);
+		String text = Files.readString(file, StandardCharsets.UTF_8);
+		assertTrue(text.contains("component.order"));
+		assertFalse(text.contains("compound.methanol."));
+
+		BaijiuMethodSettings loaded = new BaijiuMethodSettings();
+		BaijiuMethodIO.load(file, loaded);
+		assertEquals(2, loaded.components().size());
+		assertEquals("Alpha", loaded.displayName(loaded.components().get(0)));
+		assertEquals(alpha.getId(), loaded.components().get(0).getId());
+		assertEquals(1.20d, loaded.expectedRtMin(loaded.components().get(0)), 1.0e-9d);
+		assertEquals(0.10d, loaded.windowMin(loaded.components().get(0)), 1.0e-9d);
+		assertTrue(loaded.isQuantified(loaded.components().get(0)));
+		assertEquals("Beta-2", loaded.displayName(loaded.components().get(1)));
+		assertEquals(beta.getId(), loaded.components().get(1).getId());
+		assertEquals(2.55d, loaded.expectedRtMin(loaded.components().get(1)), 1.0e-9d);
+		assertEquals(0.25d, loaded.windowMin(loaded.components().get(1)), 1.0e-9d);
+		assertTrue(loaded.isQuantified(loaded.components().get(1)));
+		assertFalse(loaded.containsCatalog());
+
+		BaijiuMethodSettings restarted = new BaijiuMethodSettings();
+		BaijiuMethodIO.load(file, restarted);
+		assertEquals(loaded.componentOrderCsv(), restarted.componentOrderCsv());
+		assertEquals("Beta-2", restarted.displayName(restarted.compound(beta.getId())));
+	}
+
+	@Test
+	public void customComponentsMatchByRetentionWindowNotTheCatalog() {
+
+		BaijiuMethodSettings method = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = method.addComponent("Alpha", 1.20d, 0.05d, true);
+		ChromatogramCSD chromatogram = new ChromatogramCSD();
+		for(int i = 1; i <= 200; i++) {
+			ScanCSD scan = new ScanCSD(10.0f);
+			scan.setRetentionTime(i * 1000);
+			chromatogram.addScan(scan);
+		}
+		chromatogram.getPeaks().add(peak(chromatogram, 1.20d, 500.0d));
+		var matched = PeakMatcher.match(chromatogram.getPeaks(), method);
+		assertEquals(1, matched.size());
+		assertTrue(matched.containsKey(alpha.getId()));
+		assertFalse(matched.containsKey(BaijiuCatalog.METHANOL_ID));
+	}
+
+	@Test
 	public void frozenPackageAgreesWithCatalogAndBundledFiles() throws Exception {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();

@@ -133,7 +133,7 @@ public final class BaijiuSequenceResultsEngine {
 
 		StringBuilder csv = new StringBuilder();
 		csv.append("序号,类型,编号,名称,状态,谱图路径");
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings == null ? BaijiuCatalog.compounds() : settings.components()) {
 			if(!BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 				continue;
 			}
@@ -151,7 +151,7 @@ public final class BaijiuSequenceResultsEngine {
 			csv.append(',').append(quote(vial == null ? "" : vial.getSampleName()));
 			csv.append(',').append(quote(vial == null ? "" : vial.getStatusLabel()));
 			csv.append(',').append(quote(row.getChromatogramPath()));
-			for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+			for(BaijiuCompound compound : settings == null ? BaijiuCatalog.compounds() : settings.components()) {
 				if(!BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 					continue;
 				}

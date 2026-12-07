@@ -11,6 +11,7 @@ package net.openchrom.xxd.processor.supplier.baijiu.core;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -68,7 +69,7 @@ public final class BaijiuParallelEngine {
 		Map<String, Double> concA = concentrations(needleA);
 		Map<String, Double> concB = concentrations(needleB);
 		List<BaijiuParallelCompoundStat> rows = new ArrayList<>();
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : parallelCompounds(needleA, needleB)) {
 			if(compound.isInternalStandard()) {
 				continue;
 			}
@@ -161,6 +162,28 @@ public final class BaijiuParallelEngine {
 			}
 		}
 		return results;
+	}
+
+	private static List<BaijiuCompound> parallelCompounds(BaijiuAnalysisResult needleA, BaijiuAnalysisResult needleB) {
+
+		List<BaijiuCompound> compounds = new ArrayList<>();
+		LinkedHashSet<String> seen = new LinkedHashSet<>();
+		appendParallelCompounds(needleA, compounds, seen);
+		appendParallelCompounds(needleB, compounds, seen);
+		return compounds;
+	}
+
+	private static void appendParallelCompounds(BaijiuAnalysisResult result, List<BaijiuCompound> compounds, LinkedHashSet<String> seen) {
+
+		if(result == null || result.getRows() == null) {
+			return;
+		}
+		for(BaijiuQuantRow row : result.getRows()) {
+			if(row.getCompound() == null || !seen.add(row.getCompound().getId())) {
+				continue;
+			}
+			compounds.add(row.getCompound());
+		}
 	}
 
 	public static double relativeDeviationPercent(double needleA, double needleB, double mean) {
