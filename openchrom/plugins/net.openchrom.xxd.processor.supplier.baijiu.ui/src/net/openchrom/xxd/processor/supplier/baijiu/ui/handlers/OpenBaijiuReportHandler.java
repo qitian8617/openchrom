@@ -54,7 +54,7 @@ public class OpenBaijiuReportHandler {
 		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(chromatogram, sample, settings);
 		if(!result.isSuccess()) {
 			MessageBox box = new MessageBox(shell, SWT.ICON_WARNING);
-			box.setText("\u767d\u9152\u62a5\u544a");
+			box.setText("\u62a5\u544a");
 			box.setMessage(result.getMessage());
 			box.open();
 			return;

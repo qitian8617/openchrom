@@ -22,7 +22,7 @@ public final class BaijiuHandoffMessages {
 
 	public static String buttonLabel(boolean chinese) {
 
-		return chinese ? "白酒分析" : "Baijiu Analysis";
+		return chinese ? "结果" : "Results";
 	}
 
 	public static String closeLabel(boolean chinese) {
@@ -32,25 +32,25 @@ public final class BaijiuHandoffMessages {
 
 	public static String autoOpenLabel(boolean chinese) {
 
-		return chinese ? "保存后自动打开白酒工作台" : "After save, open Baijiu workbench automatically";
+		return chinese ? "保存后自动打开结果" : "After save, open Results automatically";
 	}
 
 	public static String dialogHint(boolean chinese) {
 
-		return chinese ? "可点「白酒分析」将该谱图交白酒工作台（推荐积分 → 定量 → GB 2757）。" : "Click Baijiu Analysis to hand this chromatogram to the Baijiu workbench (integrate → quantify → GB 2757).";
+		return chinese ? "可点「结果」将该谱图交给结果（推荐积分 → 定量 → GB 2757）。" : "Click Results to hand this chromatogram to Results (integrate → quantify → GB 2757).";
 	}
 
 	public static String pluginMissing(boolean chinese) {
 
 		if(chinese) {
-			return "未安装或未启用白酒分析功能。请安装/启用「白酒分析」功能（" + FEATURE_ID + "）后再打开。反向控制不受影响。";
+			return "未安装或未启用结果功能。请安装并启用后再打开。反向控制不受影响。";
 		}
-		return "Baijiu analysis is not installed or not enabled. Install/enable the Baijiu Analysis feature (" + FEATURE_ID + "), then retry. Reverse-control is unchanged.";
+		return "Results is not installed or not enabled. Install and enable it, then retry. Reverse-control is unchanged.";
 	}
 
 	public static String openSequenceLabel(boolean chinese) {
 
-		return chinese ? "在白酒工作台打开序列" : "Open sequence in Baijiu";
+		return chinese ? "打开序列" : "Open sequence";
 	}
 
 	public static String pluginMissingBilingual() {
@@ -61,15 +61,15 @@ public final class BaijiuHandoffMessages {
 	public static String openedStatus(String path, boolean chinese) {
 
 		String location = path == null ? "" : path;
-		return chinese ? "采集状态: 已保存并交白酒工作台 " + location : "Acquisition: saved and opened in Baijiu workbench " + location;
+		return chinese ? "采集状态: 已保存并打开结果 " + location : "Acquisition: saved and opened in Results " + location;
 	}
 
 	public static String failed(String detail, boolean chinese) {
 
 		String text = detail == null || detail.isBlank() ? "" : detail;
 		if(chinese) {
-			return text.isEmpty() ? "无法打开白酒工作台。" : text;
+			return text.isEmpty() ? "无法打开结果。" : text;
 		}
-		return text.isEmpty() ? "Could not open the Baijiu workbench." : text;
+		return text.isEmpty() ? "Could not open Results." : text;
 	}
 }

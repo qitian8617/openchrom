@@ -257,7 +257,7 @@ public final class BaijiuShellMenus {
 				sanitizeFileMenu(menu);
 				return;
 			}
-			if("白酒".equals(normalizedParent) || "baijiu".equals(normalizedParent)) {
+			if(BaijiuShellChrome.isPlantAnalysisMenuLabel(parentText)) {
 				sanitizeBaijiuMenu(menu);
 				return;
 			}
@@ -412,7 +412,7 @@ public final class BaijiuShellMenus {
 				sanitizeViewMenu(child);
 			} else if("文件".equals(normalized) || "file".equals(normalized)) {
 				sanitizeFileMenu(child);
-			} else if("白酒".equals(normalized) || "baijiu".equals(normalized)) {
+			} else if(BaijiuShellChrome.isPlantAnalysisMenuLabel(item.getText())) {
 				sanitizeBaijiuMenu(child);
 			} else if("帮助".equals(normalized) || "help".equals(normalized)) {
 				sanitizeHelpMenu(child);

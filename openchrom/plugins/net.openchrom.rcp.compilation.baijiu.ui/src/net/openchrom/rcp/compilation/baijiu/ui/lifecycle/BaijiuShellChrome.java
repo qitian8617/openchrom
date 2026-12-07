@@ -75,10 +75,24 @@ import java.util.Set;
  */
 public final class BaijiuShellChrome {
 
-	public static final String PRODUCT_NAME_ZH = "白酒 FID 工作站";
-	public static final String PRODUCT_NAME_EN = "Baijiu FID Workstation";
+	/**
+	 * Outward product name. Company wordmark is the existing About/splash
+	 * logo 「莱恩德」; this string is the GC workstation operators see.
+	 * {@link #APPLICATION_NAME_VM} must stay free of spaces: an unquoted
+	 * space in {@code -Dapplication.name} is parsed as the main class.
+	 */
+	public static final String PRODUCT_NAME_ZH = "莱恩德气相色谱工作站";
+	public static final String PRODUCT_NAME_EN = "Laiende GC Workstation";
 	public static final String WINDOW_TITLE = PRODUCT_NAME_ZH;
-	public static final String APPLICATION_NAME_VM = "白酒FID工作站";
+	public static final String APPLICATION_NAME_VM = "莱恩德气相色谱工作站";
+	/** Top menu. Was 「白酒」. */
+	public static final String MENU_LABEL_ZH = "分析";
+	/** Results mode. Was 「白酒分析」 / 「定量/白酒分析」. */
+	public static final String ANALYSIS_LABEL_ZH = "结果";
+	/** Ops column. Was 「白酒操作」. */
+	public static final String OPS_LABEL_ZH = "操作";
+	/** Neutral workbench phrase. Was 「白酒工作台」. */
+	public static final String WORKBENCH_LABEL_ZH = "工作台";
 	public static final String PERSPECTIVE_ID = "net.openchrom.rcp.compilation.baijiu.ui.perspective.plantHome";
 	public static final String WELCOME_PERSPECTIVE_ID = "org.eclipse.chemclipse.ux.extension.ui.perspective.welcome";
 	public static final String MALDI_PERSPECTIVE_ID = "org.eclipse.chemclipse.ux.extension.xxd.ui.perspective.maldi";
@@ -916,11 +930,12 @@ public final class BaijiuShellChrome {
 			QC_HOME_PART_ID);
 
 	public static final List<String> SELECT_VIEW_KEEP_LABELS = List.of( //
-			"白酒操作", "baijiu actions", //
+			OPS_LABEL_ZH, "白酒操作", "baijiu actions", //
+			WORKBENCH_LABEL_ZH, "白酒工作台", //
 			"色谱图叠加", "chromatogram overlay", //
 			"进样序列", "injection sequence", //
 			"谱图/采集", "谱图 / 采集", "chromatogram / acquisition", //
-			"连接与采集", "方法包", "校正", "序列与批跑", "定量结果 / QC", "报告", "导航", "QC 摘要");
+			"连接与采集", "方法", "方法包", "校正", ANALYSIS_LABEL_ZH, "序列与批跑", "定量结果 / QC", "报告", "导航", "QC 摘要");
 
 	public static final List<String> SELECT_VIEW_HIDE_LABELS = List.of( //
 			"气相色谱控制台", "气相色谱工作台", //
@@ -1039,20 +1054,28 @@ public final class BaijiuShellChrome {
 			new String[]{"Open Chromatogram", "打开谱图"}, //
 			new String[]{"Start Analysis", "开始分析"}, //
 			new String[]{"Recommended Integration", "推荐积分"}, //
-			new String[]{"Analysis", "定量/白酒分析"}, //
+			new String[]{"Analysis", ANALYSIS_LABEL_ZH}, //
+			new String[]{"Results", ANALYSIS_LABEL_ZH}, //
+			new String[]{"定量/白酒分析", ANALYSIS_LABEL_ZH}, //
+			new String[]{"白酒分析", ANALYSIS_LABEL_ZH}, //
 			new String[]{"Preview Report", "报告"}, //
 			new String[]{"Report", "报告"}, //
 			new String[]{"Injection Sequence", "进样序列"}, //
 			new String[]{"Toggle GC Console", "显示/隐藏反控"}, //
 			new String[]{"Switch Baijiu Workbench", "切换厂工作台"}, //
+			new String[]{"Switch Workstation", "切换厂工作台"}, //
 			new String[]{"License", "许可"}, //
 			new String[]{"Reset Layout", "重置窗口布局"}, //
 			new String[]{"3-Step Wizard", "三步向导"}, //
 			new String[]{"Simple Batch", "简单批量"}, //
 			new String[]{"Batch Results", "批处理结果"}, //
 			new String[]{"Parallel Injections", "平行样"}, //
-			new String[]{"Baijiu Actions", "白酒操作"}, //
-			new String[]{"Baijiu Workbench", "白酒工作台"});
+			new String[]{"Baijiu Actions", OPS_LABEL_ZH}, //
+			new String[]{"Actions", OPS_LABEL_ZH}, //
+			new String[]{"白酒操作", OPS_LABEL_ZH}, //
+			new String[]{"Baijiu Workbench", WORKBENCH_LABEL_ZH}, //
+			new String[]{"Workstation", WORKBENCH_LABEL_ZH}, //
+			new String[]{"白酒工作台", WORKBENCH_LABEL_ZH});
 
 	/**
 	 * Redundant 白酒 entries that only open the independent GC console.
@@ -1081,19 +1104,19 @@ public final class BaijiuShellChrome {
 			"打开谱图", "open chromatogram", //
 			"开始分析", "start analysis", //
 			"推荐积分", "recommended integration", //
-			"定量/白酒分析", "白酒分析", "analysis", //
+			ANALYSIS_LABEL_ZH, "定量/白酒分析", "白酒分析", "analysis", "results", //
 			"报告", "preview report", "report", //
 			"进样序列", "injection sequence", //
 			"显示/隐藏反控", "toggle gc console", //
-			"切换厂工作台", "switch baijiu workbench", //
+			"切换厂工作台", "switch baijiu workbench", "switch workstation", //
 			"许可", "许可 / 版本", "license", //
 			"重置窗口布局", "reset layout", //
 			"三步向导", "3-step wizard", //
 			"简单批量", "simple batch", //
 			"批处理结果", "batch results", //
 			"平行样", "parallel injections", //
-			"白酒操作", "baijiu actions", //
-			"白酒工作台", "baijiu workbench");
+			OPS_LABEL_ZH, "白酒操作", "baijiu actions", "actions", //
+			WORKBENCH_LABEL_ZH, "白酒工作台", "baijiu workbench", "workstation");
 
 	/**
 	 * Painted 帮助 children: only 关于. Eclipse Help Contents / Search /
@@ -1122,6 +1145,7 @@ public final class BaijiuShellChrome {
 			"窗口", "window");
 	private static final Set<String> PLANT_TOP_MENU_LABELS = Set.of( //
 			"文件", "file", //
+			MENU_LABEL_ZH, "analysis", //
 			"白酒", "baijiu", //
 			"视图", "view", //
 			"帮助", "help");
@@ -1438,6 +1462,19 @@ public final class BaijiuShellChrome {
 	}
 
 	/**
+	 * The analysis top menu, including a restored 「白酒」 label that startup
+	 * rewrites to {@link #MENU_LABEL_ZH}.
+	 */
+	public static boolean isPlantAnalysisMenuLabel(String label) {
+
+		if(label == null || label.isBlank()) {
+			return false;
+		}
+		String normalized = normalizeMenuLabel(label);
+		return MENU_LABEL_ZH.equals(normalized) || "analysis".equals(normalized) || "白酒".equals(normalized) || "baijiu".equals(normalized) || "%menu.baijiu".equals(normalized) || "menu.baijiu".equals(normalized);
+	}
+
+	/**
 	 * ChemClipse localizes the chromatogram top menu as 色谱图 (not 色谱).
 	 * Exact match so 色谱图叠加 (Select View overlay) is not treated as the
 	 * research top menu.
@@ -1641,7 +1678,7 @@ public final class BaijiuShellChrome {
 			return "推荐积分";
 		}
 		if(ANALYSIS_TOOLITEM_ID.equals(elementId)) {
-			return "定量/白酒分析";
+			return ANALYSIS_LABEL_ZH;
 		}
 		if(REPORT_TOOLITEM_ID.equals(elementId)) {
 			return "报告";
@@ -2703,10 +2740,11 @@ public final class BaijiuShellChrome {
 			return false;
 		}
 		String trimmed = label.trim();
-		if("白酒操作".equals(trimmed) || "%part.workbenchHome".equals(trimmed) || "part.workbenchHome".equals(trimmed)) {
+		if("白酒操作".equals(trimmed) || OPS_LABEL_ZH.equals(trimmed) || "%part.workbenchHome".equals(trimmed) || "part.workbenchHome".equals(trimmed)) {
 			return true;
 		}
-		return "白酒操作".equals(normalizeMenuLabel(trimmed));
+		String normalized = normalizeMenuLabel(trimmed);
+		return "白酒操作".equals(normalized) || OPS_LABEL_ZH.equals(normalized);
 	}
 
 	public static boolean isPlantWorkflowOpsChild(String elementId, String label) {

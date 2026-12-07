@@ -798,7 +798,7 @@ public final class BaijiuShellParts {
 			return;
 		}
 		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.FILE_MENU_ID, "文件");
-		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.BAIJIU_MENU_ID, "白酒");
+		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.BAIJIU_MENU_ID, BaijiuShellChrome.MENU_LABEL_ZH);
 		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.VIEW_MENU_ID, "视图");
 		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.HELP_MENU_ID, "帮助");
 		MMenu view = liveMenuChild(mainMenu, BaijiuShellChrome.VIEW_MENU_ID);
@@ -1809,7 +1809,7 @@ public final class BaijiuShellParts {
 		} else if(BaijiuShellChrome.FILE_MENU_ID.equals(elementId)) {
 			menu.setLabel("文件");
 		} else if(BaijiuShellChrome.BAIJIU_MENU_ID.equals(elementId)) {
-			menu.setLabel("白酒");
+			menu.setLabel(BaijiuShellChrome.MENU_LABEL_ZH);
 		}
 		menu.setToBeRendered(true);
 		if(BaijiuShellChrome.isEditorRequiredMenu(elementId)) {

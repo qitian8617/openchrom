@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature
       id="net.openchrom.rcp.compilation.baijiu.feature"
-      label="白酒 FID 工作站 (Baijiu FID Workstation)"
+      label="莱恩德气相色谱工作站"
       version="1.6.32.qualifier"
-      provider-name="OpenChrom"
+      provider-name="莱恩德"
       plugin="net.openchrom.rcp.compilation.baijiu.ui"
       license-feature="org.eclipse.license"
       license-feature-version="2.0.2.qualifier">
 
    <description url="http://www.openchrom.net">
-      白酒 FID 专用壳 Phase 2：厂用主界面（白酒工作台 + 反控 Part、菜单裁剪、布局可记）。
-      Dedicated Baijiu FID plant shell (Phase 2 layout). Reuses ChemClipse/OpenChrom kernel and existing baijiu.ui + temperature.ui. Does not replace the community product.
+      莱恩德气相色谱工作站：连接与采集、方法、校正、序列、结果、报告。
+      Laiende GC workstation. Connect and acquire, method, calibration, sequence, results, and report.
    </description>
 
    <copyright url="http://www.openchrom.net">

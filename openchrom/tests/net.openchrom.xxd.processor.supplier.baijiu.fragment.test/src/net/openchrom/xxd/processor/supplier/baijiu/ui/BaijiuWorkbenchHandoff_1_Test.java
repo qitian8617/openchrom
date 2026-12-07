@@ -38,7 +38,8 @@ public class BaijiuWorkbenchHandoff_1_Test {
 	public void nullFileReturnsChineseError() {
 
 		String error = BaijiuWorkbenchHandoff.validateFile(null);
-		assertTrue(error.contains("白酒工作台"));
+		assertTrue(error.contains("结果"));
+		assertFalse(error.contains("白酒"));
 	}
 
 	@Test

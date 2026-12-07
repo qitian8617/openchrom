@@ -164,7 +164,7 @@ public final class BaijiuAnalysisShell {
 	private void openShell(Shell parent) {
 
 		Shell shell = new Shell(parent, SWT.SHELL_TRIM | SWT.APPLICATION_MODAL);
-		shell.setText("\u767d\u9152\u5206\u6790");
+		shell.setText("\u7ed3\u679c");
 		shell.setLayout(new GridLayout(1, false));
 		shell.setSize(1180, 860);
 		createControls(shell, true);
@@ -662,7 +662,7 @@ public final class BaijiuAnalysisShell {
 	private void clearCalibrationPoints(Shell shell) {
 
 		MessageBox confirm = new MessageBox(shell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
-		confirm.setText("\u767d\u9152\u5206\u6790");
+		confirm.setText("\u7ed3\u679c");
 		confirm.setMessage("\u6e05\u7a7a\u591a\u70b9\u6821\u6b63\u70b9\u3001\u62df\u5408\u7ed3\u679c\u4e0e\u5df2\u5199\u5165\u7684 RF\uff0c\u9700\u8981\u91cd\u65b0\u6821\u6b63\u3002\nClear multi-point rows, fit results and stored RF. Calibration is required again.");
 		if(confirm.open() != SWT.OK) {
 			return;
@@ -967,7 +967,7 @@ public final class BaijiuAnalysisShell {
 	private void restoreDefaultPackage(Shell shell) {
 
 		MessageBox confirm = new MessageBox(shell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
-		confirm.setText("\u767d\u9152\u5206\u6790");
+		confirm.setText("\u7ed3\u679c");
 		confirm.setMessage("\u6062\u590d\u9ed8\u8ba4\u6d53\u9999\u65b9\u6cd5\u5305\u5c06\u8986\u76d6\u5f53\u524d\u67f1\u3001\u5185\u6807\u3001\u7ec4\u5206\u5e93\uff08RT/\u7a97\u53e3/\u662f\u5426\u5b9a\u91cf/\u662f\u5426\u7532\u9187\u5224\u5b9a\uff09\u548c\u6df7\u6807\u6d53\u5ea6\uff0c\u5e76\u6e05\u9664\u5df2\u5199\u5165\u7684 RF \u4e0e\u591a\u70b9\u6821\u6b63\u70b9\u3002\u9700\u91cd\u65b0\u7528\u6df7\u6807\u505a\u6821\u6b63\u3002\nRestore the bundled \u6d53\u9999 FID package (XP-C2 + \u4e59\u9178\u6b63\u4e01\u916f + 15-mix), including quantify / GB 2757 flags. Current RF and multi-point calibration points will be cleared; re-calibrate before quantifying.");
 		if(confirm.open() != SWT.OK) {
 			return;
@@ -1487,7 +1487,7 @@ public final class BaijiuAnalysisShell {
 	private static void warn(Shell shell, String message) {
 
 		MessageBox box = new MessageBox(shell, SWT.ICON_WARNING);
-		box.setText("\u767d\u9152\u5206\u6790");
+		box.setText("\u7ed3\u679c");
 		box.setMessage(message);
 		box.open();
 	}

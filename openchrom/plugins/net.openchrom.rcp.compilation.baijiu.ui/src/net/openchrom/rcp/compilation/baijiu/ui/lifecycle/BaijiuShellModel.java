@@ -643,9 +643,9 @@ public final class BaijiuShellModel {
 		}
 		MPart navPart = part(application, modelService, nav, BaijiuShellChrome.NAV_PART_ID, BaijiuShellChrome.NAV_CONTRIBUTION_URI, "导航");
 		MPart acquire = part(application, modelService, pages, BaijiuShellChrome.ACQUIRE_HOME_PART_ID, BaijiuShellChrome.ACQUIRE_HOME_CONTRIBUTION_URI, "连接与采集");
-		MPart methodPack = part(application, modelService, pages, BaijiuShellChrome.METHOD_PACK_HOME_PART_ID, BaijiuShellChrome.METHOD_PACK_HOME_CONTRIBUTION_URI, "方法包");
+		MPart methodPack = part(application, modelService, pages, BaijiuShellChrome.METHOD_PACK_HOME_PART_ID, BaijiuShellChrome.METHOD_PACK_HOME_CONTRIBUTION_URI, "方法");
 		MPart integration = part(application, modelService, pages, BaijiuShellChrome.INTEGRATION_HOME_PART_ID, BaijiuShellChrome.INTEGRATION_HOME_CONTRIBUTION_URI, "推荐积分");
-		MPart analysis = part(application, modelService, pages, BaijiuShellChrome.ANALYSIS_HOME_PART_ID, BaijiuShellChrome.ANALYSIS_HOME_CONTRIBUTION_URI, "白酒分析");
+		MPart analysis = part(application, modelService, pages, BaijiuShellChrome.ANALYSIS_HOME_PART_ID, BaijiuShellChrome.ANALYSIS_HOME_CONTRIBUTION_URI, BaijiuShellChrome.ANALYSIS_LABEL_ZH);
 		MPart wizard = part(application, modelService, pages, BaijiuShellChrome.WIZARD_HOME_PART_ID, BaijiuShellChrome.WIZARD_HOME_CONTRIBUTION_URI, "三步向导");
 		MPart sequence = part(application, modelService, pages, BaijiuShellChrome.SEQUENCE_HOME_PART_ID, BaijiuShellChrome.SEQUENCE_HOME_CONTRIBUTION_URI, "进样序列");
 		MPart batchResults = part(application, modelService, pages, BaijiuShellChrome.BATCH_RESULTS_HOME_PART_ID, BaijiuShellChrome.BATCH_RESULTS_HOME_CONTRIBUTION_URI, "批处理结果");
@@ -655,7 +655,7 @@ public final class BaijiuShellModel {
 		MPart report = part(application, modelService, pages, BaijiuShellChrome.REPORT_HOME_PART_ID, BaijiuShellChrome.REPORT_HOME_CONTRIBUTION_URI, "预览报告");
 		MPart chromatogramHome = part(application, modelService, chromatogramStack, BaijiuShellChrome.CHROMATOGRAM_HOME_PART_ID, BaijiuShellChrome.CHROMATOGRAM_HOME_CONTRIBUTION_URI, "谱图 / 采集");
 		MPlaceholder editorPlaceholder = placeholder(application, modelService, chromatogramStack, BaijiuShellChrome.CHROMATOGRAM_PLACEHOLDER_ID, BaijiuShellChrome.EDITOR_AREA_ID);
-		MPart workbench = part(application, modelService, pages, BaijiuShellChrome.WORKBENCH_HOME_PART_ID, BaijiuShellChrome.WORKBENCH_HOME_CONTRIBUTION_URI, "白酒操作");
+		MPart workbench = part(application, modelService, pages, BaijiuShellChrome.WORKBENCH_HOME_PART_ID, BaijiuShellChrome.WORKBENCH_HOME_CONTRIBUTION_URI, BaijiuShellChrome.OPS_LABEL_ZH);
 		arrangePlantHome(plantSash, nav, leftSash, pages, chromatogramStack, workflow);
 		if(editorPlaceholder != null) {
 			placeInParent(chromatogramStack, editorPlaceholder, false);

@@ -55,7 +55,7 @@ public final class BaijiuPerspectiveIds {
 	 */
 	public static final String PLANT_HOME_PERSPECTIVE_ID = "net.openchrom.rcp.compilation.baijiu.ui.perspective.plantHome";
 	public static final String ANALYSIS_PERSPECTIVE_ID = "net.openchrom.rcp.compilation.baijiu.ui.perspective.analysis";
-	public static final String LABEL_EN = "Baijiu Workbench";
+	public static final String LABEL_EN = "Workstation";
 	public static final String PLANT_HOME_LABEL = "厂工作台";
 
 	private BaijiuPerspectiveIds() {
@@ -77,6 +77,6 @@ public final class BaijiuPerspectiveIds {
 			return false;
 		}
 		String trimmed = label.trim();
-		return BaijiuTerms.WORKBENCH.equals(trimmed) || LABEL_EN.equalsIgnoreCase(trimmed) || PLANT_HOME_LABEL.equals(trimmed);
+		return BaijiuTerms.WORKBENCH.equals(trimmed) || "白酒工作台".equals(trimmed) || LABEL_EN.equalsIgnoreCase(trimmed) || "Baijiu Workbench".equalsIgnoreCase(trimmed) || PLANT_HOME_LABEL.equals(trimmed);
 	}
 }

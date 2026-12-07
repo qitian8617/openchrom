@@ -36,7 +36,7 @@ public class BaijiuWizardMethodPage extends WizardPage {
 		super("method");
 		this.wizard = wizard;
 		setTitle("① 方法与样品");
-		setDescription("确认浓香 FID 方法与样品信息。定量前须先完成混标校正。熟练操作员可关闭向导，直接用「白酒分析」。");
+		setDescription("确认浓香 FID 方法与样品信息。定量前须先完成混标校正。熟练操作员可关闭向导，直接用「结果」。");
 	}
 
 	@Override

@@ -42,7 +42,7 @@ public final class BaijiuLicenseShell {
 	public static void open(Shell parent) {
 
 		Shell shell = new Shell(parent, SWT.SHELL_TRIM | SWT.APPLICATION_MODAL);
-		shell.setText("\u767d\u9152 FID \u8bb8\u53ef / License");
+		shell.setText("\u8bb8\u53ef");
 		shell.setLayout(new GridLayout(1, false));
 		shell.setSize(720, 520);
 
@@ -147,7 +147,7 @@ public final class BaijiuLicenseShell {
 			warn(shell, BaijiuLicenseGate.blockingMessage(text, java.time.Clock.systemDefaultZone()));
 		} else {
 			MessageBox box = new MessageBox(shell, SWT.ICON_INFORMATION);
-			box.setText("\u767d\u9152 FID \u8bb8\u53ef / License");
+			box.setText("\u8bb8\u53ef");
 			box.setMessage("\u5df2\u5e94\u7528\u8bb8\u53ef\uff1a" + parsed.getSite() + " / " + parsed.getCustomer() + "\uff0c\u81f3 " + parsed.expiresDisplay() + "\u3002\nLicense applied for " + parsed.getSite() + " / " + parsed.getCustomer() + ", until " + parsed.expiresDisplay() + ".");
 			box.open();
 		}
@@ -161,7 +161,7 @@ public final class BaijiuLicenseShell {
 	private static void warn(Shell shell, String message) {
 
 		MessageBox box = new MessageBox(shell, SWT.ICON_WARNING);
-		box.setText("\u767d\u9152 FID \u8bb8\u53ef / License");
+		box.setText("\u8bb8\u53ef");
 		box.setMessage(message);
 		box.open();
 	}

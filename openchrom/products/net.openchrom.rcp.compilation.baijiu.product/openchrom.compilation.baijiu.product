@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?pde version="3.5"?>
 
-<product name="白酒 FID 工作站" uid="net.openchrom.rcp.compilation.baijiu.product.id" id="net.openchrom.rcp.compilation.baijiu.ui.product" application="org.eclipse.chemclipse.rcp.app.ui.org.eclipse.chemclipse.rcp.application" version="1.6.32.qualifier" type="features" includeLaunchers="true" autoIncludeRequirements="true">
+<product name="莱恩德气相色谱工作站" uid="net.openchrom.rcp.compilation.baijiu.product.id" id="net.openchrom.rcp.compilation.baijiu.ui.product" application="org.eclipse.chemclipse.rcp.app.ui.org.eclipse.chemclipse.rcp.application" version="1.6.32.qualifier" type="features" includeLaunchers="true" autoIncludeRequirements="true">
 
    <aboutInfo>
       <image path="/net.openchrom.rcp.compilation.baijiu.ui/icons/about_250x330.png"/>
@@ -16,7 +16,7 @@
    <launcherArgs>
       <programArgs>
       </programArgs>
-      <vmArgs>-Dapplication.name=白酒FID工作站
+      <vmArgs>-Dapplication.name=莱恩德气相色谱工作站
 -Dapplication.version=1.6.0
 -Dapplication.perspective=net.openchrom.rcp.compilation.baijiu.ui.perspective.plantHome
 -Dopenchrom.update=false
@@ -67,7 +67,7 @@ are made available under the terms of the Eclipse Public License v2.0
 which accompanies this distribution, and is available at
 http://www.eclipse.org/legal/epl-v20.html
 
-Dedicated Baijiu FID plant shell on the OpenChrom / ChemClipse kernel.
+莱恩德气相色谱工作站。
          </text>
    </license>
 

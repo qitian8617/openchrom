@@ -64,7 +64,7 @@ public class BaijiuWizardProcessPage extends WizardPage {
 		}
 		IChromatogram chromatogram = wizard.chromatogram();
 		if(chromatogram == null) {
-			chromatogramLabel.setText("\u5f53\u524d\u8c31\u56fe\uff1a\u672a\u6253\u5f00\u3002\u8bf7\u5148\u7528\u300c\u767d\u9152\u5de5\u4f5c\u53f0 \u2192 \u6253\u5f00\u8272\u8c31\u56fe\u300d\u3002");
+			chromatogramLabel.setText("\u5f53\u524d\u8c31\u56fe\uff1a\u672a\u6253\u5f00\u3002\u8bf7\u5148\u7528\u300c\u6253\u5f00\u8272\u8c31\u56fe\u300d\u3002");
 		} else {
 			String name = chromatogram.getName() == null || chromatogram.getName().isBlank() ? chromatogram.getSampleName() : chromatogram.getName();
 			chromatogramLabel.setText("\u5f53\u524d\u8c31\u56fe\uff1a" + name + "    \u5cf0\u6570\uff1a" + chromatogram.getPeaks().size());

@@ -62,8 +62,13 @@ public class BaijiuShellChrome_1_Test {
 		assertFalse(BaijiuShellChrome.shouldHide(BaijiuShellChrome.ANALYSIS_PERSPECTIVE_ID));
 		assertFalse(BaijiuShellChrome.shouldHide(null));
 		assertFalse(BaijiuShellChrome.shouldHide("org.eclipse.chemclipse.renamed.unknown.menu"));
-		assertEquals("白酒 FID 工作站", BaijiuShellChrome.WINDOW_TITLE);
-		assertEquals("白酒FID工作站", BaijiuShellChrome.APPLICATION_NAME_VM);
+		assertEquals("莱恩德气相色谱工作站", BaijiuShellChrome.WINDOW_TITLE);
+		assertEquals("莱恩德气相色谱工作站", BaijiuShellChrome.APPLICATION_NAME_VM);
+		assertFalse(BaijiuShellChrome.WINDOW_TITLE.contains("白酒"));
+		assertFalse(BaijiuShellChrome.WINDOW_TITLE.toLowerCase().contains("openchrom"));
+		assertFalse(BaijiuShellChrome.WINDOW_TITLE.toLowerCase().contains("chemclipse"));
+		assertEquals("分析", BaijiuShellChrome.MENU_LABEL_ZH);
+		assertEquals("结果", BaijiuShellChrome.ANALYSIS_LABEL_ZH);
 		assertFalse(BaijiuShellChrome.APPLICATION_NAME_VM.contains(" "));
 		assertEquals("net.openchrom.rcp.compilation.baijiu.ui.perspective.plantHome", BaijiuShellChrome.PERSPECTIVE_ID);
 		assertEquals(36, BaijiuShellChrome.CHROME_EPOCH);
@@ -737,6 +742,7 @@ public class BaijiuShellChrome_1_Test {
 		assertTrue(BaijiuShellChrome.shouldHideHelpMenuChild(BaijiuShellChrome.ABOUT_HANDLED_MENU_ID, "About"));
 		assertTrue(BaijiuShellChrome.shouldHideHelpMenuChild(BaijiuShellChrome.ABOUT_MENU_ID, "About OpenChrom"));
 		assertTrue(BaijiuShellChrome.shouldHideHelpMenuChild(BaijiuShellChrome.ECLIPSE_ABOUT_COMMAND_ID, "About"));
+		assertTrue(BaijiuShellChrome.shouldHideHelpMenuChild(null, "关于 莱恩德气相色谱工作站"));
 		assertTrue(BaijiuShellChrome.shouldHideHelpMenuChild(null, "关于 白酒 FID 工作站"));
 		assertTrue(BaijiuShellChrome.shouldHideHelpMenuChild(null, "首选项"));
 		assertTrue(BaijiuShellChrome.shouldHideHelpMenuChild(BaijiuShellChrome.LICENSE_MENU_ID, "许可 / 版本…"));
@@ -881,7 +887,7 @@ public class BaijiuShellChrome_1_Test {
 		assertFalse(BaijiuShellChrome.isChromatogramTargetLabelControl(null, "Toggle Visibility"));
 		assertTrue(BaijiuShellChrome.shouldCloseTargetLabelSettingsShell(BaijiuShellChrome.TARGET_LABEL_SETTINGS_TITLE));
 		assertTrue(BaijiuShellChrome.shouldCloseTargetLabelSettingsShell("Target Label Settings - Peak"));
-		assertFalse(BaijiuShellChrome.shouldCloseTargetLabelSettingsShell("白酒 FID 工作站"));
+		assertFalse(BaijiuShellChrome.shouldCloseTargetLabelSettingsShell("莱恩德气相色谱工作站"));
 		assertFalse(BaijiuShellChrome.shouldCloseTargetLabelSettingsShell(null));
 		assertTrue(BaijiuShellChrome.isSeparationColumnPolarityLabel("semi-polar"));
 		assertTrue(BaijiuShellChrome.isSeparationColumnPolarityLabel("non-polar..."));
@@ -1040,7 +1046,7 @@ public class BaijiuShellChrome_1_Test {
 		assertFalse(BaijiuShellChrome.isChromatogramPlotClass("org.eclipse.swt.widgets.Button"));
 		assertTrue(BaijiuShellChrome.shouldCloseChromatogramToolbarDialog("New Baseline"));
 		assertTrue(BaijiuShellChrome.shouldCloseChromatogramToolbarDialog("Delete Baseline"));
-		assertFalse(BaijiuShellChrome.shouldCloseChromatogramToolbarDialog("白酒 FID 工作站"));
+		assertFalse(BaijiuShellChrome.shouldCloseChromatogramToolbarDialog("莱恩德气相色谱工作站"));
 		assertFalse(BaijiuShellChrome.shouldCloseChromatogramToolbarDialog("Preferences"));
 		assertFalse(BaijiuShellChrome.shouldCloseChromatogramToolbarDialog(null));
 		assertEquals(36, BaijiuShellChrome.CHROME_EPOCH);

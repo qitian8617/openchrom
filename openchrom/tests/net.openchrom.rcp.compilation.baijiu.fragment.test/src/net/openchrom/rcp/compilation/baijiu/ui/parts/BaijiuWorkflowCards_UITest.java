@@ -106,7 +106,7 @@ public class BaijiuWorkflowCards_UITest {
 			for(BaijiuIconCard card : navCards) {
 				assertLaidOut(card);
 			}
-			BaijiuIconCard method = cardNamed(navCards, "方法包");
+			BaijiuIconCard method = cardNamed(navCards, "方法");
 			click(method);
 			pump(display, 40);
 			assertEquals(shellSize, shell.getSize());
@@ -115,7 +115,7 @@ public class BaijiuWorkflowCards_UITest {
 			}
 			assertTrue(method.isCardSelected());
 			assertFalse(cardNamed(navCards, "连接与采集").isCardSelected());
-			BaijiuIconCard quant = cardNamed(navCards, "定量结果 / QC");
+			BaijiuIconCard quant = cardNamed(navCards, "结果");
 			click(quant);
 			pump(display, 40);
 			assertEquals(shellSize, shell.getSize());
@@ -197,7 +197,7 @@ public class BaijiuWorkflowCards_UITest {
 	private static void assertAcquireLayout(Display display) {
 
 		BaijiuPlantNav.activate(Section.ACQUIRE);
-		Shell shell = shell(display, "白酒 FID 工作站 · 15组分 · 离线");
+		Shell shell = shell(display, "莱恩德气相色谱工作站 · 15组分 · 离线");
 		try {
 			Composite left = column(shell, 280);
 			Composite right = column(shell, 760);

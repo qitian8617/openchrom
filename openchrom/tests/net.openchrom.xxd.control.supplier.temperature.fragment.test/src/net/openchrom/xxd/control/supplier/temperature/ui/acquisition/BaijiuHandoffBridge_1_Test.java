@@ -50,7 +50,8 @@ public class BaijiuHandoffBridge_1_Test {
 
 		BaijiuHandoffRequest request = BaijiuHandoffRequest.of(null);
 		assertFalse(request.isValid());
-		assertTrue(request.reason(true).contains("白酒工作台"));
+		assertTrue(request.reason(true).contains("结果"));
+		assertFalse(request.reason(true).contains("白酒"));
 		assertEquals(BaijiuHandoffOutcome.Kind.INVALID_FILE, BaijiuHandoffBridge.resolve(null, true).getKind());
 	}
 
@@ -87,10 +88,13 @@ public class BaijiuHandoffBridge_1_Test {
 		BaijiuHandoffOutcome outcome = BaijiuHandoffBridge.resolve(file.toFile(), false);
 		assertEquals(BaijiuHandoffOutcome.Kind.MISSING_PLUGIN, outcome.getKind());
 		assertFalse(outcome.canOpen());
-		assertTrue(outcome.message(true).contains("白酒分析"));
-		assertTrue(outcome.message(true).contains(BaijiuHandoffMessages.FEATURE_ID));
+		assertTrue(outcome.message(true).contains("结果"));
+		assertFalse(outcome.message(true).contains(BaijiuHandoffMessages.FEATURE_ID));
 		assertTrue(outcome.message(true).contains("安装") || outcome.message(true).contains("启用"));
-		assertTrue(outcome.message(true).contains("Baijiu"));
+		assertFalse(outcome.message(true).contains("白酒"));
+		assertFalse(outcome.message(true).contains("Baijiu"));
+		assertFalse(outcome.message(true).contains("OpenChrom"));
+		assertFalse(outcome.message(true).contains("ChemClipse"));
 	}
 
 	@Test
@@ -111,14 +115,16 @@ public class BaijiuHandoffBridge_1_Test {
 	@Test
 	public void buttonCopyIsBaijiuAnalysis() {
 
-		assertEquals("白酒分析", BaijiuHandoffMessages.buttonLabel(true));
-		assertEquals("Baijiu Analysis", BaijiuHandoffMessages.buttonLabel(false));
-		assertTrue(BaijiuHandoffMessages.dialogHint(true).contains("白酒工作台"));
-		assertTrue(BaijiuHandoffMessages.autoOpenLabel(true).contains("白酒工作台"));
+		assertEquals("结果", BaijiuHandoffMessages.buttonLabel(true));
+		assertEquals("Results", BaijiuHandoffMessages.buttonLabel(false));
+		assertTrue(BaijiuHandoffMessages.dialogHint(true).contains("结果"));
+		assertFalse(BaijiuHandoffMessages.dialogHint(true).contains("白酒"));
+		assertTrue(BaijiuHandoffMessages.autoOpenLabel(true).contains("结果"));
 		assertEquals("关闭", BaijiuHandoffMessages.closeLabel(true));
-		assertEquals("在白酒工作台打开序列", BaijiuHandoffMessages.openSequenceLabel(true));
-		assertEquals("Open sequence in Baijiu", BaijiuHandoffMessages.openSequenceLabel(false));
-		assertTrue(AcquisitionMessages.saveSuccessStatus("/tmp/a.ocb", true, true).contains("白酒工作台"));
+		assertEquals("打开序列", BaijiuHandoffMessages.openSequenceLabel(true));
+		assertEquals("Open sequence", BaijiuHandoffMessages.openSequenceLabel(false));
+		assertTrue(AcquisitionMessages.saveSuccessStatus("/tmp/a.ocb", true, true).contains("结果"));
+		assertFalse(AcquisitionMessages.saveSuccessStatus("/tmp/a.ocb", true, true).contains("白酒"));
 	}
 
 	@Test

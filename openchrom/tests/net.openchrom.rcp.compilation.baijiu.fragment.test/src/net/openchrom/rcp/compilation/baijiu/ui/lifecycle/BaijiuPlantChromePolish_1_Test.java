@@ -97,7 +97,7 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertTrue(chrome.contains("return \"反控\""));
 		assertTrue(chrome.contains("return \"开始分析\""));
 		assertTrue(chrome.contains("return \"推荐积分\""));
-		assertTrue(chrome.contains("return \"定量/白酒分析\""));
+		assertTrue(chrome.contains("return ANALYSIS_LABEL_ZH;"));
 		assertTrue(chrome.contains("return \"报告\""));
 		assertEqualsEpoch(chrome);
 	}

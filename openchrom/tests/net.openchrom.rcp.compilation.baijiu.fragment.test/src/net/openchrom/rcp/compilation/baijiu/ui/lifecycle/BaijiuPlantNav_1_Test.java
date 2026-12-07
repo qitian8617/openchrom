@@ -28,7 +28,7 @@ public class BaijiuPlantNav_1_Test {
 
 		List<Section> sections = BaijiuPlantNav.primarySections();
 		assertEquals(6, sections.size());
-		assertEquals(List.of("连接与采集", "方法包", "校正", "序列与批跑", "定量结果 / QC", "报告"), sections.stream().map(Section::label).toList());
+		assertEquals(List.of("连接与采集", "方法", "校正", "序列", "结果", "报告"), sections.stream().map(Section::label).toList());
 		assertFalse(sections.contains(Section.MAINTENANCE));
 		assertTrue(Section.MAINTENANCE.maintenance());
 		assertEquals("维护", BaijiuPlantNav.maintenanceSection().label());
@@ -161,7 +161,7 @@ public class BaijiuPlantNav_1_Test {
 		assertTrue(BaijiuPlantNav.targets(Section.MAINTENANCE).get(4).secondary());
 		assertEquals(Section.MAINTENANCE, BaijiuPlantNav.sectionForLegacyLabel("工程师/维护模式"));
 		assertEquals(Section.MAINTENANCE, BaijiuPlantNav.sectionForLegacyLabel("高级处理"));
-		assertEquals(List.of("连接与采集", "方法包", "校正", "序列与批跑", "定量结果 / QC", "报告"), BaijiuPlantNav.primarySections().stream().map(Section::label).toList());
+		assertEquals(List.of("连接与采集", "方法", "校正", "序列", "结果", "报告"), BaijiuPlantNav.primarySections().stream().map(Section::label).toList());
 		String idle = BaijiuPlantStatus.statusLine(false, false, "—");
 		assertTrue(idle.contains("连接"));
 		assertTrue(idle.contains("火焰"));

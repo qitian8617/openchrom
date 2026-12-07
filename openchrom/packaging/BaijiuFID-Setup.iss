@@ -33,7 +33,7 @@
 #define SourceRoot "E:\OpenChrom\baijiu-fid-workstation"
 #endif
 
-#define MyAppName "白酒 FID 工作站"
+#define MyAppName "莱恩德气相色谱工作站"
 #define MyAppVersion "1.6.32"
 #define MyAppExeName "baijiu-fid.exe"
 
@@ -41,7 +41,7 @@
 AppId={{7C4E9A21-6B18-4F0D-9E55-3A8C1D0B6F42}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppPublisher=OpenChrom
+AppPublisher=莱恩德
 ; {sd}\BaijiuFID is C:\BaijiuFID when Windows is on C: (D:\BaijiuFID when
 ; Windows is on D:). UsePreviousAppDir=no so a failed install under
 ; Program Files is not reused.

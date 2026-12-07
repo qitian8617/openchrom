@@ -27,7 +27,7 @@ public final class BaijiuReportSupport {
 	public static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
 	public static final DateTimeFormatter GENERATED_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-	public static final String TITLE = "\u767d\u9152\u6c14\u76f8\u8272\u8c31\u5206\u6790\u62a5\u544a";
+	public static final String TITLE = "\u6c14\u76f8\u8272\u8c31\u5206\u6790\u62a5\u544a";
 	public static final String SECTION_SAMPLE = "\u6837\u54c1\u4fe1\u606f";
 	public static final String SECTION_METHOD = "\u65b9\u6cd5\u6458\u8981";
 	public static final String SECTION_CHROMATOGRAM = "\u8c31\u56fe\u7f29\u7565";

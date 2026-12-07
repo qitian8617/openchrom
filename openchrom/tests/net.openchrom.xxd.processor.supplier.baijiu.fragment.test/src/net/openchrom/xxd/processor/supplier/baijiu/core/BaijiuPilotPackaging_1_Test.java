@@ -130,8 +130,9 @@ public class BaijiuPilotPackaging_1_Test {
 		Path product = locate("openchrom/products/net.openchrom.rcp.compilation.baijiu.product/openchrom.compilation.baijiu.product", "products/net.openchrom.rcp.compilation.baijiu.product/openchrom.compilation.baijiu.product");
 		assertNotNull(product, "dedicated Baijiu .product should exist");
 		String xml = Files.readString(product, StandardCharsets.UTF_8);
-		assertTrue(xml.contains("name=\"\u767d\u9152 FID \u5de5\u4f5c\u7ad9\""), xml);
-		assertTrue(xml.contains("-Dapplication.name=\u767d\u9152FID\u5de5\u4f5c\u7ad9"), xml);
+		assertTrue(xml.contains("name=\"\u83b1\u6069\u5fb7\u6c14\u76f8\u8272\u8c31\u5de5\u4f5c\u7ad9\""), xml);
+		assertTrue(xml.contains("-Dapplication.name=\u83b1\u6069\u5fb7\u6c14\u76f8\u8272\u8c31\u5de5\u4f5c\u7ad9"), xml);
+		assertFalse(xml.contains("name=\"\u767d\u9152 FID \u5de5\u4f5c\u7ad9\""), xml);
 		assertTrue(!xml.contains("-Dapplication.name=\u767d\u9152 FID"), xml);
 		assertLauncherArgsHaveNoUnquotedSpaces(xml, "vmArgs");
 		assertLauncherArgsHaveNoUnquotedSpaces(xml, "programArgs");
