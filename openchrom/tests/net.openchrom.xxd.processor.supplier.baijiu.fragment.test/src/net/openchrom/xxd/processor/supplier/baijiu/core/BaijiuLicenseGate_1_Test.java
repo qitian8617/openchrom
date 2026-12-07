@@ -96,6 +96,7 @@ public class BaijiuLicenseGate_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings));
 		assertFalse(BaijiuLicenseGate.allowsQuantifyAndReport("", ON_PILOT_DAY));
 	}

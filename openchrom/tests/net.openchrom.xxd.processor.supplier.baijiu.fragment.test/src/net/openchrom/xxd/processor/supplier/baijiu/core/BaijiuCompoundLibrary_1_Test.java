@@ -85,6 +85,7 @@ public class BaijiuCompoundLibrary_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("acetaldehyde", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		settings.setGb2757Target("acetaldehyde", true);
 		assertTrue(settings.isGb2757Target(BaijiuCatalog.byId("acetaldehyde")));
 		assertFalse(settings.isGb2757Target(BaijiuCatalog.byId("methanol")));
@@ -139,6 +140,7 @@ public class BaijiuCompoundLibrary_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		return settings;
 	}
 

@@ -33,6 +33,7 @@ public class BaijiuMultipointCalibration_1_Test {
 	public void demoThreePointsFitMethanolAndEstersAndAllowQuantify() {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, BaijiuMultipointCalibration.PILOT_IDS.toArray(new String[0]));
 		ChromatogramCSD mix = mixChromatogram();
 		String message = BaijiuMultipointCalibration.addDemoPoints(mix, settings);
 		assertEquals(3, settings.getCalibrationPoints().size(), message);
@@ -81,6 +82,7 @@ public class BaijiuMultipointCalibration_1_Test {
 	public void singlePointCalibrateStillWorksAsFallback() {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, BaijiuMultipointCalibration.PILOT_IDS.toArray(new String[0]));
 		ChromatogramCSD mix = mixChromatogram();
 		BaijiuMultipointCalibration.addPoint(mix, settings, 1.0d, "keep-point", false);
 		String calibrated = BaijiuAnalysisEngine.calibrate(mix, settings);
@@ -107,6 +109,7 @@ public class BaijiuMultipointCalibration_1_Test {
 	public void quantifyUsesCurveInverseWithNonZeroIntercept() {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, BaijiuCatalog.METHANOL_ID);
 		BaijiuLinearFit fit = BaijiuLinearFit.stored(3, 2.0d, 0.2d, 1.0d, 1.0d);
 		settings.getCalibrationFits().put(BaijiuCatalog.METHANOL_ID, fit);
 		settings.getResponseFactors().put(BaijiuCatalog.METHANOL_ID, fit.getEffectiveRf());
@@ -124,6 +127,7 @@ public class BaijiuMultipointCalibration_1_Test {
 	public void changingPointsInvalidatesFitsAndPilotResponseFactors() {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, BaijiuMultipointCalibration.PILOT_IDS.toArray(new String[0]));
 		ChromatogramCSD mix = mixChromatogram();
 		BaijiuMultipointCalibration.addDemoPoints(mix, settings);
 		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings));
@@ -162,6 +166,7 @@ public class BaijiuMultipointCalibration_1_Test {
 	public void singlePointCalibrationRemovesPreviousMultipointFit() {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, BaijiuMultipointCalibration.PILOT_IDS.toArray(new String[0]));
 		settings.getCalibrationFits().put(BaijiuCatalog.METHANOL_ID, BaijiuLinearFit.stored(3, 2.0d, 0.2d, 1.0d, 1.0d));
 		String message = BaijiuAnalysisEngine.calibrate(mixChromatogram(), settings);
 		assertTrue(message.contains("RF"), message);

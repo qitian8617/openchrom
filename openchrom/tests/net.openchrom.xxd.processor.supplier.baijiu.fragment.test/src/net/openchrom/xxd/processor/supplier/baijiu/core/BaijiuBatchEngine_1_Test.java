@@ -33,6 +33,7 @@ public class BaijiuBatchEngine_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		ChromatogramCSD one = chromatogram("LD-A", 180.0d);
 		ChromatogramCSD two = chromatogram("LD-B", 180.0d);
 		BaijiuSampleInfo template = new BaijiuSampleInfo();

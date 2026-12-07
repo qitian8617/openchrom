@@ -186,6 +186,7 @@ public class BaijiuMethodIO_1_Test {
 		settings.getInstrumentRtMin().put("methanol", 9.99d);
 		settings.getMixGramsPerLiter().put("methanol", 99.0d);
 		settings.getResponseFactors().put("methanol", 1.23d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		settings.getManualAssignmentsRtMin().put("methanol", 2.5d);
 		BaijiuCalibrationPoint leftover = new BaijiuCalibrationPoint();
 		leftover.setLabel("stale");
@@ -242,6 +243,7 @@ public class BaijiuMethodIO_1_Test {
 	public void calibratedMethodExportImportStillQuantifies(@TempDir Path dir) throws Exception {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, "methanol");
 		String calibrated = BaijiuAnalysisEngine.calibrate(mixChromatogram(), settings);
 		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings), calibrated);
 		Path file = dir.resolve("calibrated-nongxiang.bjm");
@@ -264,6 +266,7 @@ public class BaijiuMethodIO_1_Test {
 	public void multipointCalibrationRoundTripsInBjm(@TempDir Path dir) throws Exception {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, BaijiuMultipointCalibration.PILOT_IDS.toArray(new String[0]));
 		String demo = BaijiuMultipointCalibration.addDemoPoints(mixChromatogramWithEsters(), settings);
 		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings), demo);
 		assertEquals(3, settings.getCalibrationPoints().size());

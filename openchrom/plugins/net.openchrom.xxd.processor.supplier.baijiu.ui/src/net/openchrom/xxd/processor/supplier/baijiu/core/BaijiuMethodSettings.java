@@ -507,8 +507,10 @@ public final class BaijiuMethodSettings {
 	}
 
 	/**
-	 * Mix-standard gate still requires an RF for this compound (no bypass).
-	 * Uses the GB 2757 target when one is marked; otherwise catalog methanol.
+	 * GB 2757 target when one is marked, otherwise the first quantified
+	 * component on an explicit method, otherwise catalog methanol. The
+	 * quantitation gate does not consult this; it requires a response factor
+	 * on every quantified component.
 	 */
 	public BaijiuCompound calibrationRequiredCompound() {
 
@@ -608,7 +610,7 @@ public final class BaijiuMethodSettings {
 
 	public boolean hasResponseFactor(String compoundId) {
 
-		return BaijiuCalibrationGate.isValidResponseFactor(responseFactors.get(compoundId));
+		return BaijiuCalibrationGate.isValidResponseFactor(this, responseFactors.get(compoundId));
 	}
 
 	public double injectedIstdGramsPerLiter() {

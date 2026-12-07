@@ -26,6 +26,7 @@ import org.eclipse.chemclipse.csd.model.implementation.ScanCSD;
 import org.eclipse.chemclipse.model.core.IPeakIntensityValues;
 import org.eclipse.chemclipse.model.implementation.IntegrationEntry;
 import org.eclipse.chemclipse.model.implementation.PeakIntensityValues;
+import org.eclipse.chemclipse.model.quantitation.IQuantitationEntry;
 import org.junit.jupiter.api.Test;
 
 public class BaijiuAnalysisEngine_1_Test {
@@ -35,6 +36,7 @@ public class BaijiuAnalysisEngine_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		ChromatogramCSD chromatogram = new ChromatogramCSD();
 		addScans(chromatogram);
 		chromatogram.getPeaks().add(peak(chromatogram, 2.718d, 180.0d));
@@ -71,7 +73,7 @@ public class BaijiuAnalysisEngine_1_Test {
 		assertTrue(result.getRows().isEmpty());
 		assertTrue(result.getGb2757Result() == null);
 		assertTrue(result.getMessage().contains("\u65e0\u6cd5\u5b9a\u91cf"));
-		assertTrue(result.getMessage().contains("\u6df7\u6807\u6821\u6b63"));
+		assertTrue(result.getMessage().contains("\u5c1a\u672a\u6821\u6b63"));
 		assertTrue(result.getMessage().contains("\u672a\u6821\u6b63"));
 		assertTrue(result.getMessage().contains("Cannot quantify"));
 		BaijiuAnalysisEngine.applyToChromatogram(chromatogram, result, demoSample());
@@ -95,6 +97,7 @@ public class BaijiuAnalysisEngine_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(sampleChromatogram(180.0d, 0.0d), demoSample(), settings);
 		assertFalse(result.isSuccess());
 		assertTrue(result.getMessage().contains("\u5185\u6807") && (result.getMessage().contains("0") || result.getMessage().contains("\u79ef\u5206") || result.getMessage().contains("\u5339\u914d")), result.getMessage());
@@ -105,6 +108,7 @@ public class BaijiuAnalysisEngine_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		ChromatogramCSD chromatogram = sampleChromatogram(180.0d, 1600.0d);
 		chromatogram.getPeaks().remove(0);
 		assertMethanolUnjudged(BaijiuAnalysisEngine.quantify(chromatogram, demoSample(), settings));
@@ -115,6 +119,7 @@ public class BaijiuAnalysisEngine_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		assertMethanolUnjudged(BaijiuAnalysisEngine.quantify(sampleChromatogram(0.0d, 1600.0d), demoSample(), settings));
 	}
 
@@ -123,6 +128,7 @@ public class BaijiuAnalysisEngine_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		assertMethanolUnjudged(BaijiuAnalysisEngine.quantify(sampleChromatogram(Double.POSITIVE_INFINITY, 1600.0d), demoSample(), settings));
 	}
 
@@ -144,16 +150,118 @@ public class BaijiuAnalysisEngine_1_Test {
 	public void calibrateThenQuantifyAllowsSample() {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, "methanol");
 		ChromatogramCSD mix = sampleChromatogram(800.0d, 1000.0d);
 		String calibrated = BaijiuAnalysisEngine.calibrate(mix, settings);
 		assertTrue(calibrated.contains("RF"), calibrated);
 		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings), calibrated);
 		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(sampleChromatogram(180.0d, 1600.0d), demoSample(), settings);
 		assertTrue(result.isSuccess(), result.getMessage());
-		assertEquals(0.29227698237885463d, row(result, "methanol").getConcentrationGL(), 1.0e-12d);
+		double mixGl = settings.mixGramsPerLiter(BaijiuCatalog.byId("methanol"));
+		double handRf = (mixGl / settings.getMixIstdGramsPerLiter()) * (1000.0d / 800.0d);
+		double hand = handRf * settings.injectedIstdGramsPerLiter() * (180.0d / 1600.0d);
+		assertEquals(0.29227698237885463d, hand, 1.0e-12d);
+		assertEquals(hand, row(result, "methanol").getConcentrationGL(), 1.0e-12d);
 		assertEquals(0.3632d, settings.getMixIstdGramsPerLiter(), 1.0e-12d);
 		assertEquals(1.6d, settings.injectedIstdGramsPerLiter(), 1.0e-12d);
 		assertTrue(result.getGb2757Result().isJudged());
+	}
+
+	@Test
+	public void externalStandardMatchesHandCalculation() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = settings.addComponent("Alpha", 1.20d, 0.05d, true);
+		BaijiuCompound beta = settings.addComponent("Beta", 2.40d, 0.05d, true);
+		BaijiuCompound gamma = settings.addComponent("Gamma", 3.60d, 0.05d, true);
+		settings.getMixGramsPerLiter().put(alpha.getId(), 2.0d);
+		settings.getMixGramsPerLiter().put(beta.getId(), 1.5d);
+		settings.getMixGramsPerLiter().put(gamma.getId(), 0.8d);
+		assertTrue(BaijiuCalibrationGate.isExternalStandard(settings));
+		String calibrated = BaijiuAnalysisEngine.calibrate(customChromatogram(400.0d, 300.0d, 200.0d), settings);
+		assertTrue(calibrated.contains("\u5916\u6807"), calibrated);
+		double alphaRf = 2.0d / 400.0d;
+		double betaRf = 1.5d / 300.0d;
+		double gammaRf = 0.8d / 200.0d;
+		assertEquals(alphaRf, settings.responseFactor(alpha.getId()), 0.0d);
+		assertEquals(betaRf, settings.responseFactor(beta.getId()), 0.0d);
+		assertEquals(gammaRf, settings.responseFactor(gamma.getId()), 0.0d);
+		ChromatogramCSD sample = customChromatogram(100.0d, 600.0d, 50.0d);
+		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(sample, demoSample(), settings);
+		assertTrue(result.isSuccess(), result.getMessage());
+		assertEquals(BaijiuAnalysisEngine.ESTD_METHOD, result.getCalibrationMethodLabel());
+		assertEquals(alphaRf * 100.0d, row(result, alpha.getId()).getConcentrationGL(), 1.0e-12d);
+		assertEquals(betaRf * 600.0d, row(result, beta.getId()).getConcentrationGL(), 1.0e-12d);
+		assertEquals(gammaRf * 50.0d, row(result, gamma.getId()).getConcentrationGL(), 1.0e-12d);
+		assertEquals(0.5d, row(result, alpha.getId()).getConcentrationGL(), 1.0e-12d);
+		assertEquals(3.0d, row(result, beta.getId()).getConcentrationGL(), 1.0e-12d);
+		assertEquals(0.2d, row(result, gamma.getId()).getConcentrationGL(), 1.0e-12d);
+		BaijiuAnalysisEngine.applyToChromatogram(sample, result, demoSample());
+		IQuantitationEntry written = sample.getPeaks().get(0).getQuantitationEntries().get(0);
+		assertEquals(BaijiuAnalysisEngine.ESTD_METHOD, written.getCalibrationMethod());
+		assertEquals(0.5d, written.getConcentration(), 1.0e-12d);
+	}
+
+	@Test
+	public void externalStandardAcceptsSmallAreaResponseFactor() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = settings.addComponent("Alpha", 1.20d, 0.05d, true);
+		settings.getMixGramsPerLiter().put(alpha.getId(), 0.5d);
+		assertTrue(BaijiuAnalysisEngine.calibrate(customChromatogram(1_000_000.0d, 0.0d, 0.0d), settings).contains("\u5916\u6807"));
+		double handRf = 0.5d / 1_000_000.0d;
+		assertEquals(handRf, settings.responseFactor(alpha.getId()), 0.0d);
+		assertTrue(handRf < BaijiuCalibrationGate.MIN_RF);
+		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings));
+		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(customChromatogram(250_000.0d, 0.0d, 0.0d), demoSample(), settings);
+		assertTrue(result.isSuccess(), result.getMessage());
+		assertEquals(handRf * 250_000.0d, row(result, alpha.getId()).getConcentrationGL(), 1.0e-12d);
+		assertEquals(0.125d, row(result, alpha.getId()).getConcentrationGL(), 1.0e-12d);
+	}
+
+	@Test
+	public void missingExternalResponseFactorBlocksQuantitation() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = settings.addComponent("Alpha", 1.20d, 0.05d, true);
+		BaijiuCompound beta = settings.addComponent("Beta", 2.40d, 0.05d, true);
+		settings.getMixGramsPerLiter().put(alpha.getId(), 2.0d);
+		settings.getMixGramsPerLiter().put(beta.getId(), 1.5d);
+		BaijiuAnalysisEngine.calibrate(customChromatogram(400.0d, 300.0d, 0.0d), settings);
+		settings.getResponseFactors().remove(beta.getId());
+		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(customChromatogram(100.0d, 600.0d, 0.0d), demoSample(), settings);
+		assertFalse(result.isSuccess(), result.getMessage());
+		assertTrue(result.getRows().isEmpty());
+		assertTrue(result.getMessage().contains("Beta"), result.getMessage());
+		assertTrue(result.getMessage().contains("Cannot quantify"), result.getMessage());
+	}
+
+	@Test
+	public void externalStandardIgnoresAnInternalStandardCurve() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = settings.addComponent("Alpha", 1.20d, 0.05d, true);
+		settings.getResponseFactors().put(alpha.getId(), 0.005d);
+		settings.getCalibrationFits().put(alpha.getId(), BaijiuLinearFit.stored(3, 2.0d, 0.2d, 1.0d, 99.0d));
+		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(customChromatogram(100.0d, 0.0d, 0.0d), demoSample(), settings);
+		assertTrue(result.isSuccess(), result.getMessage());
+		assertEquals(0.5d, row(result, alpha.getId()).getConcentrationGL(), 1.0e-12d);
+	}
+
+	private static ChromatogramCSD customChromatogram(double alphaArea, double betaArea, double gammaArea) {
+
+		ChromatogramCSD chromatogram = new ChromatogramCSD();
+		addScans(chromatogram);
+		if(alphaArea > 0.0d) {
+			chromatogram.getPeaks().add(peak(chromatogram, 1.20d, alphaArea));
+		}
+		if(betaArea > 0.0d) {
+			chromatogram.getPeaks().add(peak(chromatogram, 2.40d, betaArea));
+		}
+		if(gammaArea > 0.0d) {
+			chromatogram.getPeaks().add(peak(chromatogram, 3.60d, gammaArea));
+		}
+		return chromatogram;
 	}
 
 	private static BaijiuSampleInfo demoSample() {

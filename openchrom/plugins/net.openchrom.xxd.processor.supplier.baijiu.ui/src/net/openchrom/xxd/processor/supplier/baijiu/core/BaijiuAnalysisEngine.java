@@ -29,13 +29,20 @@ public final class BaijiuAnalysisEngine {
 	public static final String IDENTIFIER = "Baijiu RT";
 	public static final String QUANT_GROUP = "Baijiu";
 	public static final String CONCENTRATION_UNIT = "g/L";
+	/**
+	 * ChemClipse {@code CalibrationMethod} has no ESTD constant. Single-point
+	 * external standard is stored under this label.
+	 */
+	public static final String ESTD_METHOD = "ESTD";
 
 	private BaijiuAnalysisEngine() {
 	}
 
 	/**
-	 * Single-point mix-standard RF from the current chromatogram (legacy / 1-needle
-	 * fallback). Multi-point linear fit is {@link BaijiuMultipointCalibration}.
+	 * Single-point RF from the current standard chromatogram. No internal
+	 * standard writes {@code RF = C_std / A_std}. A designated internal
+	 * standard keeps the existing ratio. Multi-point linear fit is
+	 * {@link BaijiuMultipointCalibration}.
 	 */
 	public static String calibrate(IChromatogram chromatogram, BaijiuMethodSettings settings) {
 
@@ -47,6 +54,9 @@ public final class BaijiuAnalysisEngine {
 			return "\u5f53\u524d\u8c31\u56fe\u6ca1\u6709\u5cf0\u3002\u8bf7\u5148\u70b9\u300c\u63a8\u8350\u79ef\u5206\u300d\uff0c\u6216\u624b\u52a8\u505a\u5cf0\u68c0\u6d4b\u548c\u79ef\u5206\u3002";
 		}
 		PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks, settings);
+		if(BaijiuCalibrationGate.isExternalStandard(settings)) {
+			return calibrateExternal(settings, matchResult);
+		}
 		BaijiuCompound istdCompound = settings.internalStandard();
 		if(istdCompound == null) {
 			return "\u65b9\u6cd5\u6ca1\u6709\u5185\u6807\uff0c\u65e0\u6cd5\u6309\u5185\u6807\u6cd5\u6821\u6b63\u3002";
@@ -106,6 +116,52 @@ public final class BaijiuAnalysisEngine {
 		return message.toString();
 	}
 
+	private static String calibrateExternal(BaijiuMethodSettings settings, PeakMatchResult matchResult) {
+
+		int calibrated = 0;
+		List<String> missing = new ArrayList<>();
+		for(BaijiuCompound compound : settings.components()) {
+			if(compound.isInternalStandard() || !settings.isQuantified(compound)) {
+				continue;
+			}
+			MatchedPeak match = matchResult.get(compound.getId());
+			if(match == null) {
+				missing.add(settings.displayName(compound));
+				continue;
+			}
+			settings.getInstrumentRtMin().put(compound.getId(), match.getRetentionTimeMin());
+			if(!PeakMatcher.hasIntegratedArea(match.getPeak())) {
+				missing.add(settings.displayName(compound) + "(\u672a\u79ef\u5206)");
+				continue;
+			}
+			double mix = settings.mixGramsPerLiter(compound);
+			if(!(mix > 0.0d) || !Double.isFinite(mix)) {
+				missing.add(settings.displayName(compound) + "(\u672a\u586b\u5199\u6807\u51c6\u6d53\u5ea6)");
+				continue;
+			}
+			double rf = ExternalStandardMath.responseFactor(mix, match.getArea());
+			if(BaijiuCalibrationGate.isValidExternalResponseFactor(rf)) {
+				settings.getCalibrationFits().remove(compound.getId());
+				settings.getResponseFactors().put(compound.getId(), rf);
+				calibrated++;
+			} else {
+				missing.add(settings.displayName(compound) + "(RF\u65e0\u6548)");
+			}
+		}
+		if(calibrated == 0) {
+			return "\u6ca1\u6709\u53ef\u7528\u7684\u6807\u51c6\u5cf0\u7528\u4e8e\u8ba1\u7b97\u5916\u6807 RF\u3002\u8bf7\u786e\u8ba4\u52fe\u9009\u5b9a\u91cf\u3001\u6807\u51c6\u6d53\u5ea6\u548c\u5cf0\u9762\u79ef\u3002";
+		}
+		StringBuilder message = new StringBuilder();
+		message.append("\u5df2\u6309\u5355\u70b9\u5916\u6807\u66f4\u65b0 ").append(calibrated).append(" \u4e2a\u7ec4\u5206\u7684 RF\uff08RF = \u6807\u51c6\u6d53\u5ea6 / \u6807\u51c6\u5cf0\u9762\u79ef\uff09\u3002");
+		if(!missing.isEmpty()) {
+			message.append(" \u672a\u6821\u6b63\uff1a").append(String.join("\u3001", missing)).append("\u3002");
+		}
+		if(!matchResult.getUnmatched().isEmpty()) {
+			message.append(" \u5c1a\u6709 ").append(matchResult.getUnmatched().size()).append(" \u4e2a\u672a\u5339\u914d\u5cf0\uff0c\u53ef\u5728\u300c\u5cf0\u5339\u914d\u300d\u9875\u624b\u52a8\u6307\u5b9a\u3002");
+		}
+		return message.toString();
+	}
+
 	public static BaijiuAnalysisResult quantify(IChromatogram chromatogram, BaijiuSampleInfo sample, BaijiuMethodSettings settings) {
 
 		if(chromatogram == null) {
@@ -115,8 +171,9 @@ public final class BaijiuAnalysisEngine {
 		if(peaks == null || peaks.isEmpty()) {
 			return BaijiuAnalysisResult.failure("\u5f53\u524d\u8c31\u56fe\u6ca1\u6709\u5cf0\u3002\u8bf7\u5148\u70b9\u300c\u63a8\u8350\u79ef\u5206\u300d\uff0c\u6216\u624b\u52a8\u505a\u5cf0\u68c0\u6d4b\u548c\u79ef\u5206\u3002");
 		}
-		double cIstd = settings.injectedIstdGramsPerLiter();
-		if(!(cIstd > 0.0d) || !Double.isFinite(cIstd)) {
+		boolean external = BaijiuCalibrationGate.isExternalStandard(settings);
+		double cIstd = external ? Double.NaN : settings.injectedIstdGramsPerLiter();
+		if(!external && (!(cIstd > 0.0d) || !Double.isFinite(cIstd))) {
 			return BaijiuAnalysisResult.failure("\u5185\u6807\u8fdb\u6837\u6d53\u5ea6\u65e0\u6548\uff0c\u8bf7\u68c0\u67e5\u8d2e\u5907\u6db2\u6d53\u5ea6\u548c\u52a0\u5165\u4f53\u79ef\u3002");
 		}
 		if(sample != null && sample.hasBlockingErrors()) {
@@ -127,16 +184,19 @@ public final class BaijiuAnalysisEngine {
 			return BaijiuAnalysisResult.failure(calibrationBlock);
 		}
 		PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks, settings);
-		BaijiuCompound istdCompound = settings.internalStandard();
-		if(istdCompound == null) {
-			return BaijiuAnalysisResult.failure("\u65b9\u6cd5\u6ca1\u6709\u5185\u6807\uff0c\u65e0\u6cd5\u6309\u5185\u6807\u6cd5\u5b9a\u91cf\u3002");
-		}
-		MatchedPeak istd = matchResult.get(istdCompound.getId());
-		if(istd == null) {
-			return BaijiuAnalysisResult.failure("\u672a\u5339\u914d\u5230\u5185\u6807\u5cf0\uff08" + settings.getIstdName() + "\uff09\u3002\u53ef\u5728\u300c\u5cf0\u5339\u914d\u300d\u9875\u624b\u52a8\u6307\u5b9a\u3002");
-		}
-		if(!PeakMatcher.hasIntegratedArea(istd.getPeak())) {
-			return BaijiuAnalysisResult.failure("\u5185\u6807\u5cf0\u9762\u79ef\u4e3a 0\uff0c\u8bf7\u5148\u79ef\u5206\u3002");
+		MatchedPeak istd = null;
+		if(!external) {
+			BaijiuCompound istdCompound = settings.internalStandard();
+			if(istdCompound == null) {
+				return BaijiuAnalysisResult.failure("\u65b9\u6cd5\u6ca1\u6709\u5185\u6807\uff0c\u65e0\u6cd5\u6309\u5185\u6807\u6cd5\u5b9a\u91cf\u3002");
+			}
+			istd = matchResult.get(istdCompound.getId());
+			if(istd == null) {
+				return BaijiuAnalysisResult.failure("\u672a\u5339\u914d\u5230\u5185\u6807\u5cf0\uff08" + settings.getIstdName() + "\uff09\u3002\u53ef\u5728\u300c\u5cf0\u5339\u914d\u300d\u9875\u624b\u52a8\u6307\u5b9a\u3002");
+			}
+			if(!PeakMatcher.hasIntegratedArea(istd.getPeak())) {
+				return BaijiuAnalysisResult.failure("\u5185\u6807\u5cf0\u9762\u79ef\u4e3a 0\uff0c\u8bf7\u5148\u79ef\u5206\u3002");
+			}
 		}
 		List<String> warnings = new ArrayList<>();
 		if(sample != null) {
@@ -168,17 +228,11 @@ public final class BaijiuAnalysisEngine {
 				remark = "\u672a\u5339\u914d";
 			} else if(!PeakMatcher.hasIntegratedArea(match.getPeak())) {
 				remark = "\u672a\u79ef\u5206";
-			} else if(!BaijiuCalibrationGate.isValidResponseFactor(rf)) {
+			} else if(!BaijiuCalibrationGate.isValidResponseFactor(settings, rf)) {
 				remark = "\u672a\u6821\u6b63";
 				warnings.add(settings.displayName(compound) + "\u5c1a\u672a\u6821\u6b63");
 			} else {
-				BaijiuLinearFit fit = settings.getCalibrationFits().get(compound.getId());
-				double value;
-				if(fit != null && fit.isValid()) {
-					value = (area / istd.getArea() - fit.getIntercept()) / fit.getSlope();
-				} else {
-					value = InternalStandardMath.concentrationGramsPerLiter(rf, cIstd, area, istd.getArea());
-				}
+				double value = concentration(external, rf, area, cIstd, istd, settings.getCalibrationFits().get(compound.getId()));
 				if(value >= 0.0d && Double.isFinite(value)) {
 					concentration = value;
 					remark = "";
@@ -208,7 +262,27 @@ public final class BaijiuAnalysisEngine {
 		if(!matchResult.getUnmatched().isEmpty()) {
 			warnings.add("\u5c1a\u6709 " + matchResult.getUnmatched().size() + " \u4e2a\u672a\u5339\u914d\u5cf0");
 		}
-		return new BaijiuAnalysisResult(true, "\u5b9a\u91cf\u5b8c\u6210\u3002", flagged, matchResult.getUnmatched(), gb2757, chromatogram, cIstd, warnings);
+		String done = external ? "\u5b9a\u91cf\u5b8c\u6210\uff08\u5355\u70b9\u5916\u6807\uff09\u3002" : "\u5b9a\u91cf\u5b8c\u6210\u3002";
+		String methodLabel = external ? ESTD_METHOD : CalibrationMethod.ISTD.label();
+		return new BaijiuAnalysisResult(true, done, flagged, matchResult.getUnmatched(), gb2757, chromatogram, cIstd, warnings, methodLabel);
+	}
+
+	private static double concentration(boolean external, Double responseFactor, double area, double injectedIstd, MatchedPeak istd, BaijiuLinearFit fit) {
+
+		if(responseFactor == null) {
+			return Double.NaN;
+		}
+		double rf = responseFactor.doubleValue();
+		if(external) {
+			return ExternalStandardMath.concentrationGramsPerLiter(rf, area);
+		}
+		if(istd == null || !PeakMatcher.hasIntegratedArea(istd.getPeak())) {
+			return Double.NaN;
+		}
+		if(fit != null && fit.isValid()) {
+			return (area / istd.getArea() - fit.getIntercept()) / fit.getSlope();
+		}
+		return InternalStandardMath.concentrationGramsPerLiter(rf, injectedIstd, area, istd.getArea());
 	}
 
 	public static void applyToChromatogram(IChromatogram chromatogram, BaijiuAnalysisResult result, BaijiuSampleInfo sample) {
@@ -233,7 +307,8 @@ public final class BaijiuAnalysisEngine {
 			removePreviousQuant(peak);
 			if(row.getConcentrationGL() != null && !row.getCompound().isInternalStandard()) {
 				QuantitationEntry entry = new QuantitationEntry(row.getCompound().getName(), QUANT_GROUP, row.getConcentrationGL(), CONCENTRATION_UNIT, row.getArea());
-				entry.setCalibrationMethod(CalibrationMethod.ISTD.label());
+				String methodLabel = result.getCalibrationMethodLabel();
+				entry.setCalibrationMethod(methodLabel == null || methodLabel.isBlank() ? CalibrationMethod.ISTD.label() : methodLabel);
 				entry.setDescription(IDENTIFIER);
 				peak.addQuantitationEntry(entry);
 			}

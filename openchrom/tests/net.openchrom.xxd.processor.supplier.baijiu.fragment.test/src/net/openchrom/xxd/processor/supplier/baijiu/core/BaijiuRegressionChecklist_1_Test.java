@@ -32,6 +32,7 @@ public class BaijiuRegressionChecklist_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		ChromatogramCSD chromatogram = new ChromatogramCSD();
 		for(int i = 1; i <= 800; i++) {
 			ScanCSD scan = new ScanCSD(10.0f);

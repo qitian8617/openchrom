@@ -26,6 +26,7 @@ public final class BaijiuAnalysisResult {
 	private final IChromatogram chromatogram;
 	private final double injectedIstdGL;
 	private final List<String> warnings;
+	private final String calibrationMethodLabel;
 
 	public BaijiuAnalysisResult(boolean success, String message, List<BaijiuQuantRow> rows, Gb2757Result gb2757Result, IChromatogram chromatogram, double injectedIstdGL, List<String> warnings) {
 
@@ -33,6 +34,11 @@ public final class BaijiuAnalysisResult {
 	}
 
 	public BaijiuAnalysisResult(boolean success, String message, List<BaijiuQuantRow> rows, List<IPeak> unmatchedPeaks, Gb2757Result gb2757Result, IChromatogram chromatogram, double injectedIstdGL, List<String> warnings) {
+
+		this(success, message, rows, unmatchedPeaks, gb2757Result, chromatogram, injectedIstdGL, warnings, "ISTD");
+	}
+
+	public BaijiuAnalysisResult(boolean success, String message, List<BaijiuQuantRow> rows, List<IPeak> unmatchedPeaks, Gb2757Result gb2757Result, IChromatogram chromatogram, double injectedIstdGL, List<String> warnings, String calibrationMethodLabel) {
 
 		this.success = success;
 		this.message = message == null ? "" : message;
@@ -42,6 +48,7 @@ public final class BaijiuAnalysisResult {
 		this.chromatogram = chromatogram;
 		this.injectedIstdGL = injectedIstdGL;
 		this.warnings = warnings == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(warnings));
+		this.calibrationMethodLabel = calibrationMethodLabel == null || calibrationMethodLabel.isBlank() ? "ISTD" : calibrationMethodLabel;
 	}
 
 	public static BaijiuAnalysisResult failure(String message) {
@@ -87,5 +94,10 @@ public final class BaijiuAnalysisResult {
 	public List<String> getWarnings() {
 
 		return warnings;
+	}
+
+	public String getCalibrationMethodLabel() {
+
+		return calibrationMethodLabel;
 	}
 }

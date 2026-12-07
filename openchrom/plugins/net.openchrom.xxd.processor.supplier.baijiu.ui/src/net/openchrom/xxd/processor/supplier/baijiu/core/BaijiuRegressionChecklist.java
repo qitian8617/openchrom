@@ -65,7 +65,7 @@ public final class BaijiuRegressionChecklist {
 		if(reportHtml == null || reportHtml.isBlank()) {
 			failures.add("\u62a5\u544a HTML \u672a\u751f\u6210");
 		} else {
-			if(!reportHtml.contains("\u767d\u9152") || !reportHtml.contains("GB 2757")) {
+			if(!reportHtml.contains("\u6c14\u76f8\u8272\u8c31") || !reportHtml.contains("GB 2757")) {
 				failures.add("\u62a5\u544a\u7f3a\u5c11\u5fc5\u8981\u6807\u9898");
 			}
 			if(gb != null && !reportHtml.contains(gb.getVerdictLabel())) {

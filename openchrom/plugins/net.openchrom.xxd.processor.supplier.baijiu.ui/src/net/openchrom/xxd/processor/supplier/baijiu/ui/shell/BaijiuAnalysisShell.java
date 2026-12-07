@@ -277,7 +277,7 @@ public final class BaijiuAnalysisShell {
 			setStatus(BaijiuLicenseGate.statusLine());
 		});
 		addPageAction(rail);
-		BaijiuPlantLayout.hint(root, BaijiuLicenseGate.OPERATOR_HINT + " " + BaijiuCalibrationGate.OPERATOR_HINT + " \u5355\u70b9\u4ecd\u7528\u300c\u7528\u5f53\u524d\u8c31\u56fe\u505a\u6821\u6b63\u300d\uff1b\u7532\u9187+\u4e3b\u916f\u4e5f\u53ef\u5728\u300c\u591a\u70b9\u6821\u6b63\u300d\u9875\u8bb0 \u2265 3 \u70b9\u5e76\u62df\u5408 R\u00b2\u3002");
+		BaijiuPlantLayout.hint(root, BaijiuLicenseGate.OPERATOR_HINT + " " + BaijiuCalibrationGate.OPERATOR_HINT + " \u65e0\u5185\u6807\u65f6\u300c\u7528\u5f53\u524d\u8c31\u56fe\u505a\u6821\u6b63\u300d\u5199\u5355\u70b9\u5916\u6807 RF\uff1b\u6709\u5185\u6807\u65f6\u4ecd\u5199\u5355\u70b9\u5185\u6807\u3002");
 
 		Composite gbGroup = BaijiuPlantLayout.group(root, "GB 2757 \u7532\u9187\u5224\u5b9a", 1);
 		gbVerdict = BaijiuPlantLayout.hint(gbGroup, "");
@@ -1185,7 +1185,7 @@ public final class BaijiuAnalysisShell {
 				mix = parse(editMix.getText());
 				if(!editRf.getText().isBlank()) {
 					rf = Double.valueOf(parse(editRf.getText()));
-					if(!BaijiuCalibrationGate.isValidResponseFactor(rf.doubleValue())) {
+					if(!BaijiuCalibrationGate.isValidResponseFactor(settings, rf)) {
 						throw new IllegalArgumentException("RF 必须是大于 0 的有限数；留空表示清除手工 RF。");
 					}
 				}
@@ -1199,7 +1199,7 @@ public final class BaijiuAnalysisShell {
 				settings.getMixGramsPerLiter().put(selectedCompound.getId(), mix);
 				if(rf == null) {
 					settings.getResponseFactors().remove(selectedCompound.getId());
-				} else if(BaijiuCalibrationGate.isValidResponseFactor(rf.doubleValue())) {
+				} else if(BaijiuCalibrationGate.isValidResponseFactor(settings, rf)) {
 					settings.getResponseFactors().put(selectedCompound.getId(), rf);
 				}
 				settings.setQuantified(selectedCompound.getId(), editQuantify.getSelection());
