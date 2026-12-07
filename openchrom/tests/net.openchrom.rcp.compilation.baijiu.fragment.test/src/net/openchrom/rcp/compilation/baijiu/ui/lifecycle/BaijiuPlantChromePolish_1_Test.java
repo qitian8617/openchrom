@@ -184,8 +184,8 @@ public class BaijiuPlantChromePolish_1_Test {
 
 	private static void assertEqualsEpoch(String chrome) {
 
-		assertTrue(chrome.contains("CHROME_EPOCH = 36"));
-		assertFalse(chrome.contains("CHROME_EPOCH = 37"));
+		assertTrue(chrome.contains("CHROME_EPOCH = 37"));
+		assertFalse(chrome.contains("CHROME_EPOCH = 38"));
 	}
 
 	private static String esc(String hex) {

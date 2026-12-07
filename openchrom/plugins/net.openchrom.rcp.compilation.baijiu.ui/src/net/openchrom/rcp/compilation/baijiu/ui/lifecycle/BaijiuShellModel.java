@@ -35,8 +35,8 @@ import org.eclipse.swt.widgets.Shell;
  * Ensures the plant-home perspective from {@code fragment.e4xmi} is in the
  * live application model. Stale {@code workbench.xmi} or a failed fragment
  * import (Welcome still selected, chrome abort) can leave the sash empty;
- * this rebuilds the left navigation column, the task area above the fixed
- * 谱图/采集 host, and the independent GC console window so gray void is
+ * this rebuilds the left navigation column, the chromatogram host above
+ * the auxiliary task pages, and the independent GC console window so gray void is
  * not steady state. A leftover right 白酒操作 column is folded into the
  * task area.
  */
@@ -666,7 +666,8 @@ public final class BaijiuShellModel {
 	}
 
 	/**
-	 * Navigation column on the left, task pages above the chromatogram host.
+	 * Navigation column on the left. The chromatogram host is the upper,
+	 * larger child of the work column; auxiliary task pages sit under it.
 	 * A stale right 白酒操作 stack is folded into the task area and removed
 	 * from the sash. Safe to call again after a stale {@code workbench.xmi}
 	 * left the CSD editors in the upper stack.
@@ -708,8 +709,8 @@ public final class BaijiuShellModel {
 			chromatogram.setToBeRendered(true);
 		}
 		foldLegacySidebar(workflow, pages, chromatogram);
-		placeInParent(leftSash, pages, true);
-		placeInParent(leftSash, chromatogram, false);
+		placeInParent(leftSash, chromatogram, true);
+		placeInParent(leftSash, pages, false);
 		detachLegacySidebar(workflow);
 		placeInParent(plantSash, nav, true);
 		if(nav == null) {
@@ -769,9 +770,9 @@ public final class BaijiuShellModel {
 	}
 
 	/**
-	 * Workflow pages stay in the upper stack. The empty 谱图/采集 part,
+	 * Workflow pages stay in the auxiliary stack. The empty 谱图/采集 part,
 	 * the parked editor-area placeholder, and CSD editors stay in the
-	 * lower stack.
+	 * chromatogram host.
 	 */
 	static void separatePlantColumns(MPartStack pages, MPartStack chromatogram) {
 

@@ -133,12 +133,13 @@ public final class BaijiuShellParts {
 	}
 
 	/**
-	 * Create only the first-paint plant-home widgets: lower 谱图/采集,
-	 * the selected upper workflow page, and right 白酒操作. Other upper
-	 * workflow tabs stay as CTabItems; their {@code @PostConstruct} runs
-	 * when selected. Does not createGui the ChemClipse editor Area into
-	 * the chromatogram stack. Ends by selecting 白酒操作 on the right and
-	 * 谱图/采集 below (empty-state, or the open CSD tab).
+	 * Create only the first-paint plant-home widgets: the chromatogram
+	 * host and the selected auxiliary page. Other task pages stay as
+	 * CTabItems; their {@code @PostConstruct} runs when selected. Does
+	 * not createGui the ChemClipse editor Area into the chromatogram
+	 * stack. Ends by selecting 谱图/采集 (empty-state, or the open CSD
+	 * tab) and 连接与采集 in the auxiliary stack when nothing else is
+	 * selected.
 	 */
 	public static void forceCreatePlantHomeGuis(MApplication application, EModelService modelService) {
 

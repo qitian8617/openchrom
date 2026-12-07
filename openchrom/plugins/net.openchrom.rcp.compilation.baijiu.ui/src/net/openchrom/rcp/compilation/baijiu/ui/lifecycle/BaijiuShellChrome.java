@@ -60,10 +60,11 @@ import java.util.Set;
  * still finds the button.
  * Every other button, combo, and secondary row in that chrome is removed
  * and its selection listeners are stripped so the dialogs cannot open.
- * Perspective switcher stays hidden. Plant home sash: left column |
- * right fixed 白酒操作 sidebar. The left column is a vertical sash —
- * upper workflow pages (白酒分析 / 推荐积分 / …) and a lower 谱图/采集
- * host that is the only place CSD editors and live acquisition open.
+ * Perspective switcher stays hidden. Plant home sash: left navigation
+ * column, then a vertical work column. The chromatogram host is the
+ * upper, larger area — the only place CSD editors and live acquisition
+ * open. Method, calibration, sequence, results, and report stay in the
+ * lower auxiliary stack and do not replace the chart.
  * Both dividers stay draggable. {@code NoMove} on an
  * {@code MPartSashContainer} makes Eclipse {@code SashLayout} ignore that
  * sash; parts and stacks still use it so tabs cannot be dragged out.
@@ -129,21 +130,26 @@ public final class BaijiuShellChrome {
 	public static final String CHROMATOGRAM_HOME_CONTRIBUTION_URI = "bundleclass://net.openchrom.rcp.compilation.baijiu.ui/net.openchrom.rcp.compilation.baijiu.ui.parts.BaijiuChromatogramHomePart";
 	public static final String PLANT_SASH_ID = "net.openchrom.rcp.compilation.baijiu.ui.partsash.plantHome";
 	/**
-	 * Left column of {@link #PLANT_SASH_ID}. {@code horizontal=false} so
-	 * children stack top (workflow pages) to bottom (chromatogram host).
+	 * Work column of {@link #PLANT_SASH_ID}. {@code horizontal=false} so
+	 * children stack top (chromatogram host) to bottom (auxiliary pages).
 	 * Must not be tagged {@link #NO_MOVE_TAG}: Eclipse {@code SashLayout}
 	 * then refuses to drag this divider.
 	 */
 	public static final String PLANT_LEFT_SASH_ID = "net.openchrom.rcp.compilation.baijiu.ui.partsash.plantLeft";
 	/**
-	 * Content column (task area above the fixed chromatogram) beside the
-	 * navigation column. A positive restored weight is not overwritten.
+	 * Content column beside the navigation column. A positive restored
+	 * weight is not overwritten.
 	 */
 	public static final String PLANT_LEFT_WEIGHT = "8400";
 	public static final String PLANT_NAV_WEIGHT = "1600";
 	public static final String PLANT_RIGHT_WEIGHT = "2600";
-	public static final String PLANT_PAGES_WEIGHT = "5200";
-	public static final String PLANT_CHROMATOGRAM_WEIGHT = "4800";
+	/**
+	 * Auxiliary pages under the chromatogram. Smaller than
+	 * {@link #PLANT_CHROMATOGRAM_WEIGHT} so a form cannot become the
+	 * primary work area.
+	 */
+	public static final String PLANT_PAGES_WEIGHT = "2800";
+	public static final String PLANT_CHROMATOGRAM_WEIGHT = "7200";
 	/**
 	 * Dead #41–#44 right-hand vertical sash (GC stacked above ops tabs).
 	 * Epoch 16 drops it; leftover xmi is hidden like {@link #PLANT_EDITOR_PLACEHOLDER_ID}.
@@ -498,11 +504,10 @@ public final class BaijiuShellChrome {
 	 * OpenChrom red peak) via {@code Shell.setImages} + TrimmedWindow
 	 * {@code iconURI}. Rebuild workbench.xmi so a persisted ChemClipse
 	 * window iconURI cannot stick.
-	 * Epoch 34: left column is a vertical sash. Upper
-	 * {@link #PAGES_STACK_ID} keeps workflow pages; lower
-	 * {@link #CHROMATOGRAM_STACK_ID} is the only CSD / live-acquisition
-	 * host. Rebuild workbench.xmi so a persisted single left stack cannot
-	 * put mix/sample editors back beside 白酒分析.
+	 * Epoch 34: left column is a vertical sash. {@link #PAGES_STACK_ID}
+	 * keeps workflow pages; {@link #CHROMATOGRAM_STACK_ID} is the only
+	 * CSD / live-acquisition host. Rebuild workbench.xmi so a persisted
+	 * single left stack cannot put mix/sample editors back beside 白酒分析.
 	 * Epoch 35: {@code NoMove} on an {@code MPartSashContainer} makes
 	 * Eclipse {@code SashLayout.getSashRects} skip that divider (arrow
 	 * cursor, drag never starts). #91 tagged {@link #PLANT_LEFT_SASH_ID}
@@ -524,11 +529,15 @@ public final class BaijiuShellChrome {
 	 * state, so the epoch stays 35.
 	 * Epoch 36: six primary navigation entries in a left column (连接与采集 /
 	 * 方法包 / 校正 / 序列与批跑 / 定量结果 / QC / 报告) plus a collapsed 维护
-	 * group. The task stack switches; the lower chromatogram host stays.
+	 * group. The task stack switches; the chromatogram host stays.
 	 * The old right 白酒操作 column is folded into 维护. Rebuild
 	 * workbench.xmi so a persisted right sidebar cannot cover the nav.
+	 * Epoch 37: the chromatogram host is the upper, larger work area.
+	 * Method, calibration, sequence, results, and report are the lower
+	 * auxiliary stack. Rebuild workbench.xmi so a persisted form-first
+	 * sash (task pages above a thin 谱图/采集 strip) cannot stick.
 	 */
-	public static final int CHROME_EPOCH = 36;
+	public static final int CHROME_EPOCH = 37;
 	/**
 	 * Ids that must exist on the live model after plant-home reveal. Missing
 	 * any of these is the empty-left / community-button-column failure mode.
@@ -559,8 +568,9 @@ public final class BaijiuShellChrome {
 			GC_HOME_STACK_ID, //
 			GC_HOME_PART_ID);
 	/**
-	 * Upper-left workflow pages. The 谱图/采集 empty state and CSD editors
-	 * stay on {@link #CHROMATOGRAM_STACK_ID}, not in this list.
+	 * Auxiliary workflow pages under the chromatogram. The 谱图/采集 empty
+	 * state and CSD editors stay on {@link #CHROMATOGRAM_STACK_ID}, not
+	 * in this list.
 	 */
 	public static final List<String> LEFT_WORKFLOW_PART_IDS = List.of( //
 			ACQUIRE_HOME_PART_ID, //
