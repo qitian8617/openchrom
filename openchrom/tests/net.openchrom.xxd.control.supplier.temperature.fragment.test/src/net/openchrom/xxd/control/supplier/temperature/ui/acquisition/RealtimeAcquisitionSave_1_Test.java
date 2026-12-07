@@ -137,10 +137,12 @@ public class RealtimeAcquisitionSave_1_Test {
 		assertTrue(chinese.contains("96"), chinese);
 		assertTrue(chinese.contains("9.5"), chinese);
 		assertTrue(chinese.contains("0.100"), chinese);
+		assertTrue(chinese.contains("pA"), chinese);
+		assertFalse(chinese.contains("mV"), chinese);
 		String english = AcquisitionMessages.liveStatus(96, 9500, 0.1f, false);
 		assertTrue(english.contains("Points: 96"), english);
 		assertTrue(english.contains("Time: 9.5"), english);
-		assertTrue(english.contains("Signal: 0.100"), english);
+		assertTrue(english.contains("Signal: 0.100 pA"), english);
 	}
 
 	@Test

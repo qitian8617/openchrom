@@ -11,13 +11,13 @@ package net.openchrom.rcp.compilation.baijiu.ui.parts;
 
 /**
  * Axis frame shown before any chromatogram file or acquisition exists.
- * Signal unit matches the stored trace (mV). There is no empty-frame
- * full scale elsewhere, so Y is 0–50 mV until a run expands it.
+ * Not drawn at launch. When a file or a run is on screen the chart uses
+ * picoamperes. The first live window is 0–50 pA until the signal grows.
  */
 public final class BaijiuEmptyChromatogramFrame {
 
 	public static final String X_TITLE = "\u65f6\u95f4 [min]";
-	public static final String Y_TITLE = "\u5f3a\u5ea6 [mV]";
+	public static final String Y_TITLE = "\u5f3a\u5ea6 [pA]";
 	public static final double Y_MIN = 0d;
 	public static final double Y_MAX = 50d;
 	public static final int DEFAULT_RUN_MIN = 30;

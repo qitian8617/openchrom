@@ -19,10 +19,11 @@ public final class AcquisitionMessages {
 	public static String liveStatus(int totalPoints, int retentionTimeMs, float signal, boolean chinese) {
 
 		double seconds = Math.max(0, retentionTimeMs) / 1000.0;
+		float picoamperes = ChromatogramSignalDisplay.toPicoampere(signal);
 		if(chinese) {
-			return String.format(Locale.ROOT, "采集状态: 采集中 | 点数: %d | 时长: %.1f s | 信号: %.3f mV", totalPoints, seconds, signal);
+			return String.format(Locale.ROOT, "采集状态: 采集中 | 点数: %d | 时长: %.1f s | 信号: %.3f pA", totalPoints, seconds, picoamperes);
 		}
-		return String.format(Locale.ROOT, "Acquisition: Running | Points: %d | Time: %.1f s | Signal: %.3f mV", totalPoints, seconds, signal);
+		return String.format(Locale.ROOT, "Acquisition: Running | Points: %d | Time: %.1f s | Signal: %.3f pA", totalPoints, seconds, picoamperes);
 	}
 
 	public static String saveSuccessTitle(boolean chinese) {

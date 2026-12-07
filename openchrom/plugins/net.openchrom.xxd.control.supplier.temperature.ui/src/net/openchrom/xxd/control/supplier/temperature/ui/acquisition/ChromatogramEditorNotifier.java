@@ -460,7 +460,10 @@ public final class ChromatogramEditorNotifier {
 			}
 		}
 		if(yAxis != null) {
-			org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(selection.getStartAbundance(), selection.getStopAbundance());
+			labelSignalAxis(yAxis);
+			double yMin = ChromatogramSignalDisplay.toPicoampere((float)selection.getStartAbundance());
+			double yMax = ChromatogramSignalDisplay.toPicoampere((float)selection.getStopAbundance());
+			org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(yMin, yMax);
 			org.eclipse.swtchart.Range range = yAxis.getRange();
 			if(range == null || range.lower != desired.lower || range.upper != desired.upper) {
 				yAxis.setRange(desired);
@@ -469,6 +472,22 @@ public final class ChromatogramEditorNotifier {
 		}
 		if(changed) {
 			editor.getChromatogramChart().redraw();
+		}
+	}
+
+	private static void labelSignalAxis(org.eclipse.swtchart.IAxis yAxis) {
+
+		try {
+			org.eclipse.swtchart.ITitle title = yAxis.getTitle();
+			if(title == null) {
+				return;
+			}
+			if(!ChromatogramSignalDisplay.AXIS_TITLE.equals(title.getText())) {
+				title.setText(ChromatogramSignalDisplay.AXIS_TITLE);
+			}
+			title.setVisible(true);
+		} catch(RuntimeException e) {
+			// chart still draws the series
 		}
 	}
 

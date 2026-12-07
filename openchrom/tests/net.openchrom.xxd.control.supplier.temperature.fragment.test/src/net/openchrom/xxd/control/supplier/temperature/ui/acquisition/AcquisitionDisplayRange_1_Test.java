@@ -125,4 +125,17 @@ public class AcquisitionDisplayRange_1_Test {
 		assertEquals(0, AcquisitionDisplayPlan.activeStopMs());
 		AcquisitionDisplayPlan.setLookup(null);
 	}
+
+	@Test
+	public void liveWindowAndStatusUsePicoamperesWithoutRewritingTheStoredSample() {
+
+		assertEquals(1f, ChromatogramSignalDisplay.STORED_TO_PA);
+		assertEquals(0.12f, ChromatogramSignalDisplay.toPicoampere(0.12f), 0.0001f);
+		assertEquals(50f, ChromatogramSignalDisplay.INITIAL_PA);
+		assertEquals(ChromatogramSignalDisplay.INITIAL_PA, AcquisitionDisplayRange.EMPTY_Y_MAX);
+		assertTrue(ChromatogramSignalDisplay.AXIS_TITLE.contains("pA"));
+		assertFalse(ChromatogramSignalDisplay.AXIS_TITLE.contains("mV"));
+		AcquisitionDisplayRange.Axis first = AcquisitionDisplayRange.live(0, 1_000, 0f, 0.2f, 19 * 60_000, null);
+		assertEquals(50f, first.yMax(), 0.01f);
+	}
 }

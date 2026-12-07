@@ -22,8 +22,8 @@ public final class AcquisitionDisplayRange {
 	public static final int MIN_WINDOW_MS = 60_000;
 	/** Empty chart and a run with no method length. */
 	public static final int DEFAULT_RUN_MS = 30 * 60_000;
-	/** Empty chart full scale, in the stored signal unit (mV). */
-	public static final float EMPTY_Y_MAX = 50f;
+	/** First live window, in displayed pA. Same number as {@link ChromatogramSignalDisplay#INITIAL_PA}. */
+	public static final float EMPTY_Y_MAX = ChromatogramSignalDisplay.INITIAL_PA;
 	static final float Y_HEADROOM = 0.25f;
 
 	private AcquisitionDisplayRange() {

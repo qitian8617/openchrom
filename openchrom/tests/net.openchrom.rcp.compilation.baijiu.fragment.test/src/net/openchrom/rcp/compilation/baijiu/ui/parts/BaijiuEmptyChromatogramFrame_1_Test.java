@@ -24,20 +24,22 @@ public class BaijiuEmptyChromatogramFrame_1_Test {
 		assertEquals(30, BaijiuEmptyChromatogramFrame.runMinutes(0));
 		assertEquals(1, BaijiuEmptyChromatogramFrame.runMinutes(1));
 		assertEquals("\u65f6\u95f4 [min]", BaijiuEmptyChromatogramFrame.X_TITLE);
-		assertTrue(BaijiuEmptyChromatogramFrame.Y_TITLE.contains("mV"));
+		assertTrue(BaijiuEmptyChromatogramFrame.Y_TITLE.contains("pA"));
+		assertFalse(BaijiuEmptyChromatogramFrame.Y_TITLE.contains("mV"));
 		assertEquals(0d, BaijiuEmptyChromatogramFrame.Y_MIN);
 		assertEquals(50d, BaijiuEmptyChromatogramFrame.Y_MAX);
 	}
 
 	@Test
-	public void restoreKeepsTheAxisFrameInsteadOfTheNoFileHint() throws Exception {
+	public void launchStaysBlankUntilAFileOrRunOpens() throws Exception {
 
 		String panels = java.nio.file.Files.readString(source("BaijiuHomePanels.java"));
 		int start = panels.indexOf("static void showEmptyChromatogramFrame");
 		assertTrue(start > 0);
-		String frame = panels.substring(start, panels.indexOf("private static boolean hasEmptyFrame"));
-		assertTrue(frame.contains("hasEmptyFrame(parent)"));
-		assertTrue(frame.contains("BaijiuEmptyChromatogramCanvas"));
+		String frame = panels.substring(start, panels.indexOf("private static boolean hasBlankPane"));
+		assertTrue(frame.contains("hasBlankPane(parent)"));
+		assertTrue(frame.contains("BLANK_PANE"));
+		assertFalse(frame.contains("BaijiuEmptyChromatogramCanvas"));
 		assertFalse(frame.contains("CHROMATOGRAM_EMPTY_HINT"));
 		String shell = java.nio.file.Files.readString(source("BaijiuShellParts.java"));
 		int hide = shell.indexOf("void hideEmptyChromatogramHome");

@@ -26,8 +26,6 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.FrameworkUtil;
 
-import net.openchrom.rcp.compilation.baijiu.ui.lifecycle.BaijiuPlantStatus;
-
 /**
  * Soft OSGi host for plant-home SWT panels. Branding must not
  * {@code Require-Bundle} temperature.ui / baijiu.ui (cycle). Panels are
@@ -53,6 +51,8 @@ public final class BaijiuHomePanels {
 	public static final String CHROMATOGRAM_BRIDGE_TYPE = "net.openchrom.xxd.processor.supplier.baijiu.ui.ChromatogramBridge";
 	public static final String CHROMATOGRAM_EMPTY_TITLE = "谱图/采集";
 	public static final String CHROMATOGRAM_EMPTY_HINT = "尚未打开色谱图。点击「打开色谱图」或工具栏「打开谱图」打开谱图。";
+	/** Marks the launch pane so a later restore does not rebuild it. */
+	static final String BLANK_PANE = "baijiu.blankChromatogram";
 
 	private BaijiuHomePanels() {
 
@@ -265,11 +265,12 @@ public final class BaijiuHomePanels {
 	}
 
 	/**
-	 * Launch and “no file open” both keep the empty axis frame. A later
-	 * restore must not replace that frame with {@link #CHROMATOGRAM_EMPTY_HINT}.
+	 * Launch and “no file open” stay a blank pane. Axes and grid appear only
+	 * after a chromatogram file is opened or acquisition starts. Does not
+	 * paint {@link #CHROMATOGRAM_EMPTY_HINT}.
 	 *
 	 * @param hostProvidesTitle
-	 *            retained for callers; the body is the axis frame either way
+	 *            retained for callers; the body is blank either way
 	 */
 	public static void createChromatogramEmptyState(Composite parent, boolean hostProvidesTitle) {
 
@@ -287,43 +288,35 @@ public final class BaijiuHomePanels {
 	}
 
 	/**
-	 * Axis titles, ticks, and grid. If that frame is already the child,
-	 * leave it. Does not paint {@link #CHROMATOGRAM_EMPTY_HINT}.
+	 * Clean white area. No axis titles, ticks, or grid. If that pane is
+	 * already showing, leave it so a later restore does not flash a plot.
 	 */
 	static void showEmptyChromatogramFrame(Composite parent) {
 
-		if(parent == null || parent.isDisposed() || hasEmptyFrame(parent)) {
+		if(parent == null || parent.isDisposed() || hasBlankPane(parent)) {
 			return;
 		}
 		disposeChildren(parent);
 		parent.setLayout(new FillLayout());
 		parent.setBackground(parent.getDisplay().getSystemColor(SWT.COLOR_WHITE));
-		int minutes = BaijiuEmptyChromatogramFrame.runMinutes(plannedRunMs());
-		new BaijiuEmptyChromatogramCanvas(parent, minutes);
+		Composite blank = new Composite(parent, SWT.NONE);
+		blank.setData(BLANK_PANE, Boolean.TRUE);
+		blank.setBackground(parent.getBackground());
 		layout(parent);
 	}
 
-	private static boolean hasEmptyFrame(Composite parent) {
+	private static boolean hasBlankPane(Composite parent) {
 
 		Control[] children = parent.getChildren();
 		if(children == null) {
 			return false;
 		}
 		for(Control child : children) {
-			if(child instanceof BaijiuEmptyChromatogramCanvas && !child.isDisposed()) {
+			if(child != null && !child.isDisposed() && Boolean.TRUE.equals(child.getData(BLANK_PANE))) {
 				return true;
 			}
 		}
 		return false;
-	}
-
-	private static int plannedRunMs() {
-
-		try {
-			return BaijiuPlantStatus.methodRunTimeMs();
-		} catch(Throwable t) {
-			return 0;
-		}
 	}
 
 	/**
