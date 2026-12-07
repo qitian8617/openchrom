@@ -117,6 +117,10 @@ public final class RealtimeAcquisitionManager {
 		if(state != RunState.IDLE) {
 			return;
 		}
+		if(!ChromatogramOpenSlots.canOpenAnother()) {
+			logger.warn(ChromatogramOpenLimit.PROMPT);
+			return;
+		}
 		if(!connectionManager.isConnected()) {
 			notifyFailed(AcquisitionMessages.startFailedNotConnected(true) + " / " + AcquisitionMessages.startFailedNotConnected(false), null);
 			return;

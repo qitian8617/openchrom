@@ -58,6 +58,9 @@ public final class AcquisitionStartGate {
 		if(isConnectionBlocked(snapshot)) {
 			return Outcome.blocked(FidReadiness.startBlockedTitle(chinese), snapshot.operatorTip(chinese));
 		}
+		if(!ChromatogramOpenSlots.canOpenAnother()) {
+			return Outcome.blocked("\u8c31\u56fe", ChromatogramOpenLimit.PROMPT);
+		}
 		manager.startAcquisition();
 		return Outcome.started();
 	}

@@ -444,6 +444,9 @@ public final class BaijiuWorkbenchParts {
 		if(application == null || modelService == null || partService == null) {
 			return false;
 		}
+		if(net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramOpenSlots.refuseIfFull()) {
+			return false;
+		}
 		MPartStack plantStack = findPlantChromatogramStack(application, modelService);
 		if(plantStack == null) {
 			return false;

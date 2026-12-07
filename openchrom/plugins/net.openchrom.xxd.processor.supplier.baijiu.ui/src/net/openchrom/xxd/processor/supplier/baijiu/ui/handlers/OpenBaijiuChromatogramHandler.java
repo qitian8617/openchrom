@@ -39,6 +39,8 @@ import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
 
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramOpenLimit;
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramOpenSlots;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.Activator;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.BaijiuWorkbenchParts;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.CsdEditorReusePolicy;
@@ -112,6 +114,10 @@ public class OpenBaijiuChromatogramHandler {
 		try {
 			if(reuseOpenEditor(file, live)) {
 				return true;
+			}
+			if(ChromatogramOpenSlots.refuseIfFull()) {
+				lastOpenFailure = ChromatogramOpenLimit.PROMPT;
+				return false;
 			}
 			if(isPlantProduct(live)) {
 				/*
@@ -511,11 +517,17 @@ public class OpenBaijiuChromatogramHandler {
 		}
 		try {
 			boolean opened = false;
+			boolean hitLimit = false;
 			for(File file : chosen) {
-				opened |= openFile(file, live);
+				if(openFile(file, live)) {
+					opened = true;
+				} else if(ChromatogramOpenLimit.PROMPT.equals(lastOpenFailure())) {
+					hitLimit = true;
+					break;
+				}
 			}
 			showPlantChromatogram(live);
-			if(!opened) {
+			if(!opened && !hitLimit) {
 				alert(active, lastOpenFailure() != null ? lastOpenFailure() : OPEN_FAILED_REASON);
 			}
 		} catch(RuntimeException e) {

@@ -153,6 +153,10 @@ public final class CsdNativeEditorSupport {
 				ChromatogramEditorNotifier.publishFinalUpdate(chromatogram);
 				return existing.getWidget() instanceof Control control && !control.isDisposed();
 			}
+			if(ChromatogramOpenSlots.refuseIfFull()) {
+				logger.warn(ChromatogramOpenLimit.PROMPT);
+				return false;
+			}
 			try {
 				net.openchrom.xxd.control.supplier.temperature.ui.TemperatureControlWorkbench.showAcquisitionSurface(application, modelService, partService);
 			} catch(RuntimeException | LinkageError e) {
@@ -286,6 +290,10 @@ public final class CsdNativeEditorSupport {
 			if(livePart != null) {
 				keepLiveEditorOnUi(chromatogram, livePart, file);
 				logger.info("Kept live CSD editor; skipped second tab for " + file.getAbsolutePath());
+				return false;
+			}
+			if(ChromatogramOpenSlots.refuseIfFull()) {
+				logger.warn(ChromatogramOpenLimit.PROMPT);
 				return false;
 			}
 			MPartStack partStack = resolveEditorStack(modelService, application);
