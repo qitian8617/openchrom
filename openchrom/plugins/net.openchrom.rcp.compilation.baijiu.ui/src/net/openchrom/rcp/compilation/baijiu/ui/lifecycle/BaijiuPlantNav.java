@@ -385,10 +385,13 @@ public final class BaijiuPlantNav {
 		ids.remove(BaijiuShellChrome.CHROMATOGRAM_HOME_PART_ID);
 		ids.remove(BaijiuShellChrome.NAV_PART_ID);
 		/*
-		 * Legacy 白酒操作 host stays a task-stack part so selecting it cannot
-		 * unload the chromatogram. It is not an engineer-toolbox card.
+		 * Legacy hosts stay task-stack parts so selecting them cannot unload
+		 * the chromatogram. The wizard and field QC page are not default
+		 * navigation children.
 		 */
 		ids.add(BaijiuShellChrome.WORKBENCH_HOME_PART_ID);
+		ids.add(BaijiuShellChrome.WIZARD_HOME_PART_ID);
+		ids.add(BaijiuShellChrome.QC_HOME_PART_ID);
 		return ids;
 	}
 
@@ -446,9 +449,7 @@ public final class BaijiuPlantNav {
 				part(BaijiuShellChrome.PARALLEL_HOME_PART_ID, "平行样", false)));
 		map.put(Section.QUANT, List.of( //
 				part(BaijiuShellChrome.ANALYSIS_HOME_PART_ID, "样品结果", false), //
-				part(BaijiuShellChrome.WIZARD_HOME_PART_ID, "三步向导", false), //
-				part(BaijiuShellChrome.INTEGRATION_HOME_PART_ID, "推荐积分", false), //
-				part(BaijiuShellChrome.QC_HOME_PART_ID, "QC 摘要", true)));
+				part(BaijiuShellChrome.INTEGRATION_HOME_PART_ID, "推荐积分", false)));
 		map.put(Section.REPORT, List.of(part(BaijiuShellChrome.REPORT_HOME_PART_ID, "预览与导出", false)));
 		/*
 		 * Four engineer pages. They are not links back into the operator

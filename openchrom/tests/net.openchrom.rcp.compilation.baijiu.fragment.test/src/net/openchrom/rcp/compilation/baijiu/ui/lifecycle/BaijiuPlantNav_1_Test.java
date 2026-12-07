@@ -65,17 +65,16 @@ public class BaijiuPlantNav_1_Test {
 	}
 
 	@Test
-	public void stubsStayNamedAndOnlyFifteenIsTheWorkingPack() {
+	public void unloadedMethodNamesTheWindowAndLeavesSkuStubs() {
 
-		Target qc = BaijiuPlantNav.targets(Section.QUANT).get(3);
-		assertEquals("QC 摘要", qc.label());
-		assertTrue(qc.stub());
 		assertTrue(BaijiuPlantStatus.skuAvailable(15));
 		assertFalse(BaijiuPlantStatus.skuAvailable(22));
 		assertFalse(BaijiuPlantStatus.skuAvailable(38));
 		assertTrue(BaijiuPlantStatus.switchMessage(22).contains(BaijiuPlantNav.LATER));
+		assertFalse(BaijiuPlantStatus.switchMessage(22).contains("15组分"));
 		String title = BaijiuPlantStatus.windowTitle(BaijiuShellChrome.WINDOW_TITLE, false);
-		assertTrue(title.contains("15组分"));
+		assertTrue(title.contains(BaijiuPlantStatus.NO_METHOD_LABEL));
+		assertFalse(title.contains("15组分"));
 		assertTrue(title.contains("离线"));
 		assertTrue(title.startsWith(BaijiuShellChrome.WINDOW_TITLE));
 	}
@@ -92,7 +91,9 @@ public class BaijiuPlantNav_1_Test {
 		assertEquals(0, BaijiuPlantNav.stepOf(Section.MAINTENANCE));
 		assertTrue(BaijiuPlantNav.childTargets(Section.CALIBRATE).isEmpty());
 		assertEquals(List.of("进样序列", "批处理结果", "简单批量", "平行样"), labels(BaijiuPlantNav.childTargets(Section.SEQUENCE)));
-		assertEquals(List.of("样品结果", "三步向导", "推荐积分", "QC 摘要"), labels(BaijiuPlantNav.childTargets(Section.QUANT)));
+		assertEquals(List.of("样品结果", "推荐积分"), labels(BaijiuPlantNav.childTargets(Section.QUANT)));
+		assertFalse(labels(BaijiuPlantNav.childTargets(Section.QUANT)).contains("三步向导"));
+		assertFalse(labels(BaijiuPlantNav.targets(Section.QUANT)).toString().contains("QC"));
 		assertTrue(BaijiuPlantNav.childTargets(Section.ACQUIRE).isEmpty());
 		assertTrue(BaijiuPlantNav.childTargets(Section.METHOD).isEmpty());
 		assertTrue(BaijiuPlantNav.childTargets(Section.REPORT).isEmpty());
@@ -103,9 +104,8 @@ public class BaijiuPlantNav_1_Test {
 		assertEquals(BaijiuGlyphs.TABLE, BaijiuGlyphs.forSection(Section.QUANT));
 		assertEquals(BaijiuGlyphs.DOCUMENT, BaijiuGlyphs.forSection(Section.REPORT));
 		assertEquals(BaijiuGlyphs.WRENCH, BaijiuGlyphs.forSection(Section.MAINTENANCE));
-		assertEquals(BaijiuGlyphs.STEPS, BaijiuGlyphs.forTarget(BaijiuPlantNav.childTargets(Section.QUANT).get(1)));
-		assertEquals(BaijiuGlyphs.PEAKS, BaijiuGlyphs.forTarget(BaijiuPlantNav.childTargets(Section.QUANT).get(2)));
-		assertEquals(BaijiuGlyphs.CHECK, BaijiuGlyphs.forTarget(BaijiuPlantNav.childTargets(Section.QUANT).get(3)));
+		assertEquals(BaijiuGlyphs.TABLE, BaijiuGlyphs.forTarget(BaijiuPlantNav.childTargets(Section.QUANT).get(0)));
+		assertEquals(BaijiuGlyphs.PEAKS, BaijiuGlyphs.forTarget(BaijiuPlantNav.childTargets(Section.QUANT).get(1)));
 		assertEquals(188, BaijiuWorkflowMetrics.NAV_CARD_WIDTH);
 		assertTrue(BaijiuWorkflowMetrics.CHILD_CARD_WIDTH < BaijiuWorkflowMetrics.NAV_CARD_WIDTH);
 		assertTrue(BaijiuWorkflowMetrics.MAINTENANCE_HEIGHT < BaijiuWorkflowMetrics.CHILD_CARD_HEIGHT);
@@ -119,7 +119,7 @@ public class BaijiuPlantNav_1_Test {
 			assertFalse(BaijiuPlantNav.expandsChildren(Section.ACQUIRE));
 			assertFalse(BaijiuPlantNav.expandsChildren(Section.MAINTENANCE));
 			assertEquals("响应因子 RF", BaijiuPlantNav.activeTarget().label());
-			BaijiuPlantNav.activate(Section.QUANT, BaijiuPlantNav.childTargets(Section.QUANT).get(2));
+			BaijiuPlantNav.activate(Section.QUANT, BaijiuPlantNav.childTargets(Section.QUANT).get(1));
 			assertEquals("推荐积分", BaijiuPlantNav.activeTarget().label());
 			BaijiuPlantNav.activate(Section.SEQUENCE);
 			assertTrue(BaijiuPlantNav.expandsChildren(Section.SEQUENCE));
@@ -166,7 +166,8 @@ public class BaijiuPlantNav_1_Test {
 		assertTrue(idle.contains("连接"));
 		assertTrue(idle.contains("火焰"));
 		assertTrue(idle.contains("未采集"));
-		assertTrue(idle.contains("15组分"));
+		assertTrue(idle.contains(BaijiuPlantStatus.NO_METHOD_LABEL));
+		assertFalse(idle.contains("15组分"));
 		String running = BaijiuPlantStatus.statusLine(true, true, "已着火");
 		assertTrue(running.contains("采集中"));
 		assertTrue(running.contains("在线"));

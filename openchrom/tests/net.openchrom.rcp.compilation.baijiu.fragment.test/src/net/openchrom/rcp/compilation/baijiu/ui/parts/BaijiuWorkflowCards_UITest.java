@@ -197,7 +197,7 @@ public class BaijiuWorkflowCards_UITest {
 	private static void assertAcquireLayout(Display display) {
 
 		BaijiuPlantNav.activate(Section.ACQUIRE);
-		Shell shell = shell(display, "莱恩德气相色谱工作站 · 15组分 · 离线");
+		Shell shell = shell(display, "莱恩德气相色谱工作站 · " + BaijiuPlantStatus.NO_METHOD_LABEL + " · 离线");
 		try {
 			Composite left = column(shell, 280);
 			Composite right = column(shell, 760);
@@ -241,20 +241,20 @@ public class BaijiuWorkflowCards_UITest {
 	private static void assertCalibrateLayout(Display display) {
 
 		BaijiuPlantNav.activate(Section.QUANT, BaijiuPlantNav.targets(Section.QUANT).get(1));
-		Shell shell = shell(display, "定量结果 · 三步向导");
+		Shell shell = shell(display, "结果 · 推荐积分");
 		try {
 			Composite left = column(shell, 320);
 			Composite right = column(shell, 760);
 			new BaijiuNavHomePart().create(left);
 			Composite body = BaijiuPageChrome.embed(right, Section.QUANT);
 			Label caption = new Label(body, SWT.WRAP | SWT.CENTER);
-			caption.setText("三步向导");
+			caption.setText("推荐积分");
 			openAndGrow(display, shell);
 			int childWidth = BaijiuWorkflowMetrics.px(display, BaijiuWorkflowMetrics.CHILD_CARD_WIDTH);
 			int childHeight = BaijiuWorkflowMetrics.px(display, BaijiuWorkflowMetrics.CHILD_CARD_HEIGHT);
 			int navWidth = BaijiuWorkflowMetrics.px(display, BaijiuWorkflowMetrics.NAV_CARD_WIDTH);
 			List<BaijiuIconCard> children = cardsWithSize(left, childWidth, childHeight);
-			assertEquals(4, children.size());
+			assertEquals(2, children.size());
 			assertTrue(childWidth < navWidth);
 			assertTrue(left.getClientArea().width > childWidth);
 			for(BaijiuIconCard card : children) {
@@ -262,11 +262,9 @@ public class BaijiuWorkflowCards_UITest {
 				assertFalse(((GridData)card.getLayoutData()).grabExcessHorizontalSpace);
 			}
 			assertEquals("样品结果", children.get(0).cardText());
-			assertEquals("三步向导", children.get(1).cardText());
-			assertEquals("推荐积分", children.get(2).cardText());
-			assertEquals("QC 摘要（" + BaijiuPlantNav.LATER + "）", children.get(3).cardText());
+			assertEquals("推荐积分", children.get(1).cardText());
 			assertNoIconCards(right);
-			assertEquals("三步向导", caption.getText());
+			assertEquals("推荐积分", caption.getText());
 			save(shell, "baijiu-workflow-calibrate.png");
 		} finally {
 			shell.dispose();
