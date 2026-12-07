@@ -35,9 +35,9 @@ public final class BaijiuReportSupport {
 	public static final String SECTION_OPERATOR = "\u64cd\u4f5c\u8005\u4e0e\u65f6\u95f4";
 
 	public static final String SAMPLE_NO = "\u6837\u54c1\u7f16\u53f7";
-	public static final String LIQUOR_NAME = "\u9152\u540d";
+	/** Operator label for the stored sample name. */
+	public static final String LIQUOR_NAME = "\u6837\u54c1\u540d\u79f0";
 	public static final String BATCH_NO = "\u6279\u53f7";
-	public static final String ABV = "\u9152\u7cbe\u5ea6 %vol";
 	public static final String RAW_MATERIAL = "\u539f\u6599";
 	public static final String ANALYST = "\u68c0\u6d4b\u4eba";
 	public static final String ANALYSIS_DATE = "\u68c0\u6d4b\u65e5\u671f";
@@ -228,7 +228,6 @@ public final class BaijiuReportSupport {
 		headers.add(SAMPLE_NO);
 		headers.add(LIQUOR_NAME);
 		headers.add(BATCH_NO);
-		headers.add(ABV);
 		headers.add(RAW_MATERIAL);
 		headers.add(ANALYST);
 		headers.add(ANALYSIS_DATE);

@@ -105,11 +105,6 @@ public final class BaijiuParallelShell {
 		sampleNo.setText(template.getSampleNo().isEmpty() ? "LD-BJ-001" : template.getSampleNo());
 
 		Composite nums = BaijiuPlantLayout.row(body, 4);
-		Label abvLabel = new Label(nums, SWT.NONE);
-		abvLabel.setText("酒精度 %vol");
-		Text abv = new Text(BaijiuPlantLayout.widthHost(nums, BaijiuPlantLayout.ABV), SWT.BORDER);
-		abv.setText(template.getAbvPercent() > 0.0d ? String.format(Locale.US, "%.2f", template.getAbvPercent()) : "52");
-
 		Label rsdLabel = new Label(nums, SWT.NONE);
 		rsdLabel.setText("允许相对偏差 %");
 		Text allowedRsd = new Text(BaijiuPlantLayout.widthHost(nums, BaijiuPlantLayout.ABV), SWT.BORDER);
@@ -165,7 +160,6 @@ public final class BaijiuParallelShell {
 			final double allowed;
 			try {
 				template.setSampleNo(sampleNo.getText());
-				template.setAbvPercent(parse(abv.getText()));
 				allowed = parse(allowedRsd.getText());
 			} catch(RuntimeException ex) {
 				warn(host, "平行样计算失败：" + (ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage()));
@@ -181,7 +175,6 @@ public final class BaijiuParallelShell {
 			chooseB.setEnabled(false);
 			calculateRef[0].setEnabled(false);
 			sampleNo.setEnabled(false);
-			abv.setEnabled(false);
 			allowedRsd.setEnabled(false);
 			calculateRef[0].setText("正在计算…");
 			status.setText("正在后台读取两针谱图并定量，界面可继续操作。");
@@ -216,7 +209,6 @@ public final class BaijiuParallelShell {
 					calculateRef[0].setEnabled(true);
 					calculateRef[0].setText("计算均值与偏差");
 					sampleNo.setEnabled(true);
-					abv.setEnabled(true);
 					allowedRsd.setEnabled(true);
 					if(completedFailure != null) {
 						status.setText("平行样计算失败，未改写当前结果。");

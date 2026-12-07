@@ -58,6 +58,7 @@ import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuQuantRow;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuRecommendedIntegration;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportExport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportHeader;
+import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportSupport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSampleInfo;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuTerms;
 import net.openchrom.xxd.processor.supplier.baijiu.core.PeakMatchResult;
@@ -85,7 +86,11 @@ public final class BaijiuAnalysisShell {
 	private Text sampleNo;
 	private Text liquorName;
 	private Text batchNo;
-	private Text abv;
+	/**
+	 * Alcohol content stays on the sample record when an older file has it.
+	 * The default form no longer asks for it.
+	 */
+	private double retainedAbv;
 	private Text analyst;
 	private Text dateText;
 	private Composite istdGroup;
@@ -239,14 +244,12 @@ public final class BaijiuAnalysisShell {
 
 		Composite sampleGroup = BaijiuPlantLayout.group(root, "\u6837\u54c1\u4fe1\u606f", 1);
 		Composite idRow = BaijiuPlantLayout.row(sampleGroup, 4);
-		sampleNo = BaijiuPlantLayout.labeledText(idRow, "\u6837\u54c1\u7f16\u53f7", BaijiuPlantLayout.SAMPLE_ID);
-		liquorName = BaijiuPlantLayout.labeledText(idRow, "\u9152\u540d", BaijiuPlantLayout.SAMPLE_NAME);
-		Composite batchRow = BaijiuPlantLayout.row(sampleGroup, 4);
-		batchNo = BaijiuPlantLayout.labeledText(batchRow, "\u6279\u53f7", BaijiuPlantLayout.SAMPLE_ID);
-		Composite abvRow = BaijiuPlantLayout.row(sampleGroup, 6);
-		abv = BaijiuPlantLayout.labeledText(abvRow, "\u9152\u7cbe\u5ea6 %vol", BaijiuPlantLayout.ABV);
-		analyst = BaijiuPlantLayout.labeledText(abvRow, "\u68c0\u6d4b\u4eba", BaijiuPlantLayout.PERSON);
-		dateText = BaijiuPlantLayout.labeledText(abvRow, "\u68c0\u6d4b\u65e5\u671f", BaijiuPlantLayout.DATE);
+		sampleNo = BaijiuPlantLayout.labeledText(idRow, BaijiuReportSupport.SAMPLE_NO, BaijiuPlantLayout.SAMPLE_ID);
+		liquorName = BaijiuPlantLayout.labeledText(idRow, BaijiuReportSupport.LIQUOR_NAME, BaijiuPlantLayout.SAMPLE_NAME);
+		Composite metaRow = BaijiuPlantLayout.row(sampleGroup, 6);
+		batchNo = BaijiuPlantLayout.labeledText(metaRow, BaijiuReportSupport.BATCH_NO, BaijiuPlantLayout.SAMPLE_ID);
+		analyst = BaijiuPlantLayout.labeledText(metaRow, BaijiuReportSupport.ANALYST, BaijiuPlantLayout.PERSON);
+		dateText = BaijiuPlantLayout.labeledText(metaRow, BaijiuReportSupport.ANALYSIS_DATE, BaijiuPlantLayout.DATE);
 
 		button(rail, "\u8bfb\u53d6\u5f53\u524d\u8c31\u56fe", e -> reloadChromatogram());
 		button(rail, "\u63a8\u8350\u79ef\u5206", e -> recommendedIntegrate(parent.getShell()));
@@ -481,7 +484,7 @@ public final class BaijiuAnalysisShell {
 		sampleNo.setText(sample.getSampleNo());
 		liquorName.setText(sample.getLiquorName());
 		batchNo.setText(sample.getBatchNo());
-		abv.setText(sample.getAbvPercent() > 0.0d ? format(sample.getAbvPercent(), 2) : "");
+		retainedAbv = sample.getAbvPercent();
 		analyst.setText(sample.getAnalyst());
 		dateText.setText(sample.getDateText());
 		istdStock.setText(format(settings.getIstdStockGramsPerLiter(), 2));
@@ -509,6 +512,7 @@ public final class BaijiuAnalysisShell {
 			if(!fromChrom.getLiquorName().isEmpty()) {
 				liquorName.setText(fromChrom.getLiquorName());
 			}
+			retainedAbv = fromChrom.getAbvPercent();
 			if(!fromChrom.getBatchNo().isEmpty()) {
 				batchNo.setText(fromChrom.getBatchNo());
 			}
@@ -1233,7 +1237,7 @@ public final class BaijiuAnalysisShell {
 		sample.setSampleNo(sampleNo.getText());
 		sample.setLiquorName(liquorName.getText());
 		sample.setBatchNo(batchNo.getText());
-		sample.setAbvPercent(parse(abv.getText(), 0.0d));
+		sample.setAbvPercent(retainedAbv);
 		sample.setAnalyst(analyst.getText());
 		sample.setDateText(dateText.getText());
 		return sample;
@@ -1249,7 +1253,6 @@ public final class BaijiuAnalysisShell {
 			double sampleVolumeMl = parse(sampleMl.getText());
 			double istdVolumeMl = parse(istdMl.getText());
 			double defaultWindowMin = parse(windowMin.getText());
-			parse(abv.getText());
 			if(mixScale != null && !mixScale.isDisposed()) {
 				parse(mixScale.getText());
 			}

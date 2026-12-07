@@ -68,7 +68,7 @@ public final class BaijiuRegressionChecklist {
 					BaijiuReportSupport.SECTION_SAMPLE, BaijiuReportSupport.SECTION_METHOD, BaijiuReportSupport.SECTION_CHROMATOGRAM, //
 					BaijiuReportSupport.SECTION_RESULTS, BaijiuReportSupport.SECTION_OPERATOR, //
 					BaijiuReportSupport.SAMPLE_NO, BaijiuReportSupport.LIQUOR_NAME, BaijiuReportSupport.BATCH_NO, //
-					BaijiuReportSupport.ABV, BaijiuReportSupport.RAW_MATERIAL, BaijiuReportSupport.ANALYST, BaijiuReportSupport.ANALYSIS_DATE, //
+					BaijiuReportSupport.RAW_MATERIAL, BaijiuReportSupport.ANALYST, BaijiuReportSupport.ANALYSIS_DATE, //
 					BaijiuReportSupport.METHOD_NAME, BaijiuReportSupport.COLUMN, BaijiuReportSupport.OVEN, BaijiuReportSupport.SPIKE};
 			for(String token : required) {
 				if(!reportHtml.contains(token)) {

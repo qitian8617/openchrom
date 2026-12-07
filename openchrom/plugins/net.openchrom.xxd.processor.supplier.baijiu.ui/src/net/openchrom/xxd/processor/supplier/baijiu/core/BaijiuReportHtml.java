@@ -69,7 +69,7 @@ public final class BaijiuReportHtml {
 
 		html.append("<h2>").append(escape(BaijiuReportSupport.SECTION_SAMPLE)).append("</h2>");
 		html.append("<table class=\"meta\">");
-		html.append(metaRow(BaijiuReportSupport.SAMPLE_NO, BaijiuReportSupport.display(sample.getSampleNo()), BaijiuReportSupport.LIQUOR_NAME, BaijiuReportSupport.display(sample.getLiquorName()), BaijiuReportSupport.BATCH_NO, BaijiuReportSupport.display(sample.getBatchNo()), BaijiuReportSupport.ABV, BaijiuReportSupport.format(sample.getAbvPercent(), 2)));
+		html.append(metaRow(BaijiuReportSupport.SAMPLE_NO, BaijiuReportSupport.display(sample.getSampleNo()), BaijiuReportSupport.LIQUOR_NAME, BaijiuReportSupport.display(sample.getLiquorName()), BaijiuReportSupport.BATCH_NO, BaijiuReportSupport.display(sample.getBatchNo()), "", ""));
 		html.append(metaRow(BaijiuReportSupport.RAW_MATERIAL, BaijiuReportSupport.rawMaterial(sample), BaijiuReportSupport.ANALYST, analyst, BaijiuReportSupport.ANALYSIS_DATE, analysisDate, "", ""));
 		html.append("</table>");
 

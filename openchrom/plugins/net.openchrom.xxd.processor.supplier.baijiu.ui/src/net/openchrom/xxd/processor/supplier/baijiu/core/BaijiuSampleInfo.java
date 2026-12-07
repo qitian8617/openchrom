@@ -130,9 +130,6 @@ public final class BaijiuSampleInfo {
 		if(sampleNo.isEmpty()) {
 			messages.add("\u8bf7\u586b\u5199\u6837\u54c1\u7f16\u53f7\u3002");
 		}
-		if(abvPercent != 0.0d && (!Double.isFinite(abvPercent) || abvPercent < 0.0d || abvPercent > 100.0d)) {
-			messages.add("\u9152\u7cbe\u5ea6\u5e94\u5728 0\u2013100 %vol\u3002");
-		}
 		return messages;
 	}
 

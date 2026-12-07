@@ -10,14 +10,13 @@
 package net.openchrom.xxd.processor.supplier.baijiu.ui.wizards;
 
 import org.eclipse.jface.wizard.WizardPage;
-import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Text;
 
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCalibrationGate;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuLicenseGate;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuMethodSettings;
+import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportSupport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSampleInfo;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.shell.BaijiuPlantLayout;
 
@@ -27,9 +26,7 @@ public class BaijiuWizardMethodPage extends WizardPage {
 	private Text sampleNo;
 	private Text liquorName;
 	private Text batchNo;
-	private Text abv;
 	private Text analyst;
-	private Label abvError;
 
 	public BaijiuWizardMethodPage(BaijiuWorkflowWizard wizard) {
 
@@ -54,31 +51,23 @@ public class BaijiuWizardMethodPage extends WizardPage {
 		String gate = BaijiuCalibrationGate.blockingMessage(settings);
 		label(root, gate == null ? BaijiuCalibrationGate.OPERATOR_HINT : gate);
 		Composite ids = BaijiuPlantLayout.row(root, 2);
-		sampleNo = BaijiuPlantLayout.labeledText(ids, "样品编号", BaijiuPlantLayout.SAMPLE_ID);
+		sampleNo = BaijiuPlantLayout.labeledText(ids, BaijiuReportSupport.SAMPLE_NO, BaijiuPlantLayout.SAMPLE_ID);
 		sampleNo.setText(value(sample.getSampleNo()));
 		Composite names = BaijiuPlantLayout.row(root, 2);
-		liquorName = BaijiuPlantLayout.labeledText(names, "酒名", BaijiuPlantLayout.SAMPLE_NAME);
+		liquorName = BaijiuPlantLayout.labeledText(names, BaijiuReportSupport.LIQUOR_NAME, BaijiuPlantLayout.SAMPLE_NAME);
 		liquorName.setText(value(sample.getLiquorName()));
 		Composite meta = BaijiuPlantLayout.row(root, 2);
-		batchNo = BaijiuPlantLayout.labeledText(meta, "批号", BaijiuPlantLayout.SAMPLE_ID);
+		batchNo = BaijiuPlantLayout.labeledText(meta, BaijiuReportSupport.BATCH_NO, BaijiuPlantLayout.SAMPLE_ID);
 		batchNo.setText(value(sample.getBatchNo()));
-		Composite people = BaijiuPlantLayout.row(root, 4);
-		abv = BaijiuPlantLayout.labeledText(people, "酒精度 %vol", BaijiuPlantLayout.ABV);
-		abv.setText(sample.getAbvPercent() > 0.0d ? Double.toString(sample.getAbvPercent()) : "52");
-		analyst = BaijiuPlantLayout.labeledText(people, "检测人", BaijiuPlantLayout.PERSON);
+		Composite people = BaijiuPlantLayout.row(root, 2);
+		analyst = BaijiuPlantLayout.labeledText(people, BaijiuReportSupport.ANALYST, BaijiuPlantLayout.PERSON);
 		analyst.setText(value(sample.getAnalyst()));
-		abvError = BaijiuPlantLayout.hint(root, "");
-		abvError.setForeground(root.getDisplay().getSystemColor(SWT.COLOR_DARK_RED));
 		watch(sampleNo);
 		watch(liquorName);
 		watch(batchNo);
 		watch(analyst);
-		abv.addModifyListener(e -> {
-			wizard.invalidateResult();
-			validateAbv();
-		});
 		setControl(BaijiuPlantLayout.tabControlOf(root));
-		validateAbv();
+		setPageComplete(true);
 	}
 
 	private void watch(Text text) {
@@ -101,43 +90,11 @@ public class BaijiuWizardMethodPage extends WizardPage {
 		if(sampleNo == null || sampleNo.isDisposed()) {
 			return true;
 		}
-		if(!validateAbv()) {
-			abv.setFocus();
-			return false;
-		}
 		sample.setSampleNo(sampleNo.getText());
 		sample.setLiquorName(liquorName.getText());
 		sample.setBatchNo(batchNo.getText());
-		sample.setAbvPercent(parseAbv());
 		sample.setAnalyst(analyst.getText());
 		return true;
-	}
-
-	private boolean validateAbv() {
-
-		String message = null;
-		if(abv != null && !abv.isDisposed()) {
-			try {
-				double value = parseAbv();
-				if(!Double.isFinite(value) || value <= 0.0d || value > 100.0d) {
-					message = "酒精度必须是大于 0 且不超过 100 的数值。";
-				}
-			} catch(RuntimeException e) {
-				message = "酒精度格式无效，请输入例如 52.00。";
-			}
-		}
-		setErrorMessage(message);
-		setPageComplete(message == null);
-		if(abvError != null && !abvError.isDisposed()) {
-			abvError.setText(message == null ? "" : message);
-			abvError.getParent().layout(true, true);
-		}
-		return message == null;
-	}
-
-	private double parseAbv() {
-
-		return Double.parseDouble(abv.getText().trim().replace(',', '.'));
 	}
 
 	private static void label(Composite parent, String text) {

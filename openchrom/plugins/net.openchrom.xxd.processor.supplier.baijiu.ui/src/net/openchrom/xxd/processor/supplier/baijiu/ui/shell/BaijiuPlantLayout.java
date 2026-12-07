@@ -46,7 +46,7 @@ import org.eclipse.swt.widgets.Text;
  */
 public final class BaijiuPlantLayout {
 
-	/** 酒精度 %vol, 允许相对偏差 %, 样品量 mL. */
+	/** Short numeric field: relative deviation, sample volume. */
 	public static final int ABV = 72;
 	/** 采样 Hz / 跑样 min / RT 窗 / 温度 / 体积. */
 	public static final int NUMERIC = 84;

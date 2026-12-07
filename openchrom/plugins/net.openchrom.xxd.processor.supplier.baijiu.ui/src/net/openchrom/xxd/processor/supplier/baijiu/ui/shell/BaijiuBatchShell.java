@@ -13,7 +13,6 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.chemclipse.model.core.IChromatogram;
@@ -29,7 +28,6 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
-import org.eclipse.swt.widgets.Text;
 
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuBatchEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuBatchRow;
@@ -85,11 +83,6 @@ public final class BaijiuBatchShell {
 
 		Composite header = BaijiuPlantLayout.row(body, 6);
 		BaijiuPlantLayout.hint(header, BaijiuReportSupport.methodHeadline(settings), 6);
-
-		Label abvLabel = new Label(header, SWT.NONE);
-		abvLabel.setText("\u9ed8\u8ba4\u9152\u7cbe\u5ea6 %vol");
-		Text abv = new Text(BaijiuPlantLayout.widthHost(header, BaijiuPlantLayout.ABV), SWT.BORDER);
-		abv.setText(template.getAbvPercent() > 0.0d ? String.format(Locale.US, "%.2f", template.getAbvPercent()) : "52");
 
 		Label filesLabel = BaijiuPlantLayout.hint(body, "\u5c1a\u672a\u9009\u62e9\u6587\u4ef6");
 
@@ -154,12 +147,6 @@ public final class BaijiuBatchShell {
 			String calibrationBlock = BaijiuCalibrationGate.blockingMessage(settings);
 			if(calibrationBlock != null) {
 				warn(host, calibrationBlock);
-				return;
-			}
-			try {
-				template.setAbvPercent(parse(abv.getText()));
-			} catch(IllegalArgumentException ex) {
-				warn(host, ex.getMessage());
 				return;
 			}
 			List<File> selected = new ArrayList<>(files);
@@ -273,19 +260,6 @@ public final class BaijiuBatchShell {
 		TableColumn column = new TableColumn(table, SWT.NONE);
 		column.setText(title);
 		column.setWidth(width);
-	}
-
-	private static double parse(String text) {
-
-		try {
-			double value = Double.parseDouble(text.trim().replace(',', '.'));
-			if(!Double.isFinite(value)) {
-				throw new IllegalArgumentException("\u6570\u503c\u5fc5\u987b\u662f\u6709\u9650\u6570\u3002");
-			}
-			return value;
-		} catch(NumberFormatException | NullPointerException e) {
-			throw new IllegalArgumentException("\u6570\u503c\u683c\u5f0f\u65e0\u6548\uff1a" + text, e);
-		}
 	}
 
 	private static void warn(Shell shell, String message) {

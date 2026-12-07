@@ -111,7 +111,6 @@ public final class BaijiuReportExport {
 		cells.add(sample == null ? "" : sample.getSampleNo());
 		cells.add(sample == null ? "" : sample.getLiquorName());
 		cells.add(sample == null ? "" : sample.getBatchNo());
-		cells.add(sample == null ? "" : BaijiuReportSupport.formatCsv(sample.getAbvPercent(), 2));
 		cells.add(BaijiuReportSupport.csvCell(BaijiuReportSupport.rawMaterial(sample)));
 		cells.add(BaijiuReportSupport.csvCell(BaijiuReportSupport.analyst(sample, result)));
 		cells.add(BaijiuReportSupport.analysisDate(sample, result));

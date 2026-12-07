@@ -59,10 +59,12 @@ public class BaijiuReport_1_Test {
 		BaijiuAnalysisResult result = quantifyDemo(sample);
 		String html = BaijiuReportHtml.render(sample, settings, result, "2026-09-16 10:00");
 		assertTrue(html.contains(BaijiuReportSupport.SAMPLE_NO));
+		assertEquals("\u6837\u54c1\u540d\u79f0", BaijiuReportSupport.LIQUOR_NAME);
 		assertTrue(html.contains(BaijiuReportSupport.LIQUOR_NAME));
 		assertTrue(html.contains(BaijiuReportSupport.BATCH_NO));
+		assertFalse(html.contains("\u9152\u540d"));
+		assertFalse(html.contains("\u9152\u7cbe\u5ea6"));
 		assertFalse(html.contains("\u9999\u578b"));
-		assertTrue(html.contains(BaijiuReportSupport.ABV));
 		assertTrue(html.contains(BaijiuReportSupport.RAW_MATERIAL));
 		assertTrue(html.contains(BaijiuReportSupport.ANALYST));
 		assertTrue(html.contains(BaijiuReportSupport.ANALYSIS_DATE));
@@ -113,6 +115,9 @@ public class BaijiuReport_1_Test {
 		assertTrue(csv.contains("\u6f14\u793a"));
 		assertTrue(csv.contains("2026-09-16"));
 		assertTrue(csv.contains("2026-09-16 10:00"));
+		assertTrue(csv.contains("\u6837\u54c1\u540d\u79f0"));
+		assertFalse(csv.contains("\u9152\u540d"));
+		assertFalse(csv.contains("\u9152\u7cbe\u5ea6"));
 		assertFalse(csv.contains(BaijiuReportSupport.DISCLAIMER_ZH));
 		assertFalse(csv.contains("GB 2757"));
 	}
