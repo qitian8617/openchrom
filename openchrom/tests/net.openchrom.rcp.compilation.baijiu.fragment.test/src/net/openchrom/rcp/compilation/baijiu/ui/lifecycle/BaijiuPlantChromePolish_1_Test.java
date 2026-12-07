@@ -71,7 +71,9 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertTrue(acquire.contains("温度反控"));
 		assertTrue(acquire.contains("BaijiuActionBoard.install"));
 		assertFalse(acquire.contains("arrowAfter"));
-		assertTrue(nav.contains("CONNECTOR"), "navigation workflow connectors stay");
+		assertFalse(nav.contains("DownArrow"), nav);
+		assertFalse(nav.contains("addDownArrow"), nav);
+		assertFalse(nav.contains("setStep"), nav);
 	}
 
 	@Test
@@ -145,7 +147,9 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertTrue(tabs.contains("setTabHeight(TAB_PX)"));
 		assertTrue(tabs.contains("TAB_PX = 36"));
 		assertTrue(layout.contains("constrainToClient(CTabFolder"));
-		assertTrue(read("openchrom/plugins/net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuNavHomePart.java").contains("CONNECTOR"));
+		String nav = read("openchrom/plugins/net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuNavHomePart.java");
+		assertFalse(nav.contains("DownArrow"), nav);
+		assertFalse(nav.contains("new Branch"), nav);
 	}
 
 	@Test

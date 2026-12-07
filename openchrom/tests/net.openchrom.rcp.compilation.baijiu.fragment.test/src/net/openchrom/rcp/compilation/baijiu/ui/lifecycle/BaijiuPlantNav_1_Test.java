@@ -82,13 +82,7 @@ public class BaijiuPlantNav_1_Test {
 	@Test
 	public void workflowStepsChildrenAndCardMetrics() {
 
-		assertEquals(1, BaijiuPlantNav.stepOf(Section.ACQUIRE));
-		assertEquals(2, BaijiuPlantNav.stepOf(Section.METHOD));
-		assertEquals(3, BaijiuPlantNav.stepOf(Section.CALIBRATE));
-		assertEquals(4, BaijiuPlantNav.stepOf(Section.SEQUENCE));
-		assertEquals(5, BaijiuPlantNav.stepOf(Section.QUANT));
-		assertEquals(6, BaijiuPlantNav.stepOf(Section.REPORT));
-		assertEquals(0, BaijiuPlantNav.stepOf(Section.MAINTENANCE));
+		assertEquals(List.of("连接与采集", "方法", "校正", "序列", "结果", "报告"), BaijiuPlantNav.primarySections().stream().map(Section::label).toList());
 		assertTrue(BaijiuPlantNav.childTargets(Section.CALIBRATE).isEmpty());
 		assertEquals(List.of("进样序列", "批处理结果", "简单批量", "平行样"), labels(BaijiuPlantNav.childTargets(Section.SEQUENCE)));
 		assertEquals(List.of("样品结果", "推荐积分"), labels(BaijiuPlantNav.childTargets(Section.QUANT)));

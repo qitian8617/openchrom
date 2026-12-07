@@ -38,7 +38,6 @@ public final class BaijiuIconCard extends Canvas {
 	private final BaijiuCardPalette palette;
 	private String text;
 	private String hint = "";
-	private int step;
 	private boolean selected;
 	private boolean muted;
 	private Runnable action = () -> {
@@ -93,12 +92,6 @@ public final class BaijiuIconCard extends Canvas {
 	public void setHint(String hint) {
 
 		this.hint = hint == null ? "" : hint;
-		redraw();
-	}
-
-	public void setStep(int step) {
-
-		this.step = step;
 		redraw();
 	}
 
@@ -171,17 +164,6 @@ public final class BaijiuIconCard extends Canvas {
 		int icon = layout == Layout.NAV ? width / 5 : height - 12;
 		int iconY = (height - icon) / 2;
 		int textX = 10;
-		if(layout == Layout.NAV && step > 0) {
-			int badge = Math.max(16, height / 4);
-			gc.setBackground(selected ? palette.accent : palette.badge);
-			gc.fillOval(8, (height - badge) / 2, badge, badge);
-			gc.setForeground(palette.fill);
-			gc.setFont(palette.stepFont);
-			String number = Integer.toString(step);
-			Point extent = gc.stringExtent(number);
-			gc.drawString(number, 8 + (badge - extent.x) / 2, (height - extent.y) / 2, true);
-			textX = 8 + badge + 6;
-		}
 		shownGlyph().paint(gc, textX, iconY, icon, ink);
 		textX += icon + 8;
 		gc.setForeground(ink);
@@ -251,11 +233,9 @@ public final class BaijiuIconCard extends Canvas {
 		final Color accent;
 		final Color ink;
 		final Color muted;
-		final Color badge;
 		final Font labelFont;
 		final Font childFont;
 		final Font hintFont;
-		final Font stepFont;
 
 		public BaijiuCardPalette(Display display) {
 
@@ -265,11 +245,9 @@ public final class BaijiuIconCard extends Canvas {
 			accent = new Color(display, 31, 111, 168);
 			ink = new Color(display, 36, 72, 97);
 			muted = new Color(display, 120, 128, 136);
-			badge = new Color(display, 120, 156, 184);
 			labelFont = font(display, 0, SWT.NORMAL);
 			childFont = font(display, -1, SWT.NORMAL);
 			hintFont = font(display, -2, SWT.NORMAL);
-			stepFont = font(display, -1, SWT.BOLD);
 		}
 
 		public void dispose() {
@@ -280,11 +258,9 @@ public final class BaijiuIconCard extends Canvas {
 			disposeColor(accent);
 			disposeColor(ink);
 			disposeColor(muted);
-			disposeColor(badge);
 			disposeFont(labelFont);
 			disposeFont(childFont);
 			disposeFont(hintFont);
-			disposeFont(stepFont);
 		}
 
 		private static Font font(Display display, int delta, int style) {
