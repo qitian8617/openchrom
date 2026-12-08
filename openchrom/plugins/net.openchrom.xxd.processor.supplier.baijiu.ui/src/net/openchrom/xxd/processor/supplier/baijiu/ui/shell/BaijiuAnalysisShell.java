@@ -253,11 +253,19 @@ public final class BaijiuAnalysisShell {
 		this.dialogChrome = false;
 		Composite root = BaijiuPlantLayout.pageBody(parent);
 		createWorkflowHeader(root);
-		switch(page) {
+		/*
+		 * The shared tab folder used to grab the leftover height. A single
+		 * page's rail reports a 1×1 preferred size, so without this the
+		 * tables and actions collapse and only the chromatogram line shows.
+		 */
+		Composite chrome = switch(page) {
 			case METHOD -> createMethodPage(root);
 			case CALIBRATE -> createStandardCalibrationPage(root);
 			case RESULT -> createSampleTab(root);
 			default -> createSampleTab(root);
+		};
+		if(chrome != null && !chrome.isDisposed()) {
+			chrome.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 		}
 		status = BaijiuPlantLayout.hint(root, "");
 		loadFields();

@@ -9,11 +9,14 @@
  *******************************************************************************/
 package net.openchrom.rcp.compilation.baijiu.ui.parts;
 
+import org.eclipse.e4.core.di.annotations.Optional;
+import org.eclipse.e4.ui.workbench.modeling.EPartService;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.widgets.Composite;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.inject.Inject;
 
 /**
  * 方法. Component table, quantitative method, and method save/load.
@@ -22,6 +25,10 @@ import jakarta.annotation.PostConstruct;
 public class BaijiuMethodPackHomePart {
 
 	private boolean created;
+
+	@Inject
+	@Optional
+	private EPartService partService;
 
 	public BaijiuMethodPackHomePart() {
 
@@ -35,6 +42,6 @@ public class BaijiuMethodPackHomePart {
 		}
 		created = true;
 		parent.setLayout(new FillLayout());
-		BaijiuHomePanels.createAnalysisPage(parent, null, "METHOD");
+		BaijiuHomePanels.createAnalysisPage(parent, partService, "METHOD");
 	}
 }

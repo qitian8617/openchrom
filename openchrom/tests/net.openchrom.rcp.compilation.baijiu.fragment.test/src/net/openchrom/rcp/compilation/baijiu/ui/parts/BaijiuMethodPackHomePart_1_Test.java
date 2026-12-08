@@ -46,6 +46,13 @@ public class BaijiuMethodPackHomePart_1_Test {
 		assertTrue(home.contains("CALIBRATE"));
 		assertTrue(home.contains("RESULT"));
 		assertFalse(home.contains("selectAnalysisTab"));
+		int single = source.indexOf("private void createSinglePage");
+		assertTrue(single > 0);
+		String singleBody = source.substring(single, source.indexOf("private void createWorkflowHeader"));
+		assertTrue(singleBody.contains("new GridData(SWT.FILL, SWT.FILL, true, true)"));
+		String methodPart = Files.readString(source("net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuMethodPackHomePart.java"));
+		assertTrue(methodPart.contains("partService"));
+		assertFalse(methodPart.contains("createAnalysisPage(parent, null, \"METHOD\")"));
 	}
 
 	private static Path source(String suffix) {

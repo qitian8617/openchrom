@@ -81,7 +81,10 @@ public final class BaijiuReportShell {
 
 		Composite buttons = BaijiuPlantLayout.buttonRow(body);
 
-		Label status = BaijiuPlantLayout.hint(body, "尚未生成。打开谱图后点「生成报告」；报告固定使用本次生成时的谱图、方法和样品，输入改变后请重新生成。");
+		IChromatogramSelection openSelection = ChromatogramBridge.resolve(partService);
+		String openName = ChromatogramBridge.activeFileLabel(partService);
+		boolean openEditor = openSelection != null && openSelection.getChromatogram() != null;
+		Label status = BaijiuPlantLayout.hint(body, openEditor ? "当前谱图：" + openName + "。点「生成报告」预览或导出。报告固定使用本次生成时的谱图、方法和样品。" : "尚未生成。打开谱图后点「生成报告」；报告固定使用本次生成时的谱图、方法和样品，输入改变后请重新生成。");
 
 		Browser browser = createBrowser(body);
 		Text fallback = null;
