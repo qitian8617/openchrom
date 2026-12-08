@@ -447,9 +447,7 @@ public final class BaijiuPlantNav {
 				part(BaijiuShellChrome.BATCH_RESULTS_HOME_PART_ID, "批处理结果", false), //
 				part(BaijiuShellChrome.SIMPLE_BATCH_HOME_PART_ID, "简单批量", false), //
 				part(BaijiuShellChrome.PARALLEL_HOME_PART_ID, "平行样", false)));
-		map.put(Section.QUANT, List.of( //
-				part(BaijiuShellChrome.ANALYSIS_HOME_PART_ID, "样品结果", false), //
-				part(BaijiuShellChrome.INTEGRATION_HOME_PART_ID, "推荐积分", false)));
+		map.put(Section.QUANT, List.of(part(BaijiuShellChrome.ANALYSIS_HOME_PART_ID, "样品结果", false)));
 		map.put(Section.REPORT, List.of(part(BaijiuShellChrome.REPORT_HOME_PART_ID, "预览与导出", false)));
 		/*
 		 * Four engineer pages. They are not links back into the operator

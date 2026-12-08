@@ -85,7 +85,9 @@ public class BaijiuPlantNav_1_Test {
 		assertEquals(List.of("连接与采集", "方法", "校正", "序列", "结果", "报告"), BaijiuPlantNav.primarySections().stream().map(Section::label).toList());
 		assertTrue(BaijiuPlantNav.childTargets(Section.CALIBRATE).isEmpty());
 		assertEquals(List.of("进样序列", "批处理结果", "简单批量", "平行样"), labels(BaijiuPlantNav.childTargets(Section.SEQUENCE)));
-		assertEquals(List.of("样品结果", "推荐积分"), labels(BaijiuPlantNav.childTargets(Section.QUANT)));
+		assertTrue(BaijiuPlantNav.childTargets(Section.QUANT).isEmpty());
+		assertEquals("样品结果", BaijiuPlantNav.primaryTarget(Section.QUANT).label());
+		assertFalse(labels(BaijiuPlantNav.targets(Section.QUANT)).contains("推荐积分"));
 		assertFalse(labels(BaijiuPlantNav.childTargets(Section.QUANT)).contains("三步向导"));
 		assertFalse(labels(BaijiuPlantNav.targets(Section.QUANT)).toString().contains("QC"));
 		assertTrue(BaijiuPlantNav.childTargets(Section.ACQUIRE).isEmpty());
@@ -98,8 +100,7 @@ public class BaijiuPlantNav_1_Test {
 		assertEquals(BaijiuGlyphs.TABLE, BaijiuGlyphs.forSection(Section.QUANT));
 		assertEquals(BaijiuGlyphs.DOCUMENT, BaijiuGlyphs.forSection(Section.REPORT));
 		assertEquals(BaijiuGlyphs.WRENCH, BaijiuGlyphs.forSection(Section.MAINTENANCE));
-		assertEquals(BaijiuGlyphs.TABLE, BaijiuGlyphs.forTarget(BaijiuPlantNav.childTargets(Section.QUANT).get(0)));
-		assertEquals(BaijiuGlyphs.PEAKS, BaijiuGlyphs.forTarget(BaijiuPlantNav.childTargets(Section.QUANT).get(1)));
+		assertEquals(BaijiuGlyphs.TABLE, BaijiuGlyphs.forTarget(BaijiuPlantNav.primaryTarget(Section.QUANT)));
 		assertEquals(188, BaijiuWorkflowMetrics.NAV_CARD_WIDTH);
 		assertTrue(BaijiuWorkflowMetrics.CHILD_CARD_WIDTH < BaijiuWorkflowMetrics.NAV_CARD_WIDTH);
 		assertTrue(BaijiuWorkflowMetrics.MAINTENANCE_HEIGHT < BaijiuWorkflowMetrics.CHILD_CARD_HEIGHT);
@@ -113,8 +114,9 @@ public class BaijiuPlantNav_1_Test {
 			assertFalse(BaijiuPlantNav.expandsChildren(Section.ACQUIRE));
 			assertFalse(BaijiuPlantNav.expandsChildren(Section.MAINTENANCE));
 			assertEquals("响应因子 RF", BaijiuPlantNav.activeTarget().label());
-			BaijiuPlantNav.activate(Section.QUANT, BaijiuPlantNav.childTargets(Section.QUANT).get(1));
-			assertEquals("推荐积分", BaijiuPlantNav.activeTarget().label());
+			BaijiuPlantNav.activate(Section.QUANT);
+			assertEquals("样品结果", BaijiuPlantNav.activeTarget().label());
+			assertFalse(BaijiuPlantNav.expandsChildren(Section.QUANT));
 			BaijiuPlantNav.activate(Section.SEQUENCE);
 			assertTrue(BaijiuPlantNav.expandsChildren(Section.SEQUENCE));
 			assertFalse(BaijiuPlantNav.expandsChildren(Section.CALIBRATE));

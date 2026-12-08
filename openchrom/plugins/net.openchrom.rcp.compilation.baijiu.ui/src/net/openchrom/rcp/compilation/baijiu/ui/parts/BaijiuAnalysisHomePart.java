@@ -85,7 +85,11 @@ public class BaijiuAnalysisHomePart {
 		if(body == null || body.isDisposed()) {
 			return;
 		}
-		String page = BaijiuPlantNav.active() == BaijiuPlantNav.Section.CALIBRATE ? "CALIBRATE" : "RESULT";
+		BaijiuPlantNav.Section active = BaijiuPlantNav.active();
+		if(active != BaijiuPlantNav.Section.CALIBRATE && active != BaijiuPlantNav.Section.QUANT) {
+			return;
+		}
+		String page = active == BaijiuPlantNav.Section.CALIBRATE ? "CALIBRATE" : "RESULT";
 		if(page.equals(shownPage)) {
 			return;
 		}
@@ -94,8 +98,13 @@ public class BaijiuAnalysisHomePart {
 		}
 		BaijiuHomePanels.createAnalysisPage(body, partService, page);
 		shownPage = page;
-		if(body.getParent() != null && !body.getParent().isDisposed()) {
-			body.getParent().layout(true, true);
+		body.layout(true, true);
+		body.redraw();
+		org.eclipse.swt.widgets.Composite parent = body.getParent();
+		if(parent != null && !parent.isDisposed()) {
+			parent.layout(true, true);
+			parent.redraw();
+			parent.update();
 		}
 	}
 }

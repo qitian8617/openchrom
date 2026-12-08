@@ -189,7 +189,45 @@ public final class BaijiuShellParts {
 		}
 		concealFixedStackChrome(application, modelService);
 		applyPlantWindowTitle(application, modelService);
+		repaintPagesStack(application, modelService);
 		return shown;
+	}
+
+	/**
+	 * Hide every other page in the lower stack and repaint the folder.
+	 * Otherwise the previous part's pixels stay under the new one.
+	 */
+	private static void repaintPagesStack(MApplication application, EModelService modelService) {
+
+		if(application == null || modelService == null) {
+			return;
+		}
+		MUIElement found = modelService.find(BaijiuShellChrome.PAGES_STACK_ID, application);
+		if(!(found instanceof MPartStack stack)) {
+			return;
+		}
+		MUIElement selected = null;
+		try {
+			selected = stack.getSelectedElement();
+			for(MUIElement child : stack.getChildren()) {
+				Object widget = child.getWidget();
+				if(widget instanceof Control control && !control.isDisposed()) {
+					control.setVisible(child == selected);
+				}
+			}
+		} catch(RuntimeException | LinkageError e) {
+			// headless fragment tests
+		}
+		try {
+			Object folder = stack.getWidget();
+			if(folder instanceof Composite composite && !composite.isDisposed()) {
+				composite.layout(true, true);
+				composite.redraw();
+				composite.update();
+			}
+		} catch(RuntimeException | LinkageError e) {
+			// no widget yet
+		}
 	}
 
 	public static void applyPlantWindowTitle(MApplication application, EModelService modelService) {

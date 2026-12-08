@@ -31,8 +31,9 @@ final class WorkingCurveCanvas extends Canvas {
 	WorkingCurveCanvas(Composite parent) {
 
 		super(parent, SWT.DOUBLE_BUFFERED);
-		GridData data = new GridData(SWT.FILL, SWT.FILL, true, false);
+		GridData data = new GridData(SWT.FILL, SWT.FILL, true, true);
 		data.heightHint = 160;
+		data.minimumHeight = 120;
 		data.widthHint = 280;
 		setLayoutData(data);
 		setBackground(getDisplay().getSystemColor(SWT.COLOR_WHITE));

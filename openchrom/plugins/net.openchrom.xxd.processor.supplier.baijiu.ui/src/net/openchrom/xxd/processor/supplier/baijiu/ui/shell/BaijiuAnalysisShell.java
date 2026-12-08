@@ -351,13 +351,15 @@ public final class BaijiuAnalysisShell {
 			BaijiuPlantLayout.hint(root, BaijiuLicenseGate.OPERATOR_HINT + " " + BaijiuCalibrationGate.OPERATOR_HINT + " \u65e0\u5185\u6807\u65f6\u300c\u7528\u5f53\u524d\u8c31\u56fe\u505a\u6821\u6b63\u300d\u5199\u5355\u70b9\u5916\u6807 RF\uff1b\u6709\u5185\u6807\u65f6\u4ecd\u5199\u5355\u70b9\u5185\u6807\u3002");
 		}
 
-		resultTable = BaijiuPlantLayout.table(root, 148);
+		resultTable = singlePage == Page.RESULT ? BaijiuPlantLayout.fillingTable(root, 180) : BaijiuPlantLayout.table(root, 148);
 		String[] columns = singlePage == Page.RESULT ? new String[]{"\u7ec4\u5206", "RT", "\u5cf0\u9762\u79ef", "RF", "\u542b\u91cf"} : new String[]{"\u7ec4\u5206", "\u671f\u671bRT", "\u5339\u914dRT", "\u5cf0\u9762\u79ef", "\u54cd\u5e94\u56e0\u5b50", "\u542b\u91cf g/L", "\u5907\u6ce8"};
 		int[] widths = singlePage == Page.RESULT ? new int[]{120, 80, 100, 80, 90} : new int[]{100, 70, 70, 80, 70, 80, 160};
 		for(int i = 0; i < columns.length; i++) {
 			BaijiuPlantLayout.column(resultTable, columns[i], widths[i]);
 		}
-		BaijiuPlantLayout.fillTrailingColumn(resultTable);
+		if(singlePage != Page.RESULT) {
+			BaijiuPlantLayout.fillTrailingColumn(resultTable);
+		}
 		return page.chrome();
 	}
 
@@ -538,26 +540,25 @@ public final class BaijiuAnalysisShell {
 		button(rail, "\u6e05\u6863", e -> clearSelectedArchive());
 		button(rail, "\u7528\u6863\u8ba1\u7b97\u5de5\u4f5c\u66f2\u7ebf", e -> fitCurvesFromArchive(parent.getShell()));
 		button(rail, "\u8054\u5408\u8ba1\u7b97", e -> openJointCalculation(parent.getShell()));
+		Composite knownRow = BaijiuPlantLayout.row(root, 4);
 		if(settings.internalStandard() != null) {
-			mixIstd = BaijiuPlantLayout.labeledText(root, "\u6807\u51c6\u5185\u6807\u6d53\u5ea6 g/L", BaijiuPlantLayout.NUMERIC);
+			mixIstd = BaijiuPlantLayout.labeledText(knownRow, "\u6807\u51c6\u5185\u6807\u6d53\u5ea6 g/L", BaijiuPlantLayout.NUMERIC);
 		}
-		knownConcentration = BaijiuPlantLayout.labeledText(root, "\u9009\u4e2d\u7ec4\u5206\u5df2\u77e5\u6d53\u5ea6 g/L", BaijiuPlantLayout.NUMERIC);
+		knownConcentration = BaijiuPlantLayout.labeledText(knownRow, "\u9009\u4e2d\u7ec4\u5206\u5df2\u77e5\u6d53\u5ea6 g/L", BaijiuPlantLayout.NUMERIC);
 		button(rail, "\u5199\u5165\u9009\u4e2d\u6d53\u5ea6", e -> writeKnownConcentration(parent.getShell()));
-		calibrationTable = BaijiuPlantLayout.table(root, 220);
+		calibrationTable = BaijiuPlantLayout.fillingTable(root, 160);
 		String[] columns = {"\u7ec4\u5206", "\u672c\u673aRT", "\u5cf0\u9762\u79ef", "\u5df2\u77e5\u6d53\u5ea6 g/L", "RF"};
 		int[] widths = {120, 80, 100, 120, 80};
 		for(int i = 0; i < columns.length; i++) {
 			BaijiuPlantLayout.column(calibrationTable, columns[i], widths[i]);
 		}
-		BaijiuPlantLayout.fillTrailingColumn(calibrationTable);
 		calibrationTable.addListener(SWT.Selection, e -> loadKnownConcentration());
-		archiveTable = BaijiuPlantLayout.table(root, 120);
+		archiveTable = BaijiuPlantLayout.fillingTable(root, 120);
 		String[] archiveColumns = {"\u6863", "\u6765\u6e90", "\u7ec4\u5206", "\u6d53\u5ea6", "\u54cd\u5e94", "RF"};
 		int[] archiveWidths = {40, 120, 100, 80, 80, 70};
 		for(int i = 0; i < archiveColumns.length; i++) {
 			BaijiuPlantLayout.column(archiveTable, archiveColumns[i], archiveWidths[i]);
 		}
-		BaijiuPlantLayout.fillTrailingColumn(archiveTable);
 		curveEquation = BaijiuPlantLayout.hint(root, "");
 		curveCanvas = new WorkingCurveCanvas(root);
 		return page.chrome();

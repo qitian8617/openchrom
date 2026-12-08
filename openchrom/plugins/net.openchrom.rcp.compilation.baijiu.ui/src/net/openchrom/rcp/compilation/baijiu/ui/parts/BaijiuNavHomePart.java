@@ -29,6 +29,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
@@ -239,6 +240,7 @@ public class BaijiuNavHomePart {
 		expanded = null;
 		childCards.clear();
 		shownChildren.clear();
+		paintColumn();
 	}
 
 	private void relayoutColumn() {
@@ -248,6 +250,30 @@ public class BaijiuNavHomePart {
 		}
 		column.layout(true, true);
 		fitScroll();
+		paintColumn();
+	}
+
+	/**
+	 * Canvas cards do not erase themselves when disposed. Repaint the nav
+	 * column and its scroll host so sequence children do not stay on top of
+	 * the six section cards.
+	 */
+	private void paintColumn() {
+
+		if(column == null || column.isDisposed()) {
+			return;
+		}
+		column.redraw();
+		Control host = column.getParent();
+		if(host != null && !host.isDisposed()) {
+			host.redraw();
+			host.update();
+		}
+		Composite page = column.getParent();
+		while(page != null && !page.isDisposed() && !(page instanceof org.eclipse.swt.widgets.Shell)) {
+			page.redraw();
+			page = page.getParent();
+		}
 	}
 
 	private Composite addChildren(Section section) {

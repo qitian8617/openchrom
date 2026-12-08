@@ -53,6 +53,12 @@ public class BaijiuMethodPackHomePart_1_Test {
 		String methodPart = Files.readString(source("net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuMethodPackHomePart.java"));
 		assertTrue(methodPart.contains("partService"));
 		assertFalse(methodPart.contains("createAnalysisPage(parent, null, \"METHOD\")"));
+		String analysisHome = Files.readString(source("net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuAnalysisHomePart.java"));
+		assertTrue(analysisHome.contains("active != BaijiuPlantNav.Section.CALIBRATE && active != BaijiuPlantNav.Section.QUANT"));
+		assertTrue(source.contains("fillingTable"));
+		String calibrationPage = source.substring(source.indexOf("private Composite createStandardCalibrationPage"), source.indexOf("private Composite createMultipointTab"));
+		assertTrue(calibrationPage.contains("fillingTable"));
+		assertTrue(calibrationPage.contains("SWT.FILL, SWT.FILL, true, true") || Files.readString(source("net.openchrom.xxd.processor.supplier.baijiu.ui/src/net/openchrom/xxd/processor/supplier/baijiu/ui/shell/WorkingCurveCanvas.java")).contains("SWT.FILL, SWT.FILL, true, true"));
 	}
 
 	private static Path source(String suffix) {
