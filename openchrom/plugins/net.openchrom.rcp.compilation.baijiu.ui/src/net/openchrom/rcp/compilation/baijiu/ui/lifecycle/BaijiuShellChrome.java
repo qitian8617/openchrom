@@ -541,8 +541,12 @@ public final class BaijiuShellChrome {
 	 * Method, calibration, sequence, results, and report are the lower
 	 * auxiliary stack. Rebuild workbench.xmi so a persisted form-first
 	 * sash (task pages above a thin 谱图/采集 strip) cannot stick.
+	 * Epoch 38: the installed product must not keep the Eclipse top-right
+	 * trim (perspective layout, left/right trim toggles, account silhouette).
+	 * A persisted workbench.xmi can put those controls back, so the next
+	 * launch drops that file once. The hide still runs on every start.
 	 */
-	public static final int CHROME_EPOCH = 37;
+	public static final int CHROME_EPOCH = 38;
 	/**
 	 * Ids that must exist on the live model after plant-home reveal. Missing
 	 * any of these is the empty-left / community-button-column failure mode.
@@ -1542,10 +1546,58 @@ public final class BaijiuShellChrome {
 		if(ECLIPSE_MAIN_TOOLBAR_ID.equals(elementId) || TRIMBAR_TOP_ID.equals(elementId)) {
 			return false;
 		}
-		if(shouldHide(elementId) || shouldHideTopTrimChild(elementId)) {
+		if(shouldHide(elementId) || shouldHideTopTrimChild(elementId) || shouldHideWindowCornerControl(elementId)) {
 			return true;
 		}
 		return elementId.startsWith("org.eclipse.ui.");
+	}
+
+	/**
+	 * Eclipse top-right trim: perspective/layout grid, left and right trim
+	 * toggles, quick-access, and the account silhouette. These live on
+	 * {@code toolbar:org.eclipse.ui.trim.command2}, not on the plant toolbar.
+	 */
+	public static boolean shouldHideWindowCornerControl(String elementId) {
+
+		if(elementId == null || elementId.isBlank()) {
+			return false;
+		}
+		if(isPlantWindowChrome(elementId) || isPlantToolbarContribution(elementId) || isEditorRequiredMenu(elementId)) {
+			return false;
+		}
+		if(ECLIPSE_MAIN_TOOLBAR_ID.equals(elementId) || TRIMBAR_TOP_ID.equals(elementId) || PLANT_TOOLBAR_ID.equals(elementId)) {
+			return false;
+		}
+		String id = elementId.toLowerCase(java.util.Locale.ROOT);
+		return id.contains("perspectiveswitcher") //
+				|| id.contains("perspectivespacer") //
+				|| id.contains("searchfield") //
+				|| id.contains("quickaccess") //
+				|| id.contains("trim.command2") //
+				|| id.contains("trim.vertical") //
+				|| id.contains("account") //
+				|| id.contains("userprofile") //
+				|| id.contains("workingset");
+	}
+
+	/**
+	 * Tooltip / label of a rendered trim button that is not a plant action.
+	 */
+	public static boolean isForeignTrimTip(String text) {
+
+		if(text == null || text.isBlank()) {
+			return false;
+		}
+		String tip = normalizeMenuLabel(text);
+		return tip.contains("perspective") || tip.contains("透视图") //
+				|| tip.contains("left trim") || tip.contains("right trim") //
+				|| tip.contains("hide left") || tip.contains("hide right") //
+				|| tip.contains("toggle left") || tip.contains("toggle right") //
+				|| tip.contains("sidebar") || tip.contains("侧栏") //
+				|| tip.contains("account") || tip.contains("sign in") //
+				|| tip.contains("账户") || tip.contains("用户") //
+				|| tip.contains("quick access") || tip.contains("快速访问") //
+				|| "layout".equals(tip) || tip.contains("window layout");
 	}
 
 	public static String plantToolbarItemCommandId(String elementId) {

@@ -71,7 +71,7 @@ public class BaijiuShellChrome_1_Test {
 		assertEquals("结果", BaijiuShellChrome.ANALYSIS_LABEL_ZH);
 		assertFalse(BaijiuShellChrome.APPLICATION_NAME_VM.contains(" "));
 		assertEquals("net.openchrom.rcp.compilation.baijiu.ui.perspective.plantHome", BaijiuShellChrome.PERSPECTIVE_ID);
-		assertEquals(37, BaijiuShellChrome.CHROME_EPOCH);
+		assertEquals(38, BaijiuShellChrome.CHROME_EPOCH);
 		assertEquals("org.eclipse.chemclipse.ux.extension.ui.perspective.welcome", BaijiuShellChrome.WELCOME_PERSPECTIVE_ID);
 		assertTrue(BaijiuShellChrome.isHiddenResearchPerspective(BaijiuShellChrome.WELCOME_PERSPECTIVE_ID));
 		assertTrue(BaijiuShellChrome.isHiddenResearchPerspective(BaijiuShellChrome.MALDI_PERSPECTIVE_ID));
@@ -435,6 +435,15 @@ public class BaijiuShellChrome_1_Test {
 		assertFalse(BaijiuShellChrome.shouldHideEclipseCoolbarFiller(BaijiuShellChrome.PLANT_TOOLBAR_ID));
 		assertFalse(BaijiuShellChrome.shouldHideEclipseCoolbarFiller(BaijiuShellChrome.OPEN_CHROMATOGRAM_TOOLITEM_ID));
 		assertFalse(BaijiuShellChrome.shouldHideEclipseCoolbarFiller(BaijiuShellChrome.ECLIPSE_MAIN_TOOLBAR_ID));
+		assertTrue(BaijiuShellChrome.shouldHideWindowCornerControl("PerspectiveSwitcher"));
+		assertTrue(BaijiuShellChrome.shouldHideWindowCornerControl("toolbar:org.eclipse.ui.trim.command2"));
+		assertTrue(BaijiuShellChrome.shouldHideWindowCornerControl("SearchField"));
+		assertTrue(BaijiuShellChrome.shouldHideEclipseCoolbarFiller("PerspectiveSwitcher"));
+		assertFalse(BaijiuShellChrome.shouldHideWindowCornerControl(BaijiuShellChrome.PLANT_TOOLBAR_ID));
+		assertFalse(BaijiuShellChrome.shouldHideWindowCornerControl(BaijiuShellChrome.OPEN_CHROMATOGRAM_TOOLITEM_ID));
+		assertTrue(BaijiuShellChrome.isForeignTrimTip("Hide Left Trim"));
+		assertTrue(BaijiuShellChrome.isForeignTrimTip("Accounts"));
+		assertFalse(BaijiuShellChrome.isForeignTrimTip("打开谱图"));
 		assertEquals(BaijiuShellChrome.SELECT_VIEW_COMMAND_ID, "org.eclipse.chemclipse.rcp.app.ui.command.selectView");
 		assertEquals("打开谱图", BaijiuShellChrome.plantToolbarItemLabel(BaijiuShellChrome.OPEN_CHROMATOGRAM_TOOLITEM_ID));
 		assertEquals(BaijiuShellChrome.PLANT_ICON_OPEN_CHROM, BaijiuShellChrome.plantToolbarItemIconUri(BaijiuShellChrome.OPEN_CHROMATOGRAM_TOOLITEM_ID));
@@ -1059,7 +1068,7 @@ public class BaijiuShellChrome_1_Test {
 		assertFalse(BaijiuShellChrome.shouldCloseChromatogramToolbarDialog("莱恩德气相色谱工作站"));
 		assertFalse(BaijiuShellChrome.shouldCloseChromatogramToolbarDialog("Preferences"));
 		assertFalse(BaijiuShellChrome.shouldCloseChromatogramToolbarDialog(null));
-		assertEquals(37, BaijiuShellChrome.CHROME_EPOCH);
+		assertEquals(38, BaijiuShellChrome.CHROME_EPOCH);
 		assertEquals("NoDetach", BaijiuShellChrome.NO_DETACH_TAG);
 		assertEquals("NoMove", BaijiuShellChrome.NO_MOVE_TAG);
 		assertEquals("NoClose", BaijiuShellChrome.NO_CLOSE_TAG);

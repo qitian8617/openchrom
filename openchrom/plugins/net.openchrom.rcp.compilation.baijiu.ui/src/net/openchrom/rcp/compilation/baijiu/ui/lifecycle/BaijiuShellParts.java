@@ -3290,6 +3290,83 @@ public final class BaijiuShellParts {
 		}
 		hideNonPlantTrimChildren(modelService.find(BaijiuShellChrome.TRIMBAR_TOP_ID, application));
 		hideNonPlantTrimChildren(modelService.find(BaijiuShellChrome.ECLIPSE_MAIN_TOOLBAR_ID, application));
+		hideCornerTrimById(modelService, application, "toolbar:org.eclipse.ui.trim.command2");
+		hideCornerTrimById(modelService, application, "org.eclipse.ui.trim.command2");
+		hideCornerTrimById(modelService, application, "PerspectiveSwitcher");
+		hideCornerTrimById(modelService, application, "SearchField");
+		try {
+			List<MWindow> windows = application.getChildren();
+			if(windows == null) {
+				return;
+			}
+			for(MWindow window : windows) {
+				if(window instanceof MTrimmedWindow trimmed) {
+					hideTopTrimBars(trimmed);
+				}
+			}
+		} catch(RuntimeException | LinkageError e) {
+			// headless
+		}
+	}
+
+	private static void hideCornerTrimById(EModelService modelService, MApplication application, String id) {
+
+		MUIElement found = findElement(modelService, application, id);
+		if(found == null || BaijiuShellChrome.isPlantWindowChrome(found.getElementId())) {
+			return;
+		}
+		if(containsPlantChrome(found)) {
+			hideNonPlantTrimChildren(found, false);
+			return;
+		}
+		found.setVisible(false);
+		found.setToBeRendered(false);
+	}
+
+	private static void hideTopTrimBars(MTrimmedWindow window) {
+
+		List<MTrimBar> bars;
+		try {
+			bars = window.getTrimBars();
+		} catch(RuntimeException | LinkageError e) {
+			return;
+		}
+		if(bars == null) {
+			return;
+		}
+		for(MTrimBar bar : bars) {
+			if(bar == null || !isRenderedTopTrim(bar) && !BaijiuShellChrome.shouldHideWindowCornerControl(bar.getElementId())) {
+				continue;
+			}
+			if(BaijiuShellChrome.shouldHideWindowCornerControl(bar.getElementId()) && !containsPlantChrome(bar)) {
+				bar.setVisible(false);
+				bar.setToBeRendered(false);
+				continue;
+			}
+			hideNonPlantTrimChildren(bar, false);
+			hideRenderedCornerButtons(bar.getWidget());
+		}
+	}
+
+	private static void hideRenderedCornerButtons(Object widget) {
+
+		if(!(widget instanceof Composite composite) || composite.isDisposed()) {
+			return;
+		}
+		for(Control child : composite.getChildren()) {
+			if(child instanceof org.eclipse.swt.widgets.ToolBar bar && !bar.isDisposed()) {
+				for(org.eclipse.swt.widgets.ToolItem item : bar.getItems()) {
+					if(item == null || item.isDisposed()) {
+						continue;
+					}
+					if(BaijiuShellChrome.isForeignTrimTip(item.getToolTipText())) {
+						item.dispose();
+					}
+				}
+			} else if(child instanceof Composite nested) {
+				hideRenderedCornerButtons(nested);
+			}
+		}
 	}
 
 	private static void hideNonPlantTrimChildren(MUIElement element) {
@@ -3325,10 +3402,15 @@ public final class BaijiuShellParts {
 				continue;
 			}
 			if(insidePlantToolbar) {
-				forceShowChrome(ui);
+				if(id == null || id.isBlank() || BaijiuPlantChromeWhitelist.allows(BaijiuPlantChromeWhitelist.Surface.TOOLBAR, id, labelOf(ui))) {
+					forceShowChrome(ui);
+				} else {
+					ui.setVisible(false);
+					ui.setToBeRendered(false);
+				}
 				continue;
 			}
-			if(BaijiuShellChrome.shouldHideEclipseCoolbarFiller(id)) {
+			if(BaijiuShellChrome.shouldHideEclipseCoolbarFiller(id) || BaijiuShellChrome.shouldHideWindowCornerControl(id) || BaijiuShellChrome.isForeignTrimTip(labelOf(ui))) {
 				ui.setVisible(false);
 				ui.setToBeRendered(false);
 			}

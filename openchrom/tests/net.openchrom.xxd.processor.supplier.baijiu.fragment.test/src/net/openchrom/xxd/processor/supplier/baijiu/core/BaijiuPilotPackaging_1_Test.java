@@ -271,7 +271,7 @@ public class BaijiuPilotPackaging_1_Test {
 		assertNotNull(chrome);
 		String chromeSrc = Files.readString(chrome, StandardCharsets.UTF_8);
 		assertTrue(chromeSrc.contains("CSD_EDITOR_PART_ID"), chromeSrc);
-		assertTrue(chromeSrc.contains("CHROME_EPOCH = 37"), chromeSrc);
+		assertTrue(chromeSrc.contains("CHROME_EPOCH = 38"), chromeSrc);
 		assertTrue(chromeSrc.contains("WINDOW_ICON_URI"), chromeSrc);
 		assertTrue(chromeSrc.contains("WINDOW_ICON_FILES"), chromeSrc);
 		assertTrue(chromeSrc.contains("isPlantWindowIconUri"), chromeSrc);
