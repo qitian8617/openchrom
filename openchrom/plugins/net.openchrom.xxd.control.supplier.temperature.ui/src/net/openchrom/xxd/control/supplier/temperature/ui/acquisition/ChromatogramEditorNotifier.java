@@ -352,16 +352,23 @@ public final class ChromatogramEditorNotifier {
 			Viewport actual = readViewport(editor);
 			DataSignature latest = readDataSignature(chromatogram);
 			boolean followLive = !preserveViewport;
+			int dataStop;
+			synchronized(chromatogram) {
+				dataStop = chromatogram.getStopRetentionTime();
+			}
 			if(same && actual != null && latest.equals(previous.dataSignature()) && seriesReachesStop(editor, chromatogram)) {
-				editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, previous.dataSignature(), actual, followLive));
+				/*
+				 * No new scan. If the chart has fitted itself to the series,
+				 * put the stable window back. Do not remember that fit.
+				 */
+				if(followLive && AcquisitionDisplayRange.isSeriesExtent(actual.xMin(), actual.xMax(), dataStop)) {
+					applyChartRange(editor, current);
+				}
+				editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, previous.dataSignature(), previous.viewport(), followLive));
 				return;
 			}
 			if(followLive && !redrawDue(editor, latest.scans())) {
 				return;
-			}
-			int dataStop;
-			synchronized(chromatogram) {
-				dataStop = chromatogram.getStopRetentionTime();
 			}
 			boolean minutesViewport = dataStop > 10_000 && actual != null && actual.xMax() > 0d && actual.xMax() < dataStop / 20d;
 			boolean seriesExtent = actual != null && AcquisitionDisplayRange.isSeriesExtent(actual.xMin(), actual.xMax(), dataStop);
@@ -376,10 +383,14 @@ public final class ChromatogramEditorNotifier {
 			} else {
 				editor.setData(DISPLAY_AXIS_KEY, refreshSelectionRange(current, chromatogram, same ? previous : null));
 			}
+			setEditorUpdatesSuspended(editor, false);
 			editor.update();
 			decimateDisplaySeries(editor);
 			applyTraceStyle(editor);
 			applyChartRange(editor, current);
+			if(followLive) {
+				setEditorUpdatesSuspended(editor, true);
+			}
 			layoutChartAxes(editor);
 			reapplyDisplayRangeLater(editor, current);
 			editor.setData(LAST_REDRAW_KEY, Long.valueOf(System.nanoTime()));
@@ -399,6 +410,17 @@ public final class ChromatogramEditorNotifier {
 			editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, latest, renderedViewport, followLive));
 		};
 		runOnDisplay(editor, update);
+	}
+
+	private static void setEditorUpdatesSuspended(ExtendedChromatogramUI editor, boolean suspended) {
+
+		try {
+			java.lang.reflect.Field field = editor.getClass().getDeclaredField("suspendUpdate");
+			field.setAccessible(true);
+			field.setBoolean(editor, suspended);
+		} catch(ReflectiveOperationException e) {
+			// the range is reapplied after refresh either way
+		}
 	}
 
 	private static boolean redrawDue(ExtendedChromatogramUI editor, int scans) {
@@ -479,11 +501,15 @@ public final class ChromatogramEditorNotifier {
 		boolean changed = false;
 		hideRelativeIntensityAxis(chart);
 		AcquisitionDisplayRange.Axis display = editor.getData(DISPLAY_AXIS_KEY) instanceof AcquisitionDisplayRange.Axis stored ? stored : displayAxis(selection);
+		/*
+		 * chart.setRange pulls the upper end back to the last scan, so a
+		 * one-minute window never sticks. The axis itself keeps the range.
+		 */
 		if(xAxis != null && display != null) {
 			org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(display.xStart(), display.xStop());
 			org.eclipse.swtchart.Range range = xAxis.getRange();
 			if(range == null || range.lower != desired.lower || range.upper != desired.upper) {
-				chart.setRange(IExtendedChart.X_AXIS, display.xStart(), display.xStop());
+				xAxis.setRange(new org.eclipse.swtchart.Range(display.xStart(), display.xStop()));
 				changed = true;
 			}
 		}
@@ -494,8 +520,11 @@ public final class ChromatogramEditorNotifier {
 				yAxis.setRange(new org.eclipse.swtchart.Range(display.yMin(), display.yMax()));
 				changed = true;
 			}
-		}
-		if(yAxis != null) {
+			/*
+			 * The plot already has a border. The axis line is drawn to the
+			 * full control height and sticks out above that border.
+			 */
+			yAxis.setDrawAxisLine(false);
 			labelSignalAxis(yAxis);
 		}
 		layoutChartAxes(editor);

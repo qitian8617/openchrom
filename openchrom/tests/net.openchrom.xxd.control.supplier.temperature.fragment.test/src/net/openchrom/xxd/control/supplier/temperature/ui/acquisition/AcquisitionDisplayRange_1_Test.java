@@ -92,6 +92,17 @@ public class AcquisitionDisplayRange_1_Test {
 	}
 
 	@Test
+	public void savedRunShorterThanOneMinuteKeepsTheMinuteWindow() {
+
+		int elapsedMs = 13_500;
+		AcquisitionDisplayRange.Axis axis = AcquisitionDisplayRange.live(0, elapsedMs, -2318f, -2316f, 0, null);
+		assertEquals(AcquisitionDisplayRange.MIN_WINDOW_MS, axis.xStop());
+		assertTrue(axis.yMin() < -2318f);
+		assertTrue(axis.yMax() > -2316f);
+		assertFalse(AcquisitionDisplayRange.isSeriesExtent(0d, axis.xStop(), elapsedMs));
+	}
+
+	@Test
 	public void fittingTheSeriesIsNotAnOperatorZoom() {
 
 		int elapsedMs = 2_280;

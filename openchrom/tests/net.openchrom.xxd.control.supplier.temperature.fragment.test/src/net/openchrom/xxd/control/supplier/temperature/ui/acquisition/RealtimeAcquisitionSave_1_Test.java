@@ -68,8 +68,11 @@ public class RealtimeAcquisitionSave_1_Test {
 		assertTrue(notifierSrc.contains("extractCsdSelectionFromWidget"), notifierSrc);
 		assertTrue(notifierSrc.contains("updateEditor(findOpenedPart(chromatogram), activeSelection, false)"), notifierSrc);
 		assertTrue(notifierSrc.contains("updateEditor(findOpenedPart(chromatogram), selection, true)"), notifierSrc);
-		assertTrue(notifierSrc.contains("chart.setRange(IExtendedChart.X_AXIS, display.xStart(), display.xStop())"), notifierSrc);
+		assertTrue(notifierSrc.contains("xAxis.setRange(new org.eclipse.swtchart.Range(display.xStart(), display.xStop()))"), notifierSrc);
 		assertTrue(notifierSrc.contains("yAxis.setRange(new org.eclipse.swtchart.Range(display.yMin(), display.yMax()))"), notifierSrc);
+		assertFalse(notifierSrc.contains("chart.setRange(IExtendedChart.X_AXIS"), "chart.setRange clamps X to the last scan");
+		assertTrue(notifierSrc.contains("setDrawAxisLine(false)"), notifierSrc);
+		assertTrue(notifierSrc.contains("suspendUpdate"), notifierSrc);
 		assertTrue(notifierSrc.contains("setRanges(startRetentionTime, stopRetentionTime, minSignal, maxSignal, false)"), notifierSrc);
 		assertFalse(notifierSrc.contains("chart.setRange(IExtendedChart.Y_AXIS"), "Do not refit the acquisition range to the raw signal maximum");
 		assertTrue(notifierSrc.contains("hideRelativeIntensityAxis"), notifierSrc);
