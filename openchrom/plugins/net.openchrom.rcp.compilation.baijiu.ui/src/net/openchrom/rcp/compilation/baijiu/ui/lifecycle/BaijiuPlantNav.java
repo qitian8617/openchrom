@@ -67,10 +67,10 @@ public final class BaijiuPlantNav {
 	public enum Section {
 
 		ACQUIRE("连接与采集", false), //
-		METHOD("方法包", false), //
+		METHOD("方法", false), //
 		CALIBRATE("校正", false), //
-		SEQUENCE("序列与批跑", false), //
-		QUANT("定量结果 / QC", false), //
+		SEQUENCE("序列", false), //
+		QUANT("结果", false), //
 		REPORT("报告", false), //
 		MAINTENANCE("维护", true);
 
@@ -385,10 +385,13 @@ public final class BaijiuPlantNav {
 		ids.remove(BaijiuShellChrome.CHROMATOGRAM_HOME_PART_ID);
 		ids.remove(BaijiuShellChrome.NAV_PART_ID);
 		/*
-		 * Legacy 白酒操作 host stays a task-stack part so selecting it cannot
-		 * unload the chromatogram. It is not an engineer-toolbox card.
+		 * Legacy hosts stay task-stack parts so selecting them cannot unload
+		 * the chromatogram. The wizard and field QC page are not default
+		 * navigation children.
 		 */
 		ids.add(BaijiuShellChrome.WORKBENCH_HOME_PART_ID);
+		ids.add(BaijiuShellChrome.WIZARD_HOME_PART_ID);
+		ids.add(BaijiuShellChrome.QC_HOME_PART_ID);
 		return ids;
 	}
 
@@ -437,18 +440,14 @@ public final class BaijiuPlantNav {
 
 		Map<Section, List<Target>> map = new LinkedHashMap<>();
 		map.put(Section.ACQUIRE, List.of(part(BaijiuShellChrome.ACQUIRE_HOME_PART_ID, "连接与采集", false)));
-		map.put(Section.METHOD, List.of(part(BaijiuShellChrome.METHOD_PACK_HOME_PART_ID, "方法包", false)));
+		map.put(Section.METHOD, List.of(part(BaijiuShellChrome.METHOD_PACK_HOME_PART_ID, "方法", false)));
 		map.put(Section.CALIBRATE, List.of(part(BaijiuShellChrome.ANALYSIS_HOME_PART_ID, "响应因子 RF", false)));
 		map.put(Section.SEQUENCE, List.of( //
 				part(BaijiuShellChrome.SEQUENCE_HOME_PART_ID, "进样序列", false), //
 				part(BaijiuShellChrome.BATCH_RESULTS_HOME_PART_ID, "批处理结果", false), //
 				part(BaijiuShellChrome.SIMPLE_BATCH_HOME_PART_ID, "简单批量", false), //
 				part(BaijiuShellChrome.PARALLEL_HOME_PART_ID, "平行样", false)));
-		map.put(Section.QUANT, List.of( //
-				part(BaijiuShellChrome.ANALYSIS_HOME_PART_ID, "样品结果", false), //
-				part(BaijiuShellChrome.WIZARD_HOME_PART_ID, "三步向导", false), //
-				part(BaijiuShellChrome.INTEGRATION_HOME_PART_ID, "推荐积分", false), //
-				part(BaijiuShellChrome.QC_HOME_PART_ID, "QC 摘要", true)));
+		map.put(Section.QUANT, List.of(part(BaijiuShellChrome.ANALYSIS_HOME_PART_ID, "样品结果", false)));
 		map.put(Section.REPORT, List.of(part(BaijiuShellChrome.REPORT_HOME_PART_ID, "预览与导出", false)));
 		/*
 		 * Four engineer pages. They are not links back into the operator
@@ -479,10 +478,10 @@ public final class BaijiuPlantNav {
 
 		Map<String, Section> map = new LinkedHashMap<>();
 		remember(map, Section.ACQUIRE, "连接与采集", "气相色谱控制台", "气相色谱工作台", "显示/隐藏反控", "反控", "打开谱图", "打开色谱图", "开始分析", "open chromatogram", "start analysis", "toggle gc console");
-		remember(map, Section.METHOD, "方法包");
+		remember(map, Section.METHOD, "方法", "方法包");
 		remember(map, Section.CALIBRATE, "校正", "混标校正", "响应因子", "响应因子 RF");
-		remember(map, Section.SEQUENCE, "序列与批跑", "进样序列", "批处理结果", "简单批量", "平行样", "injection sequence", "batch results", "simple batch");
-		remember(map, Section.QUANT, "定量结果 / QC", "定量结果/QC", "定量/白酒分析", "白酒分析", "样品结果", "三步向导", "推荐积分", "recommended integration", "QC 摘要", "QC摘要", "analysis");
+		remember(map, Section.SEQUENCE, "序列", "序列与批跑", "进样序列", "批处理结果", "简单批量", "平行样", "injection sequence", "batch results", "simple batch");
+		remember(map, Section.QUANT, "结果", "定量结果 / QC", "定量结果/QC", "定量/白酒分析", "白酒分析", "样品结果", "三步向导", "推荐积分", "recommended integration", "QC 摘要", "QC摘要", "analysis");
 		remember(map, Section.REPORT, "报告", "预览报告", "预览与导出", "preview report", "report");
 		remember(map, Section.MAINTENANCE, "维护", ENGINEER_MODE, "温度程序", "气路", "FID 调试", "采集诊断", "方法编辑", "系统参数", "白酒操作", "高级处理", "高级操作", "重置窗口布局", "关于", "选择视图", "浅色主题", "切换厂工作台", "许可", "许可 / 版本", "baijiu actions", "about", "reset layout");
 		return map;

@@ -353,8 +353,23 @@ public final class InjectionSequence {
 	}
 
 	/**
-	 * After a failed acquire/save. Stays on the row so the operator can retry or skip.
+	 * Manual stop. The file is kept; the row stays visible as incomplete
+	 * and the queue moves on.
 	 */
+	public InjectionSequenceEntry abortCurrent(String chromatogramPath) {
+
+		InjectionSequenceEntry entry = current();
+		if(entry == null || entry.getStatus() != InjectionStatus.RUNNING) {
+			return null;
+		}
+		if(chromatogramPath != null && !chromatogramPath.isBlank()) {
+			entry.setChromatogramPath(chromatogramPath);
+		}
+		entry.setStatus(InjectionStatus.ABORTED);
+		advanceToNextPending();
+		return entry;
+	}
+
 	public InjectionSequenceEntry failCurrent() {
 
 		InjectionSequenceEntry entry = current();
@@ -375,6 +390,28 @@ public final class InjectionSequence {
 			return false;
 		}
 		entry.setStatus(InjectionStatus.SKIPPED);
+		if(index == currentIndex) {
+			advanceToNextPending();
+		}
+		return true;
+	}
+
+	/**
+	 * Link an already acquired chromatogram and mark the row done. A running
+	 * row is left alone. If the row is the current needle, the queue moves
+	 * to the next pending row.
+	 */
+	public boolean attachAcquiredChromatogram(int index, String chromatogramPath) {
+
+		InjectionSequenceEntry entry = get(index);
+		if(entry == null || chromatogramPath == null || chromatogramPath.isBlank()) {
+			return false;
+		}
+		if(entry.getStatus() == InjectionStatus.RUNNING) {
+			return false;
+		}
+		entry.setChromatogramPath(chromatogramPath.trim());
+		entry.setStatus(InjectionStatus.DONE);
 		if(index == currentIndex) {
 			advanceToNextPending();
 		}

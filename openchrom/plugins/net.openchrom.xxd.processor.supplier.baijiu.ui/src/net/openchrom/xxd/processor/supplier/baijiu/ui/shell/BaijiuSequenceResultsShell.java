@@ -27,15 +27,14 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
-import org.eclipse.swt.widgets.Text;
 
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuBatchEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCalibrationGate;
-import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCatalog;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCompound;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuLicenseGate;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuMethodSettings;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuPreferences;
+import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportSupport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSampleInfo;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSequenceResultRow;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSequenceResultsEngine;
@@ -102,15 +101,10 @@ public final class BaijiuSequenceResultsShell {
 		List<BaijiuSequenceResultRow> rows = new ArrayList<>();
 		Shell host = parent.getShell();
 
-		BaijiuPlantLayout.hint(body, "按当前（或打开的）进样序列汇总：每一针一行。已完成且有谱图路径的行按厂方法定量；未进样 / 已跳过 / 失败的行仍列出原因，不会悄悄丢掉。" + BaijiuCalibrationGate.OPERATOR_HINT + " 平行针在备注中写甲醇均值与相对偏差，详细仍用工作台「" + BaijiuTerms.PARALLEL + "」。离线演示：打开指向 demo .ocb 的序列 JSON。");
+		BaijiuPlantLayout.hint(body, "每一行是序列里的一针。状态为已完成且带有谱图的行，按当前方法定量。未进样、已跳过或没有谱图的行仍列出，不写含量。" + BaijiuCalibrationGate.OPERATOR_HINT);
 
 		Composite header = BaijiuPlantLayout.row(body, 6);
-		BaijiuPlantLayout.hint(header, "方法：" + settings.getMethodName() + "    内标：" + settings.getIstdName(), 6);
-
-		Label abvLabel = new Label(header, SWT.NONE);
-		abvLabel.setText("默认酒精度 %vol");
-		Text abv = new Text(BaijiuPlantLayout.widthHost(header, BaijiuPlantLayout.ABV), SWT.BORDER);
-		abv.setText(template.getAbvPercent() > 0.0d ? String.format(Locale.US, "%.2f", template.getAbvPercent()) : "52");
+		BaijiuPlantLayout.hint(header, BaijiuReportSupport.methodHeadline(settings), 6);
 
 		Label summary = BaijiuPlantLayout.hint(body, source.isEmpty() ? "尚未载入序列。可从当前进样序列生成，或打开已保存的序列 JSON（条目中的谱图路径可指向 demo .ocb）。" : "已载入 " + source.size() + " 行序列。");
 
@@ -121,12 +115,11 @@ public final class BaijiuSequenceResultsShell {
 		addColumn(table, "名称", 88);
 		addColumn(table, "状态", 72);
 		addColumn(table, "谱图路径", 180);
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			if(BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 				addColumn(table, settings.displayName(compound), 80);
 			}
 		}
-		addColumn(table, "GB 2757", 72);
 		addColumn(table, "备注", 160);
 
 		AtomicBoolean running = new AtomicBoolean();
@@ -156,7 +149,7 @@ public final class BaijiuSequenceResultsShell {
 			}
 			source.clear();
 			source.addAll(loaded);
-			runTable(host, source, settings, template, abv, rows, table, summary, fromCurrent, fromJson, cancel, export, running, cancelled);
+			runTable(host, source, settings, template, rows, table, summary, fromCurrent, fromJson, cancel, export, running, cancelled);
 		});
 
 		fromJson.addListener(SWT.Selection, e -> {
@@ -166,13 +159,8 @@ public final class BaijiuSequenceResultsShell {
 			}
 			source.clear();
 			source.addAll(loaded);
-			runTable(host, source, settings, template, abv, rows, table, summary, fromCurrent, fromJson, cancel, export, running, cancelled);
+			runTable(host, source, settings, template, rows, table, summary, fromCurrent, fromJson, cancel, export, running, cancelled);
 		});
-
-		Button parallel = new Button(rail, SWT.PUSH);
-		parallel.setText(BaijiuTerms.PARALLEL + "…");
-		BaijiuPlantLayout.inRail(parallel);
-		parallel.addListener(SWT.Selection, e -> BaijiuParallelShell.open(host));
 
 		if(parent instanceof Shell dialog) {
 			BaijiuPlantLayout.railGap(rail);
@@ -185,23 +173,17 @@ public final class BaijiuSequenceResultsShell {
 		BaijiuPlantLayout.packLeading(table, 6);
 		BaijiuPlantLayout.fillTrailingColumn(table);
 		if(runImmediately && !source.isEmpty() && BaijiuLicenseGate.allowsQuantifyAndReport()) {
-			runTable(host, source, settings, template, abv, rows, table, summary, fromCurrent, fromJson, cancel, export, running, cancelled);
+			runTable(host, source, settings, template, rows, table, summary, fromCurrent, fromJson, cancel, export, running, cancelled);
 		}
 	}
 
-	private static void runTable(Shell shell, List<BaijiuSequenceVial> source, BaijiuMethodSettings settings, BaijiuSampleInfo template, Text abv, List<BaijiuSequenceResultRow> rows, Table table, Label summary, Button fromCurrent, Button fromJson, Button cancel, Button export, AtomicBoolean running, AtomicBoolean cancelled) {
+	private static void runTable(Shell shell, List<BaijiuSequenceVial> source, BaijiuMethodSettings settings, BaijiuSampleInfo template, List<BaijiuSequenceResultRow> rows, Table table, Label summary, Button fromCurrent, Button fromJson, Button cancel, Button export, AtomicBoolean running, AtomicBoolean cancelled) {
 
 		if(source.isEmpty()) {
 			warn(shell, "当前序列为空。请先在进样序列中编排，或打开带谱图路径的序列 JSON。\nThe injection sequence is empty. Build it on the workbench, or open a sequence JSON with chromatogram paths.");
 			return;
 		}
 		if(BaijiuLicenseShell.blockQuantify(shell)) {
-			return;
-		}
-		try {
-			template.setAbvPercent(parse(abv.getText()));
-		} catch(IllegalArgumentException ex) {
-			warn(shell, ex.getMessage());
 			return;
 		}
 		if(!running.compareAndSet(false, true)) {
@@ -211,7 +193,6 @@ public final class BaijiuSequenceResultsShell {
 		cancelled.set(false);
 		fromCurrent.setEnabled(false);
 		fromJson.setEnabled(false);
-		abv.setEnabled(false);
 		export.setEnabled(false);
 		cancel.setEnabled(true);
 		Display display = shell.getDisplay();
@@ -239,7 +220,6 @@ public final class BaijiuSequenceResultsShell {
 				running.set(false);
 				fromCurrent.setEnabled(true);
 				fromJson.setEnabled(true);
-				abv.setEnabled(true);
 				cancel.setEnabled(false);
 				export.setEnabled(!rows.isEmpty());
 				if(cancelled.get()) {
@@ -274,14 +254,13 @@ public final class BaijiuSequenceResultsShell {
 			item.setText(col++, vial == null ? "" : vial.getSampleName());
 			item.setText(col++, vial == null ? "" : vial.getStatusLabel());
 			item.setText(col++, row.getChromatogramPath());
-			for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+			for(BaijiuCompound compound : settings.components()) {
 				if(!BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 					continue;
 				}
 				Double value = row.concentrationOf(compound.getId());
 				item.setText(col++, value == null ? "-" : String.format(Locale.US, "%.4f", value));
 			}
-			item.setText(col++, row.getGbVerdict());
 			item.setText(col, row.getRemark());
 		}
 		BaijiuPlantLayout.fitColumns(table);
@@ -366,19 +345,6 @@ public final class BaijiuSequenceResultsShell {
 		TableColumn column = new TableColumn(table, SWT.NONE);
 		column.setText(title);
 		column.setWidth(width);
-	}
-
-	private static double parse(String text) {
-
-		try {
-			double value = Double.parseDouble(text.trim().replace(',', '.'));
-			if(!Double.isFinite(value)) {
-				throw new IllegalArgumentException("\u6570\u503c\u5fc5\u987b\u662f\u6709\u9650\u6570\u3002");
-			}
-			return value;
-		} catch(NumberFormatException | NullPointerException e) {
-			throw new IllegalArgumentException("\u6570\u503c\u683c\u5f0f\u65e0\u6548\uff1a" + text, e);
-		}
 	}
 
 	private static void warn(Shell shell, String message) {

@@ -35,8 +35,8 @@ import org.eclipse.swt.widgets.Shell;
  * Ensures the plant-home perspective from {@code fragment.e4xmi} is in the
  * live application model. Stale {@code workbench.xmi} or a failed fragment
  * import (Welcome still selected, chrome abort) can leave the sash empty;
- * this rebuilds the left navigation column, the task area above the fixed
- * 谱图/采集 host, and the independent GC console window so gray void is
+ * this rebuilds the left navigation column, the chromatogram host above
+ * the auxiliary task pages, and the independent GC console window so gray void is
  * not steady state. A leftover right 白酒操作 column is folded into the
  * task area.
  */
@@ -643,9 +643,9 @@ public final class BaijiuShellModel {
 		}
 		MPart navPart = part(application, modelService, nav, BaijiuShellChrome.NAV_PART_ID, BaijiuShellChrome.NAV_CONTRIBUTION_URI, "导航");
 		MPart acquire = part(application, modelService, pages, BaijiuShellChrome.ACQUIRE_HOME_PART_ID, BaijiuShellChrome.ACQUIRE_HOME_CONTRIBUTION_URI, "连接与采集");
-		MPart methodPack = part(application, modelService, pages, BaijiuShellChrome.METHOD_PACK_HOME_PART_ID, BaijiuShellChrome.METHOD_PACK_HOME_CONTRIBUTION_URI, "方法包");
+		MPart methodPack = part(application, modelService, pages, BaijiuShellChrome.METHOD_PACK_HOME_PART_ID, BaijiuShellChrome.METHOD_PACK_HOME_CONTRIBUTION_URI, "方法");
 		MPart integration = part(application, modelService, pages, BaijiuShellChrome.INTEGRATION_HOME_PART_ID, BaijiuShellChrome.INTEGRATION_HOME_CONTRIBUTION_URI, "推荐积分");
-		MPart analysis = part(application, modelService, pages, BaijiuShellChrome.ANALYSIS_HOME_PART_ID, BaijiuShellChrome.ANALYSIS_HOME_CONTRIBUTION_URI, "白酒分析");
+		MPart analysis = part(application, modelService, pages, BaijiuShellChrome.ANALYSIS_HOME_PART_ID, BaijiuShellChrome.ANALYSIS_HOME_CONTRIBUTION_URI, BaijiuShellChrome.ANALYSIS_LABEL_ZH);
 		MPart wizard = part(application, modelService, pages, BaijiuShellChrome.WIZARD_HOME_PART_ID, BaijiuShellChrome.WIZARD_HOME_CONTRIBUTION_URI, "三步向导");
 		MPart sequence = part(application, modelService, pages, BaijiuShellChrome.SEQUENCE_HOME_PART_ID, BaijiuShellChrome.SEQUENCE_HOME_CONTRIBUTION_URI, "进样序列");
 		MPart batchResults = part(application, modelService, pages, BaijiuShellChrome.BATCH_RESULTS_HOME_PART_ID, BaijiuShellChrome.BATCH_RESULTS_HOME_CONTRIBUTION_URI, "批处理结果");
@@ -655,7 +655,7 @@ public final class BaijiuShellModel {
 		MPart report = part(application, modelService, pages, BaijiuShellChrome.REPORT_HOME_PART_ID, BaijiuShellChrome.REPORT_HOME_CONTRIBUTION_URI, "预览报告");
 		MPart chromatogramHome = part(application, modelService, chromatogramStack, BaijiuShellChrome.CHROMATOGRAM_HOME_PART_ID, BaijiuShellChrome.CHROMATOGRAM_HOME_CONTRIBUTION_URI, "谱图 / 采集");
 		MPlaceholder editorPlaceholder = placeholder(application, modelService, chromatogramStack, BaijiuShellChrome.CHROMATOGRAM_PLACEHOLDER_ID, BaijiuShellChrome.EDITOR_AREA_ID);
-		MPart workbench = part(application, modelService, pages, BaijiuShellChrome.WORKBENCH_HOME_PART_ID, BaijiuShellChrome.WORKBENCH_HOME_CONTRIBUTION_URI, "白酒操作");
+		MPart workbench = part(application, modelService, pages, BaijiuShellChrome.WORKBENCH_HOME_PART_ID, BaijiuShellChrome.WORKBENCH_HOME_CONTRIBUTION_URI, BaijiuShellChrome.OPS_LABEL_ZH);
 		arrangePlantHome(plantSash, nav, leftSash, pages, chromatogramStack, workflow);
 		if(editorPlaceholder != null) {
 			placeInParent(chromatogramStack, editorPlaceholder, false);
@@ -666,7 +666,8 @@ public final class BaijiuShellModel {
 	}
 
 	/**
-	 * Navigation column on the left, task pages above the chromatogram host.
+	 * Navigation column on the left. The chromatogram host is the upper,
+	 * larger child of the work column; auxiliary task pages sit under it.
 	 * A stale right 白酒操作 stack is folded into the task area and removed
 	 * from the sash. Safe to call again after a stale {@code workbench.xmi}
 	 * left the CSD editors in the upper stack.
@@ -708,8 +709,8 @@ public final class BaijiuShellModel {
 			chromatogram.setToBeRendered(true);
 		}
 		foldLegacySidebar(workflow, pages, chromatogram);
-		placeInParent(leftSash, pages, true);
-		placeInParent(leftSash, chromatogram, false);
+		placeInParent(leftSash, chromatogram, true);
+		placeInParent(leftSash, pages, false);
 		detachLegacySidebar(workflow);
 		placeInParent(plantSash, nav, true);
 		if(nav == null) {
@@ -769,9 +770,9 @@ public final class BaijiuShellModel {
 	}
 
 	/**
-	 * Workflow pages stay in the upper stack. The empty 谱图/采集 part,
+	 * Workflow pages stay in the auxiliary stack. The empty 谱图/采集 part,
 	 * the parked editor-area placeholder, and CSD editors stay in the
-	 * lower stack.
+	 * chromatogram host.
 	 */
 	static void separatePlantColumns(MPartStack pages, MPartStack chromatogram) {
 

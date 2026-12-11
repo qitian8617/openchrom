@@ -60,10 +60,11 @@ import java.util.Set;
  * still finds the button.
  * Every other button, combo, and secondary row in that chrome is removed
  * and its selection listeners are stripped so the dialogs cannot open.
- * Perspective switcher stays hidden. Plant home sash: left column |
- * right fixed 白酒操作 sidebar. The left column is a vertical sash —
- * upper workflow pages (白酒分析 / 推荐积分 / …) and a lower 谱图/采集
- * host that is the only place CSD editors and live acquisition open.
+ * Perspective switcher stays hidden. Plant home sash: left navigation
+ * column, then a vertical work column. The chromatogram host is the
+ * upper, larger area — the only place CSD editors and live acquisition
+ * open. Method, calibration, sequence, results, and report stay in the
+ * lower auxiliary stack and do not replace the chart.
  * Both dividers stay draggable. {@code NoMove} on an
  * {@code MPartSashContainer} makes Eclipse {@code SashLayout} ignore that
  * sash; parts and stacks still use it so tabs cannot be dragged out.
@@ -75,10 +76,24 @@ import java.util.Set;
  */
 public final class BaijiuShellChrome {
 
-	public static final String PRODUCT_NAME_ZH = "白酒 FID 工作站";
-	public static final String PRODUCT_NAME_EN = "Baijiu FID Workstation";
+	/**
+	 * Outward product name. Company wordmark is the existing About/splash
+	 * logo 「莱恩德」; this string is the GC workstation operators see.
+	 * {@link #APPLICATION_NAME_VM} must stay free of spaces: an unquoted
+	 * space in {@code -Dapplication.name} is parsed as the main class.
+	 */
+	public static final String PRODUCT_NAME_ZH = "莱恩德气相色谱工作站";
+	public static final String PRODUCT_NAME_EN = "Laiende GC Workstation";
 	public static final String WINDOW_TITLE = PRODUCT_NAME_ZH;
-	public static final String APPLICATION_NAME_VM = "白酒FID工作站";
+	public static final String APPLICATION_NAME_VM = "莱恩德气相色谱工作站";
+	/** Top menu. Was 「白酒」. */
+	public static final String MENU_LABEL_ZH = "分析";
+	/** Results mode. Was 「白酒分析」 / 「定量/白酒分析」. */
+	public static final String ANALYSIS_LABEL_ZH = "结果";
+	/** Ops column. Was 「白酒操作」. */
+	public static final String OPS_LABEL_ZH = "操作";
+	/** Neutral workbench phrase. Was 「白酒工作台」. */
+	public static final String WORKBENCH_LABEL_ZH = "工作台";
 	public static final String PERSPECTIVE_ID = "net.openchrom.rcp.compilation.baijiu.ui.perspective.plantHome";
 	public static final String WELCOME_PERSPECTIVE_ID = "org.eclipse.chemclipse.ux.extension.ui.perspective.welcome";
 	public static final String MALDI_PERSPECTIVE_ID = "org.eclipse.chemclipse.ux.extension.xxd.ui.perspective.maldi";
@@ -115,21 +130,26 @@ public final class BaijiuShellChrome {
 	public static final String CHROMATOGRAM_HOME_CONTRIBUTION_URI = "bundleclass://net.openchrom.rcp.compilation.baijiu.ui/net.openchrom.rcp.compilation.baijiu.ui.parts.BaijiuChromatogramHomePart";
 	public static final String PLANT_SASH_ID = "net.openchrom.rcp.compilation.baijiu.ui.partsash.plantHome";
 	/**
-	 * Left column of {@link #PLANT_SASH_ID}. {@code horizontal=false} so
-	 * children stack top (workflow pages) to bottom (chromatogram host).
+	 * Work column of {@link #PLANT_SASH_ID}. {@code horizontal=false} so
+	 * children stack top (chromatogram host) to bottom (auxiliary pages).
 	 * Must not be tagged {@link #NO_MOVE_TAG}: Eclipse {@code SashLayout}
 	 * then refuses to drag this divider.
 	 */
 	public static final String PLANT_LEFT_SASH_ID = "net.openchrom.rcp.compilation.baijiu.ui.partsash.plantLeft";
 	/**
-	 * Content column (task area above the fixed chromatogram) beside the
-	 * navigation column. A positive restored weight is not overwritten.
+	 * Content column beside the navigation column. A positive restored
+	 * weight is not overwritten.
 	 */
 	public static final String PLANT_LEFT_WEIGHT = "8400";
 	public static final String PLANT_NAV_WEIGHT = "1600";
 	public static final String PLANT_RIGHT_WEIGHT = "2600";
-	public static final String PLANT_PAGES_WEIGHT = "5200";
-	public static final String PLANT_CHROMATOGRAM_WEIGHT = "4800";
+	/**
+	 * Auxiliary pages under the chromatogram. Smaller than
+	 * {@link #PLANT_CHROMATOGRAM_WEIGHT} so a form cannot become the
+	 * primary work area.
+	 */
+	public static final String PLANT_PAGES_WEIGHT = "2800";
+	public static final String PLANT_CHROMATOGRAM_WEIGHT = "7200";
 	/**
 	 * Dead #41–#44 right-hand vertical sash (GC stacked above ops tabs).
 	 * Epoch 16 drops it; leftover xmi is hidden like {@link #PLANT_EDITOR_PLACEHOLDER_ID}.
@@ -278,6 +298,11 @@ public final class BaijiuShellChrome {
 	public static final String CHART_TOOLBAR_TIP_MARKER = "图例标记";
 	public static final String CHART_TOOLBAR_TIP_RANGE = "显示/隐藏表格范围";
 	public static final String CHART_TOOLBAR_TIP_RESET = "恢复谱图";
+	/**
+	 * Line/area toggle on the right of the chart toolbar. Both phrases stay
+	 * in the tooltip so a later pass still recognises the button.
+	 */
+	public static final String CHART_TOOLBAR_TIP_TRACE = "线条显示 / 面积显示";
 	public static final List<String> PLANT_TOOLBAR_ITEM_IDS = List.of( //
 			OPEN_CHROMATOGRAM_TOOLITEM_ID, //
 			TOGGLE_GC_TOOLITEM_ID, //
@@ -484,11 +509,10 @@ public final class BaijiuShellChrome {
 	 * OpenChrom red peak) via {@code Shell.setImages} + TrimmedWindow
 	 * {@code iconURI}. Rebuild workbench.xmi so a persisted ChemClipse
 	 * window iconURI cannot stick.
-	 * Epoch 34: left column is a vertical sash. Upper
-	 * {@link #PAGES_STACK_ID} keeps workflow pages; lower
-	 * {@link #CHROMATOGRAM_STACK_ID} is the only CSD / live-acquisition
-	 * host. Rebuild workbench.xmi so a persisted single left stack cannot
-	 * put mix/sample editors back beside 白酒分析.
+	 * Epoch 34: left column is a vertical sash. {@link #PAGES_STACK_ID}
+	 * keeps workflow pages; {@link #CHROMATOGRAM_STACK_ID} is the only
+	 * CSD / live-acquisition host. Rebuild workbench.xmi so a persisted
+	 * single left stack cannot put mix/sample editors back beside 白酒分析.
 	 * Epoch 35: {@code NoMove} on an {@code MPartSashContainer} makes
 	 * Eclipse {@code SashLayout.getSashRects} skip that divider (arrow
 	 * cursor, drag never starts). #91 tagged {@link #PLANT_LEFT_SASH_ID}
@@ -510,11 +534,19 @@ public final class BaijiuShellChrome {
 	 * state, so the epoch stays 35.
 	 * Epoch 36: six primary navigation entries in a left column (连接与采集 /
 	 * 方法包 / 校正 / 序列与批跑 / 定量结果 / QC / 报告) plus a collapsed 维护
-	 * group. The task stack switches; the lower chromatogram host stays.
+	 * group. The task stack switches; the chromatogram host stays.
 	 * The old right 白酒操作 column is folded into 维护. Rebuild
 	 * workbench.xmi so a persisted right sidebar cannot cover the nav.
+	 * Epoch 37: the chromatogram host is the upper, larger work area.
+	 * Method, calibration, sequence, results, and report are the lower
+	 * auxiliary stack. Rebuild workbench.xmi so a persisted form-first
+	 * sash (task pages above a thin 谱图/采集 strip) cannot stick.
+	 * Epoch 38: the installed product must not keep the Eclipse top-right
+	 * trim (perspective layout, left/right trim toggles, account silhouette).
+	 * A persisted workbench.xmi can put those controls back, so the next
+	 * launch drops that file once. The hide still runs on every start.
 	 */
-	public static final int CHROME_EPOCH = 36;
+	public static final int CHROME_EPOCH = 38;
 	/**
 	 * Ids that must exist on the live model after plant-home reveal. Missing
 	 * any of these is the empty-left / community-button-column failure mode.
@@ -545,8 +577,9 @@ public final class BaijiuShellChrome {
 			GC_HOME_STACK_ID, //
 			GC_HOME_PART_ID);
 	/**
-	 * Upper-left workflow pages. The 谱图/采集 empty state and CSD editors
-	 * stay on {@link #CHROMATOGRAM_STACK_ID}, not in this list.
+	 * Auxiliary workflow pages under the chromatogram. The 谱图/采集 empty
+	 * state and CSD editors stay on {@link #CHROMATOGRAM_STACK_ID}, not
+	 * in this list.
 	 */
 	public static final List<String> LEFT_WORKFLOW_PART_IDS = List.of( //
 			ACQUIRE_HOME_PART_ID, //
@@ -916,11 +949,12 @@ public final class BaijiuShellChrome {
 			QC_HOME_PART_ID);
 
 	public static final List<String> SELECT_VIEW_KEEP_LABELS = List.of( //
-			"白酒操作", "baijiu actions", //
+			OPS_LABEL_ZH, "白酒操作", "baijiu actions", //
+			WORKBENCH_LABEL_ZH, "白酒工作台", //
 			"色谱图叠加", "chromatogram overlay", //
 			"进样序列", "injection sequence", //
 			"谱图/采集", "谱图 / 采集", "chromatogram / acquisition", //
-			"连接与采集", "方法包", "校正", "序列与批跑", "定量结果 / QC", "报告", "导航", "QC 摘要");
+			"连接与采集", "方法", "方法包", "校正", ANALYSIS_LABEL_ZH, "序列与批跑", "定量结果 / QC", "报告", "导航", "QC 摘要");
 
 	public static final List<String> SELECT_VIEW_HIDE_LABELS = List.of( //
 			"气相色谱控制台", "气相色谱工作台", //
@@ -1039,20 +1073,28 @@ public final class BaijiuShellChrome {
 			new String[]{"Open Chromatogram", "打开谱图"}, //
 			new String[]{"Start Analysis", "开始分析"}, //
 			new String[]{"Recommended Integration", "推荐积分"}, //
-			new String[]{"Analysis", "定量/白酒分析"}, //
+			new String[]{"Analysis", ANALYSIS_LABEL_ZH}, //
+			new String[]{"Results", ANALYSIS_LABEL_ZH}, //
+			new String[]{"定量/白酒分析", ANALYSIS_LABEL_ZH}, //
+			new String[]{"白酒分析", ANALYSIS_LABEL_ZH}, //
 			new String[]{"Preview Report", "报告"}, //
 			new String[]{"Report", "报告"}, //
 			new String[]{"Injection Sequence", "进样序列"}, //
 			new String[]{"Toggle GC Console", "显示/隐藏反控"}, //
 			new String[]{"Switch Baijiu Workbench", "切换厂工作台"}, //
+			new String[]{"Switch Workstation", "切换厂工作台"}, //
 			new String[]{"License", "许可"}, //
 			new String[]{"Reset Layout", "重置窗口布局"}, //
 			new String[]{"3-Step Wizard", "三步向导"}, //
 			new String[]{"Simple Batch", "简单批量"}, //
 			new String[]{"Batch Results", "批处理结果"}, //
 			new String[]{"Parallel Injections", "平行样"}, //
-			new String[]{"Baijiu Actions", "白酒操作"}, //
-			new String[]{"Baijiu Workbench", "白酒工作台"});
+			new String[]{"Baijiu Actions", OPS_LABEL_ZH}, //
+			new String[]{"Actions", OPS_LABEL_ZH}, //
+			new String[]{"白酒操作", OPS_LABEL_ZH}, //
+			new String[]{"Baijiu Workbench", WORKBENCH_LABEL_ZH}, //
+			new String[]{"Workstation", WORKBENCH_LABEL_ZH}, //
+			new String[]{"白酒工作台", WORKBENCH_LABEL_ZH});
 
 	/**
 	 * Redundant 白酒 entries that only open the independent GC console.
@@ -1081,19 +1123,19 @@ public final class BaijiuShellChrome {
 			"打开谱图", "open chromatogram", //
 			"开始分析", "start analysis", //
 			"推荐积分", "recommended integration", //
-			"定量/白酒分析", "白酒分析", "analysis", //
+			ANALYSIS_LABEL_ZH, "定量/白酒分析", "白酒分析", "analysis", "results", //
 			"报告", "preview report", "report", //
 			"进样序列", "injection sequence", //
 			"显示/隐藏反控", "toggle gc console", //
-			"切换厂工作台", "switch baijiu workbench", //
+			"切换厂工作台", "switch baijiu workbench", "switch workstation", //
 			"许可", "许可 / 版本", "license", //
 			"重置窗口布局", "reset layout", //
 			"三步向导", "3-step wizard", //
 			"简单批量", "simple batch", //
 			"批处理结果", "batch results", //
 			"平行样", "parallel injections", //
-			"白酒操作", "baijiu actions", //
-			"白酒工作台", "baijiu workbench");
+			OPS_LABEL_ZH, "白酒操作", "baijiu actions", "actions", //
+			WORKBENCH_LABEL_ZH, "白酒工作台", "baijiu workbench", "workstation");
 
 	/**
 	 * Painted 帮助 children: only 关于. Eclipse Help Contents / Search /
@@ -1122,6 +1164,7 @@ public final class BaijiuShellChrome {
 			"窗口", "window");
 	private static final Set<String> PLANT_TOP_MENU_LABELS = Set.of( //
 			"文件", "file", //
+			MENU_LABEL_ZH, "analysis", //
 			"白酒", "baijiu", //
 			"视图", "view", //
 			"帮助", "help");
@@ -1313,7 +1356,11 @@ public final class BaijiuShellChrome {
 			new String[]{"Restore", "还原"}, //
 			new String[]{"Minimize", "最小化"}, //
 			new String[]{"Maximize", "最大化"}, //
-			new String[]{"Close", "关闭"});
+			new String[]{"Close", "关闭"}, //
+			new String[]{"Close Tabs to the Left", "关闭左侧标签"}, //
+			new String[]{"Close Tabs to the Right", "关闭右侧标签"}, //
+			new String[]{"Close Others", "关闭其他"}, //
+			new String[]{"Close All", "全部关闭"});
 
 	private BaijiuShellChrome() {
 
@@ -1438,6 +1485,19 @@ public final class BaijiuShellChrome {
 	}
 
 	/**
+	 * The analysis top menu, including a restored 「白酒」 label that startup
+	 * rewrites to {@link #MENU_LABEL_ZH}.
+	 */
+	public static boolean isPlantAnalysisMenuLabel(String label) {
+
+		if(label == null || label.isBlank()) {
+			return false;
+		}
+		String normalized = normalizeMenuLabel(label);
+		return MENU_LABEL_ZH.equals(normalized) || "analysis".equals(normalized) || "白酒".equals(normalized) || "baijiu".equals(normalized) || "%menu.baijiu".equals(normalized) || "menu.baijiu".equals(normalized);
+	}
+
+	/**
 	 * ChemClipse localizes the chromatogram top menu as 色谱图 (not 色谱).
 	 * Exact match so 色谱图叠加 (Select View overlay) is not treated as the
 	 * research top menu.
@@ -1486,10 +1546,58 @@ public final class BaijiuShellChrome {
 		if(ECLIPSE_MAIN_TOOLBAR_ID.equals(elementId) || TRIMBAR_TOP_ID.equals(elementId)) {
 			return false;
 		}
-		if(shouldHide(elementId) || shouldHideTopTrimChild(elementId)) {
+		if(shouldHide(elementId) || shouldHideTopTrimChild(elementId) || shouldHideWindowCornerControl(elementId)) {
 			return true;
 		}
 		return elementId.startsWith("org.eclipse.ui.");
+	}
+
+	/**
+	 * Eclipse top-right trim: perspective/layout grid, left and right trim
+	 * toggles, quick-access, and the account silhouette. These live on
+	 * {@code toolbar:org.eclipse.ui.trim.command2}, not on the plant toolbar.
+	 */
+	public static boolean shouldHideWindowCornerControl(String elementId) {
+
+		if(elementId == null || elementId.isBlank()) {
+			return false;
+		}
+		if(isPlantWindowChrome(elementId) || isPlantToolbarContribution(elementId) || isEditorRequiredMenu(elementId)) {
+			return false;
+		}
+		if(ECLIPSE_MAIN_TOOLBAR_ID.equals(elementId) || TRIMBAR_TOP_ID.equals(elementId) || PLANT_TOOLBAR_ID.equals(elementId)) {
+			return false;
+		}
+		String id = elementId.toLowerCase(java.util.Locale.ROOT);
+		return id.contains("perspectiveswitcher") //
+				|| id.contains("perspectivespacer") //
+				|| id.contains("searchfield") //
+				|| id.contains("quickaccess") //
+				|| id.contains("trim.command2") //
+				|| id.contains("trim.vertical") //
+				|| id.contains("account") //
+				|| id.contains("userprofile") //
+				|| id.contains("workingset");
+	}
+
+	/**
+	 * Tooltip / label of a rendered trim button that is not a plant action.
+	 */
+	public static boolean isForeignTrimTip(String text) {
+
+		if(text == null || text.isBlank()) {
+			return false;
+		}
+		String tip = normalizeMenuLabel(text);
+		return tip.contains("perspective") || tip.contains("透视图") //
+				|| tip.contains("left trim") || tip.contains("right trim") //
+				|| tip.contains("hide left") || tip.contains("hide right") //
+				|| tip.contains("toggle left") || tip.contains("toggle right") //
+				|| tip.contains("sidebar") || tip.contains("侧栏") //
+				|| tip.contains("account") || tip.contains("sign in") //
+				|| tip.contains("账户") || tip.contains("用户") //
+				|| tip.contains("quick access") || tip.contains("快速访问") //
+				|| "layout".equals(tip) || tip.contains("window layout");
 	}
 
 	public static String plantToolbarItemCommandId(String elementId) {
@@ -1641,7 +1749,7 @@ public final class BaijiuShellChrome {
 			return "推荐积分";
 		}
 		if(ANALYSIS_TOOLITEM_ID.equals(elementId)) {
-			return "定量/白酒分析";
+			return ANALYSIS_LABEL_ZH;
 		}
 		if(REPORT_TOOLITEM_ID.equals(elementId)) {
 			return "报告";
@@ -2703,10 +2811,11 @@ public final class BaijiuShellChrome {
 			return false;
 		}
 		String trimmed = label.trim();
-		if("白酒操作".equals(trimmed) || "%part.workbenchHome".equals(trimmed) || "part.workbenchHome".equals(trimmed)) {
+		if("白酒操作".equals(trimmed) || OPS_LABEL_ZH.equals(trimmed) || "%part.workbenchHome".equals(trimmed) || "part.workbenchHome".equals(trimmed)) {
 			return true;
 		}
-		return "白酒操作".equals(normalizeMenuLabel(trimmed));
+		String normalized = normalizeMenuLabel(trimmed);
+		return "白酒操作".equals(normalized) || OPS_LABEL_ZH.equals(normalized);
 	}
 
 	public static boolean isPlantWorkflowOpsChild(String elementId, String label) {
@@ -2851,6 +2960,7 @@ public final class BaijiuShellChrome {
 	 * Left-to-right index of a plant chart-toolbar keeper.
 	 * {@code 0} grid, {@code 1} legend marker, {@code 2} range selector,
 	 * {@code 3} restore ({@code Reset the chromatogram} / 恢复谱图),
+	 * {@code 4} line/area ({@link #CHART_TOOLBAR_TIP_TRACE}),
 	 * {@code -1} when the control is not on the allowlist. Text and tooltip
 	 * are both checked; a keeper phrase wins over a blank side.
 	 */
@@ -2887,6 +2997,9 @@ public final class BaijiuShellChrome {
 		}
 		if(slot == 3) {
 			return CHART_TOOLBAR_TIP_RESET;
+		}
+		if(slot == 4) {
+			return CHART_TOOLBAR_TIP_TRACE;
 		}
 		return null;
 	}
@@ -3039,6 +3152,9 @@ public final class BaijiuShellChrome {
 		}
 		if(normalized.contains("reset the chromatogram") || normalized.contains(normalizeMenuLabel(CHART_TOOLBAR_TIP_RESET))) {
 			return 3;
+		}
+		if(normalized.contains("chromatogram trace") || normalized.contains("线条显示") || normalized.contains("面积显示") || normalized.contains("enable chromatogram area")) {
+			return 4;
 		}
 		return -1;
 	}

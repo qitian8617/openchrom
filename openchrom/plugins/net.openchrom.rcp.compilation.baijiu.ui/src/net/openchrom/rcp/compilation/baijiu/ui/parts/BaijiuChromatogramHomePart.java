@@ -9,7 +9,6 @@
  *******************************************************************************/
 package net.openchrom.rcp.compilation.baijiu.ui.parts;
 
-import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.widgets.Composite;
 
 import jakarta.annotation.PostConstruct;
@@ -46,12 +45,6 @@ public class BaijiuChromatogramHomePart {
 			return;
 		}
 		created = true;
-		try {
-			parent.setLayout(new FillLayout());
-			BaijiuHomePanels.createChromatogramEmptyState(parent, true);
-			parent.layout(true, true);
-		} catch(Throwable t) {
-			BaijiuHomePanels.showError(parent, t);
-		}
+		BaijiuHomePanels.createChromatogramEmptyState(parent, true);
 	}
 }

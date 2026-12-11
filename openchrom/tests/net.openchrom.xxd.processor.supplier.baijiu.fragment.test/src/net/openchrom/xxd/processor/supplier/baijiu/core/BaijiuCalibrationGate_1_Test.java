@@ -29,12 +29,47 @@ public class BaijiuCalibrationGate_1_Test {
 	}
 
 	@Test
-	public void validMethanolRfAllowsQuantitation() {
+	public void methanolAloneDoesNotAllowQuantitation() {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		assertFalse(BaijiuCalibrationGate.allowsQuantitation(settings));
+		assertMissingCalMessage(BaijiuCalibrationGate.blockingMessage(settings));
+	}
+
+	@Test
+	public void everyQuantifiedComponentWithRfAllowsQuantitation() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings));
 		assertNull(BaijiuCalibrationGate.blockingMessage(settings));
+	}
+
+	@Test
+	public void customMethodDoesNotRequireTheCatalog() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = settings.addComponent("Alpha", 1.2d, 0.05d, true);
+		settings.addComponent("Skip", 2.0d, 0.05d, false);
+		settings.getResponseFactors().put(alpha.getId(), 0.005d);
+		assertFalse(settings.containsCatalog());
+		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings));
+		assertNull(BaijiuCalibrationGate.blockingMessage(settings));
+	}
+
+	@Test
+	public void missingQuantifiedComponentBlocksEvenWithoutTheCatalog() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = settings.addComponent("Alpha", 1.2d, 0.05d, true);
+		settings.addComponent("Beta", 2.4d, 0.05d, true);
+		settings.getResponseFactors().put(alpha.getId(), 0.005d);
+		String message = BaijiuCalibrationGate.blockingMessage(settings);
+		assertFalse(BaijiuCalibrationGate.allowsQuantitation(settings));
+		assertMissingCalMessage(message);
+		assertTrue(message.contains("Beta"), message);
+		assertFalse(message.contains(alpha.getId()));
 	}
 
 	@Test
@@ -86,10 +121,9 @@ public class BaijiuCalibrationGate_1_Test {
 
 		assertNotNull(message);
 		assertTrue(message.contains("\u65e0\u6cd5\u5b9a\u91cf"), message);
-		assertTrue(message.contains("\u6df7\u6807\u6821\u6b63"), message);
-		assertTrue(message.contains("\u672a\u6821\u6b63"), message);
+		assertTrue(message.contains("\u5c1a\u672a\u6821\u6b63"), message);
 		assertTrue(message.contains("Cannot quantify"), message);
-		assertTrue(message.contains("mix-standard"), message);
+		assertTrue(message.contains("response factor"), message);
 	}
 
 	private static void assertInvalidRfMessage(String message) {

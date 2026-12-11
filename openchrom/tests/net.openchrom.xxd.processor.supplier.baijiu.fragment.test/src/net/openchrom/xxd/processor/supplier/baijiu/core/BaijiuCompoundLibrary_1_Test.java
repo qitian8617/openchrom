@@ -35,7 +35,6 @@ public class BaijiuCompoundLibrary_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.setQuantified("methanol", false);
-		assertTrue(settings.isGb2757Target(BaijiuCatalog.byId("methanol")));
 		assertFalse(BaijiuCalibrationGate.allowsQuantitation(settings));
 		assertNotNull(BaijiuCalibrationGate.blockingMessage(settings));
 		assertTrue(BaijiuCalibrationGate.blockingMessage(settings).contains("Cannot quantify"));
@@ -56,47 +55,8 @@ public class BaijiuCompoundLibrary_1_Test {
 		assertEquals(2.718d, methanol.getMatchedRtMin(), 1.0e-4d);
 		assertNull(methanol.getConcentrationGL());
 		assertTrue(methanol.getRemark().contains(BaijiuTerms.NOT_QUANTIFIED));
-		assertFalse(result.getGb2757Result().isJudged());
-		assertTrue(result.getGb2757Result().getSummary().contains("Cannot quantify") || result.getGb2757Result().getSummary().contains("skipped") || result.getGb2757Result().getSummary().contains("\u8df3\u8fc7"));
-		assertNull(methanol.getOverLimit());
 		BaijiuAnalysisEngine.applyToChromatogram(chromatogram, result, demoSample());
 		assertTrue(chromatogram.getPeaks().get(0).getQuantitationEntries().isEmpty());
-	}
-
-	@Test
-	public void methanolJudgmentOffSkipsGbWithoutTreatingAsNotDetected() {
-
-		BaijiuMethodSettings settings = calibrated();
-		settings.setGb2757Target("methanol", false);
-		assertNull(settings.gb2757Compound());
-		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings));
-		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(chromatogram(180.0d, 1600.0d, 2.718d), demoSample(), settings);
-		assertTrue(result.isSuccess(), result.getMessage());
-		assertEquals(0.180d, row(result, "methanol").getConcentrationGL(), 1.0e-6d);
-		assertFalse(result.getGb2757Result().isJudged());
-		assertFalse(result.getGb2757Result().isMethanolDetected());
-		assertEquals(BaijiuTerms.UNJUDGED, result.getGb2757Result().getVerdictLabel());
-		assertTrue(result.getGb2757Result().getSummary().contains("\u8df3\u8fc7") || result.getGb2757Result().getSummary().contains("skipped"));
-		assertNull(row(result, "methanol").getOverLimit());
-	}
-
-	@Test
-	public void gb2757UsesOverrideCompoundNotCatalogMethanol() {
-
-		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
-		settings.getResponseFactors().put("acetaldehyde", 1.0d);
-		settings.setGb2757Target("acetaldehyde", true);
-		assertTrue(settings.isGb2757Target(BaijiuCatalog.byId("acetaldehyde")));
-		assertFalse(settings.isGb2757Target(BaijiuCatalog.byId("methanol")));
-		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings));
-		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(chromatogram(180.0d, 1600.0d, 2.316d), demoSample(), settings);
-		assertTrue(result.isSuccess(), result.getMessage());
-		assertEquals(0.180d, row(result, "acetaldehyde").getConcentrationGL(), 1.0e-6d);
-		assertTrue(result.getGb2757Result().isJudged());
-		assertTrue(result.getGb2757Result().isPassed());
-		assertEquals(0.180d, result.getGb2757Result().getMethanolMeasuredGL(), 1.0e-6d);
-		assertEquals(Boolean.FALSE, row(result, "acetaldehyde").getOverLimit());
-		assertNull(row(result, "methanol").getOverLimit());
 	}
 
 	@Test
@@ -139,6 +99,7 @@ public class BaijiuCompoundLibrary_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		return settings;
 	}
 

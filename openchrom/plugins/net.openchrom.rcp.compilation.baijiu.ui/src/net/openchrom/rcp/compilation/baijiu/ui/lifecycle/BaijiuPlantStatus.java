@@ -12,6 +12,7 @@ package net.openchrom.rcp.compilation.baijiu.ui.lifecycle;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntSupplier;
 
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.e4.core.contexts.IEclipseContext;
@@ -19,17 +20,20 @@ import org.eclipse.swt.widgets.Shell;
 import org.osgi.framework.Bundle;
 
 /**
- * Title and method-pack status for the plant shell. The working market mix
- * is 15 components. 22 / 30 / 36 / 37 / 38 stay listed so the switcher can
- * say they are not in this version. Connection state is read from the
- * temperature bundle when that bundle is installed; otherwise the station
- * is offline. No hard dependency on the analysis or temperature plug-ins.
+ * Title and method status for the plant shell. The title and left status
+ * show the loaded method name, or {@link #NO_METHOD_LABEL} when none is
+ * loaded. Connection state is read from the temperature bundle when that
+ * bundle is installed; otherwise the station is offline. No hard dependency
+ * on the analysis or temperature plug-ins.
  */
 public final class BaijiuPlantStatus {
 
 	public static final int WORKING_SKU = 15;
 	public static final int[] SKUS = {15, 22, 30, 36, 37, 38};
-	public static final String WORKING_LABEL = "15组分";
+	public static final String NO_METHOD_LABEL = "未加载方法";
+	/** Shown when no method is loaded. Not a component-count pack name. */
+	public static final String WORKING_LABEL = NO_METHOD_LABEL;
+	private static final String BLANK_METHOD_NAME = "新方法";
 	public static final String ONLINE = "在线";
 	public static final String OFFLINE = "离线";
 	public static final String ISTD_FALLBACK = "内标：乙酸正丁酯";
@@ -67,9 +71,9 @@ public final class BaijiuPlantStatus {
 	public static String switchMessage(int sku) {
 
 		if(skuAvailable(sku)) {
-			return "当前方法包：" + packLabel(sku);
+			return "当前方法：" + methodStatusLabel();
 		}
-		return packLabel(sku) + "：" + BaijiuPlantNav.LATER + "。当前仍使用 " + WORKING_LABEL + "。";
+		return packLabel(sku) + "：" + BaijiuPlantNav.LATER + "。";
 	}
 
 	public static String connectivityLabel(boolean online) {
@@ -78,9 +82,8 @@ public final class BaijiuPlantStatus {
 	}
 
 	/**
-	 * Plant chrome for every mode: method pack, connection, flame, and
-	 * acquiring. There is no display or debug flag. Those three indicators
-	 * cannot be omitted from this line.
+	 * Plant chrome: loaded method, connection, flame, and acquiring.
+	 * There is no display or debug flag. Those indicators stay on this line.
 	 */
 	public static String statusLine(boolean online) {
 
@@ -89,7 +92,30 @@ public final class BaijiuPlantStatus {
 
 	public static String statusLine(boolean online, boolean acquiring, String flame) {
 
-		return WORKING_LABEL + "  ·  " + instrumentLine(online, acquiring, flame);
+		return methodStatusLabel() + "  ·  " + instrumentLine(online, acquiring, flame);
+	}
+
+	/**
+	 * Name of the method the operator has saved. A blank new method with no
+	 * components counts as not loaded.
+	 */
+	public static String methodStatusLabel() {
+
+		try {
+			Object settings = currentMethod();
+			if(settings == null) {
+				return NO_METHOD_LABEL;
+			}
+			String name = text(settings.getClass().getMethod("getMethodName").invoke(settings));
+			Object listed = settings.getClass().getMethod("components").invoke(settings);
+			int count = listed instanceof List<?> components ? components.size() : 0;
+			if(name.isBlank() || (BLANK_METHOD_NAME.equals(name) && count == 0)) {
+				return NO_METHOD_LABEL;
+			}
+			return name;
+		} catch(Throwable t) {
+			return NO_METHOD_LABEL;
+		}
 	}
 
 	public static String instrumentLine(boolean online, boolean acquiring, String flame) {
@@ -300,7 +326,7 @@ public final class BaijiuPlantStatus {
 		} catch(Throwable t) {
 			// Fall through to the installed-pack label.
 		}
-		return "当前已保存方法：" + WORKING_LABEL;
+		return "当前已保存方法：" + NO_METHOD_LABEL;
 	}
 
 	public static String istdSummary() {
@@ -312,6 +338,7 @@ public final class BaijiuPlantStatus {
 				if(!name.isBlank()) {
 					return "内标：" + name;
 				}
+				return "内标：未设置";
 			}
 		} catch(Throwable t) {
 			// Fall through to the catalog default.
@@ -322,15 +349,21 @@ public final class BaijiuPlantStatus {
 	public static List<PeakLine> peakLines() {
 
 		try {
-			Class<?> catalog = load(BAIJIU_BUNDLE_ID, CATALOG_TYPE);
-			if(catalog == null) {
-				return List.of();
+			Object settings = currentMethod();
+			Object listed = null;
+			if(settings != null) {
+				listed = settings.getClass().getMethod("components").invoke(settings);
 			}
-			Object listed = catalog.getMethod("compounds").invoke(null);
+			if(!(listed instanceof List<?>)) {
+				Class<?> catalog = load(BAIJIU_BUNDLE_ID, CATALOG_TYPE);
+				if(catalog == null) {
+					return List.of();
+				}
+				listed = catalog.getMethod("compounds").invoke(null);
+			}
 			if(!(listed instanceof List<?> compounds)) {
 				return List.of();
 			}
-			Object settings = currentMethod();
 			List<PeakLine> lines = new ArrayList<>();
 			for(Object compound : compounds) {
 				if(compound == null) {
@@ -349,6 +382,60 @@ public final class BaijiuPlantStatus {
 			return List.copyOf(lines);
 		} catch(Throwable t) {
 			return List.of();
+		}
+	}
+
+	/**
+	 * Live chart X axis uses the loaded method run time. Zero when no method
+	 * runtime is available; the chart then keeps a growing window.
+	 */
+	public static void installLineTraceDefault() {
+
+		try {
+			Class<?> type = load("net.openchrom.xxd.control.supplier.temperature.ui", "net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramEditorNotifier");
+			if(type != null) {
+				type.getMethod("installLineDefault").invoke(null);
+			}
+		} catch(Throwable t) {
+			// acquisition plugin not in this product
+		}
+	}
+
+	public static void installAcquisitionDisplayPlan() {
+
+		try {
+			Class<?> plan = load("net.openchrom.xxd.control.supplier.temperature.ui", "net.openchrom.xxd.control.supplier.temperature.ui.acquisition.AcquisitionDisplayPlan");
+			if(plan == null) {
+				return;
+			}
+			plan.getMethod("setLookup", IntSupplier.class).invoke(null, (IntSupplier)BaijiuPlantStatus::methodRunTimeMs);
+		} catch(Throwable t) {
+			// acquisition plugin not in this product
+		}
+	}
+
+	public static int methodRunTimeMs() {
+
+		try {
+			Object settings = currentMethod();
+			if(settings == null) {
+				return 0;
+			}
+			Object value = settings.getClass().getMethod("getRunTimeMin").invoke(settings);
+			if(!(value instanceof Number number)) {
+				return 0;
+			}
+			double minutes = number.doubleValue();
+			if(!Double.isFinite(minutes) || minutes <= 0d) {
+				return 0;
+			}
+			long ms = Math.round(minutes * 60_000d);
+			if(ms > Integer.MAX_VALUE) {
+				return Integer.MAX_VALUE;
+			}
+			return (int)ms;
+		} catch(Throwable t) {
+			return 0;
 		}
 	}
 

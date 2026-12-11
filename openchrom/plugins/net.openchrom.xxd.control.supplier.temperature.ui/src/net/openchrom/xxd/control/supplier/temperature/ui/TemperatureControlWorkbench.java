@@ -289,7 +289,7 @@ public final class TemperatureControlWorkbench {
 			return true;
 		}
 		String label = part.getLabel();
-		return label != null && (label.contains("白酒操作") || label.contains("part.workbenchHome"));
+		return label != null && (label.contains("白酒操作") || "操作".equals(label.trim()) || label.contains("part.workbenchHome"));
 	}
 
 	static boolean isPlantWorkflowCsd(MUIElement element) {

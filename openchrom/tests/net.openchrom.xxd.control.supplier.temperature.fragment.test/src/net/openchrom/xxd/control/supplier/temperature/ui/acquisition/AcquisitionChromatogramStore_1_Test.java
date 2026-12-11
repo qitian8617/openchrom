@@ -111,6 +111,20 @@ public class AcquisitionChromatogramStore_1_Test {
 	}
 
 	@Test
+	public void negativeDetectorCurrentIsStoredAndTimesStayOnTheSampleClock() {
+
+		assertEquals(-2303.196f, AcquisitionChromatogramStore.normalizeSignal(-2303.196f), 0.001f);
+		assertEquals(0f, AcquisitionChromatogramStore.normalizeSignal(Float.NaN));
+		List<AcquisitionPoint> points = List.of(new AcquisitionPoint(0, -10f), new AcquisitionPoint(100, -2303f), new AcquisitionPoint(200, -2290f));
+		IChromatogramCSD chromatogram = AcquisitionChromatogramStore.fromPoints(points);
+		assertEquals(3, chromatogram.getNumberOfScans());
+		assertEquals(0, chromatogram.getScan(1).getRetentionTime());
+		assertEquals(200, chromatogram.getScan(3).getRetentionTime());
+		assertEquals(-2303f, chromatogram.getScan(2).getTotalSignal(), 0.01f);
+		assertEquals(100, chromatogram.getScanInterval());
+	}
+
+	@Test
 	public void sanitizeRemovesPathSeparators() {
 
 		assertEquals("run_a_b", AcquisitionChromatogramStore.sanitizeFileName("run/a\\b"));

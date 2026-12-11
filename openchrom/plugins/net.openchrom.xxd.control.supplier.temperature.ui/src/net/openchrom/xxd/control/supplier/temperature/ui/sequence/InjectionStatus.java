@@ -13,7 +13,7 @@ import java.util.Locale;
 
 public enum InjectionStatus {
 
-	PENDING, RUNNING, DONE, SKIPPED, FAILED;
+	PENDING, RUNNING, DONE, SKIPPED, FAILED, ABORTED;
 
 	public String label(boolean chinese) {
 
@@ -23,6 +23,7 @@ public enum InjectionStatus {
 			case DONE -> chinese ? "已完成" : "Done";
 			case SKIPPED -> chinese ? "已跳过" : "Skipped";
 			case FAILED -> chinese ? "失败" : "Failed";
+			case ABORTED -> chinese ? "未完成" : "Incomplete";
 		};
 	}
 

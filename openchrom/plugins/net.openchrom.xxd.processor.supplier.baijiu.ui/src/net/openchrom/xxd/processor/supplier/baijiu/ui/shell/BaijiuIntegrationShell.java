@@ -37,11 +37,14 @@ public final class BaijiuIntegrationShell {
 		}
 		BaijiuPlantLayout.ensureGrid(parent);
 		Composite body = BaijiuPlantLayout.scrollBody(parent);
-		BaijiuPlantLayout.hint(body, "对当前 FID 谱图运行推荐积分（一阶导数阈值 MEDIUM + 梯形积分）。请先打开谱图/采集。");
+		org.eclipse.chemclipse.model.selection.IChromatogramSelection open = ChromatogramBridge.resolve(partService);
+		String openName = ChromatogramBridge.activeFileLabel(partService);
+		boolean openEditor = open != null && open.getChromatogram() != null;
+		BaijiuPlantLayout.hint(body, openEditor ? "对当前 FID 谱图运行推荐积分（一阶导数阈值 MEDIUM + 梯形积分）。" : "对当前 FID 谱图运行推荐积分（一阶导数阈值 MEDIUM + 梯形积分）。请先打开谱图/采集。");
 
 		Text result = new Text(body, SWT.BORDER | SWT.MULTI | SWT.WRAP | SWT.V_SCROLL | SWT.H_SCROLL | SWT.READ_ONLY);
 		result.setLayoutData(BaijiuPlantLayout.tableFill(240));
-		result.setText("尚未运行。打开谱图后点「运行推荐积分」。");
+		result.setText(openEditor ? "当前谱图：" + openName + "。点「推荐积分」处理这一张。" : "尚未运行。打开谱图后点「运行推荐积分」。");
 
 		BaijiuPlantLayout.primary(body, BaijiuTerms.RECOMMENDED_INTEGRATION, e -> {
 			String message = BaijiuRecommendedIntegration.integrate(ChromatogramBridge.resolve(partService));

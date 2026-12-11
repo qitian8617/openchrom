@@ -36,6 +36,7 @@ import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelCompoundSt
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelResult;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuPreferences;
+import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportSupport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSampleInfo;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuTerms;
 
@@ -93,9 +94,9 @@ public final class BaijiuParallelShell {
 		}
 		Shell host = parent.getShell();
 
-		BaijiuPlantLayout.hint(body, "同一样品进两针，看均值与简单相对偏差。甲醇标出。针 A / 针 B 可各选一个 .ocb；演示可用两次 sample-nongxiang.ocb。\nSame sample, two needles: mean and simple relative deviation. Methanol is highlighted. " + BaijiuCalibrationGate.OPERATOR_HINT);
+		BaijiuPlantLayout.hint(body, "同一样品进两针，看均值与简单相对偏差。针 A / 针 B 各选一个已经采集的 .ocb。\nSame sample, two needles: mean and simple relative deviation. " + BaijiuCalibrationGate.OPERATOR_HINT);
 		BaijiuPlantLayout.hint(body, BaijiuParallelEngine.FORMULA_TEXT + "\n" + BaijiuParallelEngine.SCOPE_NOTE);
-		BaijiuPlantLayout.hint(body, "方法：" + settings.getMethodName() + "    内标：" + settings.getIstdName());
+		BaijiuPlantLayout.hint(body, BaijiuReportSupport.methodHeadline(settings));
 
 		Composite header = BaijiuPlantLayout.row(body, 2);
 		Label sampleLabel = new Label(header, SWT.NONE);
@@ -104,11 +105,6 @@ public final class BaijiuParallelShell {
 		sampleNo.setText(template.getSampleNo().isEmpty() ? "LD-BJ-001" : template.getSampleNo());
 
 		Composite nums = BaijiuPlantLayout.row(body, 4);
-		Label abvLabel = new Label(nums, SWT.NONE);
-		abvLabel.setText("酒精度 %vol");
-		Text abv = new Text(BaijiuPlantLayout.widthHost(nums, BaijiuPlantLayout.ABV), SWT.BORDER);
-		abv.setText(template.getAbvPercent() > 0.0d ? String.format(Locale.US, "%.2f", template.getAbvPercent()) : "52");
-
 		Label rsdLabel = new Label(nums, SWT.NONE);
 		rsdLabel.setText("允许相对偏差 %");
 		Text allowedRsd = new Text(BaijiuPlantLayout.widthHost(nums, BaijiuPlantLayout.ABV), SWT.BORDER);
@@ -150,7 +146,7 @@ public final class BaijiuParallelShell {
 		BaijiuPlantButton[] calculateRef = new BaijiuPlantButton[1];
 		BaijiuPlantButton calculate = BaijiuPlantLayout.railPrimary(rail, "计算均值与偏差", e -> {
 			if(files[0] == null || files[1] == null) {
-				warn(host, "请先为针 A 和针 B 各选一个 .ocb（演示可两次选择 sample-nongxiang.ocb）。\nChoose a chromatogram for needle A and needle B (the demo file may be used twice).");
+				warn(host, "请先为针 A 和针 B 各选一个 .ocb。\nChoose a chromatogram for needle A and needle B.");
 				return;
 			}
 			if(BaijiuLicenseShell.blockQuantify(host)) {
@@ -164,7 +160,6 @@ public final class BaijiuParallelShell {
 			final double allowed;
 			try {
 				template.setSampleNo(sampleNo.getText());
-				template.setAbvPercent(parse(abv.getText()));
 				allowed = parse(allowedRsd.getText());
 			} catch(RuntimeException ex) {
 				warn(host, "平行样计算失败：" + (ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage()));
@@ -180,7 +175,6 @@ public final class BaijiuParallelShell {
 			chooseB.setEnabled(false);
 			calculateRef[0].setEnabled(false);
 			sampleNo.setEnabled(false);
-			abv.setEnabled(false);
 			allowedRsd.setEnabled(false);
 			calculateRef[0].setText("正在计算…");
 			status.setText("正在后台读取两针谱图并定量，界面可继续操作。");
@@ -215,7 +209,6 @@ public final class BaijiuParallelShell {
 					calculateRef[0].setEnabled(true);
 					calculateRef[0].setText("计算均值与偏差");
 					sampleNo.setEnabled(true);
-					abv.setEnabled(true);
 					allowedRsd.setEnabled(true);
 					if(completedFailure != null) {
 						status.setText("平行样计算失败，未改写当前结果。");
@@ -256,18 +249,12 @@ public final class BaijiuParallelShell {
 		for(BaijiuParallelCompoundStat row : result.getRows()) {
 			TableItem item = new TableItem(table, SWT.NONE);
 			String name = settings == null ? row.getCompound().getName() : settings.displayName(row.getCompound());
-			if(row.isMethanol()) {
-				name = name + "（重点）";
-			}
 			item.setText(0, name);
 			item.setText(1, BaijiuParallelEngine.formatConcentration(row.getNeedleA()));
 			item.setText(2, BaijiuParallelEngine.formatConcentration(row.getNeedleB()));
 			item.setText(3, BaijiuParallelEngine.formatConcentration(row.getMean()));
 			item.setText(4, BaijiuParallelEngine.formatPercent(row.getRelativeDeviationPercent()));
 			item.setText(5, annotateRemark(row.getRemark(), row.getRelativeDeviationPercent(), allowedRsdPercent));
-			if(row.isMethanol()) {
-				item.setForeground(display.getSystemColor(SWT.COLOR_DARK_BLUE));
-			}
 			if(exceedsAllowed(row.getRelativeDeviationPercent(), allowedRsdPercent)) {
 				item.setForeground(display.getSystemColor(SWT.COLOR_DARK_RED));
 			}
@@ -304,10 +291,6 @@ public final class BaijiuParallelShell {
 			for(BaijiuParallelCompoundStat row : result.getRows()) {
 				TableItem item = new TableItem(table, SWT.NONE);
 				String name = settings == null ? row.getCompound().getName() : settings.displayName(row.getCompound());
-				if(row.isMethanol()) {
-					name = name + "（重点）";
-					item.setForeground(display.getSystemColor(SWT.COLOR_DARK_BLUE));
-				}
 				item.setText(0, result.getSampleLabel());
 				item.setText(1, name);
 				item.setText(2, BaijiuParallelEngine.formatConcentration(row.getNeedleA()));

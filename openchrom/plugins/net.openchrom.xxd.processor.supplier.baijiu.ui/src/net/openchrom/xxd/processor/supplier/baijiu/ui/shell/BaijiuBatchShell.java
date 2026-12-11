@@ -13,7 +13,6 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.chemclipse.model.core.IChromatogram;
@@ -29,18 +28,17 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
-import org.eclipse.swt.widgets.Text;
 
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuBatchEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuBatchRow;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCalibrationGate;
-import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCatalog;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuChromatogramFiles;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuCompound;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuMethodSettings;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelEngine;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuParallelResult;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuPreferences;
+import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuReportSupport;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuSampleInfo;
 import net.openchrom.xxd.processor.supplier.baijiu.core.BaijiuTerms;
 
@@ -52,7 +50,7 @@ public final class BaijiuBatchShell {
 	public static void open(Shell parent) {
 
 		Shell shell = new Shell(parent, SWT.SHELL_TRIM | SWT.APPLICATION_MODAL);
-		shell.setText("\u767d\u9152\u7b80\u5355\u6279\u91cf");
+		shell.setText("\u7b80\u5355\u6279\u91cf");
 		shell.setLayout(new GridLayout(1, false));
 		shell.setSize(1100, 820);
 		createIn(shell);
@@ -81,31 +79,25 @@ public final class BaijiuBatchShell {
 		List<BaijiuBatchRow> rows = new ArrayList<>();
 		Shell host = parent.getShell();
 
-		BaijiuPlantLayout.hint(body, "\u9009\u62e9\u591a\u4e2a .ocb\uff0c\u6309\u540c\u4e00\u5382\u65b9\u6cd5\u5b9a\u91cf\uff0c\u5f97\u5230\u6837\u54c1\u00d7\u7ec4\u5206\u6c47\u603b\u8868\u3002" + BaijiuCalibrationGate.OPERATOR_HINT + " \u76f8\u540c\u6837\u54c1\u7f16\u53f7\u7684\u4e24\u884c\u4f5c\u4e3a" + BaijiuTerms.PARALLEL + "\uff08\u5747\u503c\u4e0e\u76f8\u5bf9\u504f\u5dee\uff09\u3002\u8fdb\u6837\u961f\u5217\uff08\u7a7a\u767d/\u6df7\u6807/QC/\u6837\u54c1\uff09\u5728\u767d\u9152\u5de5\u4f5c\u53f0\u300c\u8fdb\u6837\u5e8f\u5217\u300d\uff1b\u6309\u5e8f\u5217\u6c47\u603b\u8bf7\u7528\u300c" + BaijiuTerms.BATCH_RESULTS + "\u300d\u3002\u672c\u7a97\u4ecd\u662f\u4efb\u9009\u5df2\u4fdd\u5b58\u8c31\u56fe\uff0c\u4e0d\u505a\u81ea\u52a8\u8fdb\u6837\u5668\u6392\u7a0b\u3002\u82e5\u8c31\u56fe\u5c1a\u65e0\u5cf0\uff0c\u4f1a\u5148\u8dd1\u63a8\u8350\u79ef\u5206\u3002");
+		BaijiuPlantLayout.hint(body, "\u9009\u62e9\u591a\u4e2a .ocb\uff0c\u6309\u540c\u4e00\u5382\u65b9\u6cd5\u5b9a\u91cf\uff0c\u5f97\u5230\u6837\u54c1\u00d7\u7ec4\u5206\u6c47\u603b\u8868\u3002" + BaijiuCalibrationGate.OPERATOR_HINT + " \u76f8\u540c\u6837\u54c1\u7f16\u53f7\u7684\u4e24\u884c\u4f5c\u4e3a" + BaijiuTerms.PARALLEL + "\uff08\u5747\u503c\u4e0e\u76f8\u5bf9\u504f\u5dee\uff09\u3002\u8fdb\u6837\u961f\u5217\uff08\u7a7a\u767d/\u6df7\u6807/QC/\u6837\u54c1\uff09\u5728\u300c\u8fdb\u6837\u5e8f\u5217\u300d\uff1b\u6309\u5e8f\u5217\u6c47\u603b\u8bf7\u7528\u300c" + BaijiuTerms.BATCH_RESULTS + "\u300d\u3002\u672c\u7a97\u4ecd\u662f\u4efb\u9009\u5df2\u4fdd\u5b58\u8c31\u56fe\uff0c\u4e0d\u505a\u81ea\u52a8\u8fdb\u6837\u5668\u6392\u7a0b\u3002\u82e5\u8c31\u56fe\u5c1a\u65e0\u5cf0\uff0c\u4f1a\u5148\u8dd1\u63a8\u8350\u79ef\u5206\u3002");
 
 		Composite header = BaijiuPlantLayout.row(body, 6);
-		BaijiuPlantLayout.hint(header, "\u65b9\u6cd5\uff1a" + settings.getMethodName() + "    \u5185\u6807\uff1a" + settings.getIstdName(), 6);
-
-		Label abvLabel = new Label(header, SWT.NONE);
-		abvLabel.setText("\u9ed8\u8ba4\u9152\u7cbe\u5ea6 %vol");
-		Text abv = new Text(BaijiuPlantLayout.widthHost(header, BaijiuPlantLayout.ABV), SWT.BORDER);
-		abv.setText(template.getAbvPercent() > 0.0d ? String.format(Locale.US, "%.2f", template.getAbvPercent()) : "52");
+		BaijiuPlantLayout.hint(header, BaijiuReportSupport.methodHeadline(settings), 6);
 
 		Label filesLabel = BaijiuPlantLayout.hint(body, "\u5c1a\u672a\u9009\u62e9\u6587\u4ef6");
 
 		Table table = BaijiuPlantLayout.table(body, 168);
 		addColumn(table, "\u6837\u54c1", 140);
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			if(BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 				addColumn(table, settings.displayName(compound), 72);
 			}
 		}
-		addColumn(table, "GB 2757", 72);
 		addColumn(table, "\u8bf4\u660e", 160);
 		BaijiuPlantLayout.fillTrailingColumn(table);
 
 		BaijiuPlantLayout.hint(body, BaijiuTerms.PARALLEL + " \u2014 " + BaijiuParallelEngine.FORMULA_ZH);
-		Label parallelHint = BaijiuPlantLayout.hint(body, "\u76f8\u540c\u6837\u54c1\u7f16\u53f7\u7684\u4e24\u884c\u4f1a\u914d\u5bf9\u3002\u6f14\u793a\u53ef\u590d\u5236 sample-nongxiang.ocb\uff0c\u6216\u7528\u5de5\u4f5c\u53f0\u300c" + BaijiuTerms.PARALLEL + "\u300d\u5404\u9009\u9488 A/B\u3002");
+		Label parallelHint = BaijiuPlantLayout.hint(body, "\u76f8\u540c\u6837\u54c1\u7f16\u53f7\u7684\u4e24\u884c\u4f1a\u914d\u5bf9\u3002\u4e5f\u53ef\u4ee5\u5728\u5de5\u4f5c\u53f0\u300c" + BaijiuTerms.PARALLEL + "\u300d\u5404\u9009\u9488 A/B\u3002");
 
 		Table parallelTable = BaijiuPlantLayout.table(body, 120);
 		BaijiuParallelShell.addBatchColumns(parallelTable);
@@ -117,7 +109,7 @@ public final class BaijiuBatchShell {
 		pick.addListener(SWT.Selection, e -> {
 			FileDialog picker = new FileDialog(host, SWT.OPEN | SWT.MULTI);
 			picker.setFilterExtensions(new String[] {"*.ocb", "*.*"});
-			picker.setText("\u9009\u62e9\u767d\u9152\u8272\u8c31\u56fe");
+			picker.setText("\u9009\u62e9\u8272\u8c31\u56fe");
 			if(picker.open() == null) {
 				return;
 			}
@@ -155,12 +147,6 @@ public final class BaijiuBatchShell {
 			String calibrationBlock = BaijiuCalibrationGate.blockingMessage(settings);
 			if(calibrationBlock != null) {
 				warn(host, calibrationBlock);
-				return;
-			}
-			try {
-				template.setAbvPercent(parse(abv.getText()));
-			} catch(IllegalArgumentException ex) {
-				warn(host, ex.getMessage());
 				return;
 			}
 			List<File> selected = new ArrayList<>(files);
@@ -257,14 +243,13 @@ public final class BaijiuBatchShell {
 			TableItem item = new TableItem(table, SWT.NONE);
 			int col = 0;
 			item.setText(col++, row.getSampleLabel());
-			for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+			for(BaijiuCompound compound : settings.components()) {
 				if(!BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 					continue;
 				}
 				Double value = row.concentrationOf(compound.getId());
 				item.setText(col++, value == null ? "-" : String.format(Locale.US, "%.4f", value));
 			}
-			item.setText(col++, row.getGbVerdict());
 			item.setText(col, row.getMessage());
 		}
 		BaijiuPlantLayout.fitColumns(table);
@@ -277,23 +262,10 @@ public final class BaijiuBatchShell {
 		column.setWidth(width);
 	}
 
-	private static double parse(String text) {
-
-		try {
-			double value = Double.parseDouble(text.trim().replace(',', '.'));
-			if(!Double.isFinite(value)) {
-				throw new IllegalArgumentException("\u6570\u503c\u5fc5\u987b\u662f\u6709\u9650\u6570\u3002");
-			}
-			return value;
-		} catch(NumberFormatException | NullPointerException e) {
-			throw new IllegalArgumentException("\u6570\u503c\u683c\u5f0f\u65e0\u6548\uff1a" + text, e);
-		}
-	}
-
 	private static void warn(Shell shell, String message) {
 
 		MessageBox box = new MessageBox(shell, SWT.ICON_WARNING);
-		box.setText("\u767d\u9152\u7b80\u5355\u6279\u91cf");
+		box.setText("\u7b80\u5355\u6279\u91cf");
 		box.setMessage(message);
 		box.open();
 	}

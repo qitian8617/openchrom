@@ -39,6 +39,63 @@ public final class ChromatogramBridge {
 	private ChromatogramBridge() {
 	}
 
+	public static final class OpenChromatogram {
+
+		private final String label;
+		private final IChromatogramSelection selection;
+
+		public OpenChromatogram(String label, IChromatogramSelection selection) {
+
+			this.label = label == null ? "" : label;
+			this.selection = selection;
+		}
+
+		public String getLabel() {
+
+			return label;
+		}
+
+		public IChromatogramSelection getSelection() {
+
+			return selection;
+		}
+	}
+
+	/**
+	 * Chromatograms currently open in the plant stack. The joint-calculation
+	 * action marks each one as a standard or a sample.
+	 */
+	public static java.util.List<OpenChromatogram> listOpen(EPartService partService) {
+
+		java.util.List<OpenChromatogram> open = new java.util.ArrayList<>();
+		MPartStack stack = findHostStack(partService);
+		if(stack != null) {
+			try {
+				for(MUIElement child : stack.getChildren()) {
+					if(child instanceof MPart part && isHostEditor(part)) {
+						IChromatogramSelection selection = selectionOf(part);
+						if(selection != null && selection.getChromatogram() != null) {
+							String label = cleanEditorLabel(part.getLabel());
+							if(label.isEmpty()) {
+								label = selection.getChromatogram().getName();
+							}
+							open.add(new OpenChromatogram(label == null ? "" : label, selection));
+						}
+					}
+				}
+			} catch(RuntimeException | LinkageError e) {
+				open.clear();
+			}
+		}
+		if(open.isEmpty()) {
+			IChromatogramSelection active = resolve(partService);
+			if(active != null && active.getChromatogram() != null) {
+				open.add(new OpenChromatogram(activeFileLabel(partService), active));
+			}
+		}
+		return open;
+	}
+
 	public static IChromatogramSelection resolve(EPartService partService) {
 
 		Probe probe = probe(partService);

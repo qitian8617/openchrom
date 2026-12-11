@@ -30,7 +30,7 @@ public final class BaijiuHandoffRequest {
 	public static BaijiuHandoffRequest of(File file) {
 
 		if(file == null) {
-			return new BaijiuHandoffRequest(null, "没有色谱图文件，无法交白酒工作台。", "No chromatogram file; cannot open the Baijiu workbench.");
+			return new BaijiuHandoffRequest(null, "没有色谱图文件，无法打开结果。", "No chromatogram file; cannot open Results.");
 		}
 		if(!file.isFile()) {
 			String path = file.getAbsolutePath();

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <site>
    <description url="http://www.openchrom.net">
-      白酒 FID 试点更新站点。新厂机优先用专用壳产品「白酒 FID 工作站」；本站点用于已有 OpenChrom 社区版（仍支持）。
-      Baijiu FID pilot update site. Prefer the dedicated 白酒 FID 工作站 product for new PCs; this site still installs onto community OpenChrom.
+      莱恩德气相色谱工作站更新站点。新机器请安装专用壳「莱恩德气相色谱工作站」。
+      Laiende GC workstation update site. New PCs should install the dedicated 莱恩德气相色谱工作站 product.
    </description>
    <feature id="net.openchrom.xxd.processor.supplier.baijiu.pilot.feature" version="1.6.32.qualifier">
       <category name="net.openchrom.baijiu.fid.pilot"/>
@@ -13,10 +13,10 @@
    <feature id="net.openchrom.xxd.control.supplier.temperature.feature" version="1.6.32.qualifier">
       <category name="net.openchrom.baijiu.fid.pilot"/>
    </feature>
-   <category-def name="net.openchrom.baijiu.fid.pilot" label="白酒 FID 试点 / Baijiu FID Pilot">
+   <category-def name="net.openchrom.baijiu.fid.pilot" label="气相色谱工作站">
       <description>
-         白酒分析工作站插件与气相反控。安装「Baijiu FID Pilot」一项即可同时得到两者。
-         Baijiu analysis plus GC reverse-control. Installing Baijiu FID Pilot pulls both features.
+         气相色谱分析与气相反控。安装「气相色谱工作站功能」即可同时得到两者。
+         GC analysis and instrument control. Installing the workstation feature pulls both.
       </description>
    </category-def>
 </site>

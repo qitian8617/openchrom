@@ -49,8 +49,6 @@ public class BaijiuSequenceResultsEngine_1_Test {
 		assertTrue(rows.get(3).getRemark().contains("运行中"));
 		assertTrue(rows.get(4).getRemark().contains("无谱图路径"));
 		assertNull(rows.get(0).concentrationOf("methanol"));
-		assertEquals(BaijiuSequenceResultRow.GB_NOT_APPLICABLE, rows.get(0).getGbVerdict());
-		assertEquals("", rows.get(2).getGbVerdict());
 	}
 
 	@Test
@@ -76,7 +74,6 @@ public class BaijiuSequenceResultsEngine_1_Test {
 		assertEquals(1, rows.size());
 		assertTrue(rows.get(0).isSuccess(), rows.get(0).getRemark());
 		assertEquals(0.180d, rows.get(0).concentrationOf("methanol"), 1.0e-6d);
-		assertEquals("合格", rows.get(0).getGbVerdict());
 		assertEquals("/tmp/demo/sample-nongxiang.ocb", rows.get(0).getChromatogramPath());
 		assertEquals("LD-BJ-001", rows.get(0).getVial().getSampleId());
 		String csv = BaijiuSequenceResultsEngine.toCsv(rows, settings);
@@ -84,8 +81,31 @@ public class BaijiuSequenceResultsEngine_1_Test {
 		assertTrue(csv.contains("谱图路径"));
 		assertTrue(csv.contains("0.1800"));
 		assertTrue(csv.contains("甲醇"));
-		assertTrue(csv.contains("GB 2757"));
+		assertFalse(csv.contains("GB 2757"));
 		assertTrue(csv.contains("LD-BJ-001"));
+	}
+
+	@Test
+	public void batchTableQuantifiesEachDoneChromatogram() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = settings.addComponent("Alpha", 2.718d, 0.15d, true);
+		settings.getResponseFactors().put(alpha.getId(), 0.01d);
+		BaijiuSequenceVial first = BaijiuSequenceVial.of(1, BaijiuSequenceVial.TYPE_SAMPLE, "S-1", "一", BaijiuSequenceVial.STATUS_DONE, "/tmp/a.ocb", chromatogram("S-1", 100.0d));
+		BaijiuSequenceVial second = BaijiuSequenceVial.of(2, BaijiuSequenceVial.TYPE_SAMPLE, "S-2", "二", BaijiuSequenceVial.STATUS_DONE, "/tmp/b.ocb", chromatogram("S-2", 250.0d));
+		BaijiuSequenceVial waiting = BaijiuSequenceVial.of(3, BaijiuSequenceVial.TYPE_SAMPLE, "S-3", "三", BaijiuSequenceVial.STATUS_PENDING, "", null);
+		List<BaijiuSequenceResultRow> rows = BaijiuSequenceResultsEngine.run(List.of(first, second, waiting), settings, sample("ignored"), false, file -> null);
+		assertEquals(3, rows.size());
+		assertTrue(rows.get(0).isSuccess(), rows.get(0).getRemark());
+		assertEquals(1.0d, rows.get(0).concentrationOf(alpha.getId()), 1.0e-9d);
+		assertEquals(2.5d, rows.get(1).concentrationOf(alpha.getId()), 1.0e-9d);
+		assertFalse(rows.get(2).isSuccess());
+		String csv = BaijiuSequenceResultsEngine.toCsv(rows, settings);
+		assertTrue(csv.contains("Alpha"));
+		assertTrue(csv.contains("1.0000"));
+		assertTrue(csv.contains("2.5000"));
+		assertTrue(csv.contains("S-3"));
+		assertFalse(csv.contains("GB 2757"));
 	}
 
 	@Test
@@ -123,7 +143,6 @@ public class BaijiuSequenceResultsEngine_1_Test {
 		List<BaijiuSequenceResultRow> rows = BaijiuSequenceResultsEngine.run(List.of(vial), calibrated(), sample("MIX-01"), false, file -> null);
 		assertEquals(1, rows.size());
 		assertTrue(rows.get(0).isSuccess(), rows.get(0).getRemark());
-		assertEquals(BaijiuSequenceResultRow.GB_NOT_APPLICABLE, rows.get(0).getGbVerdict());
 		assertEquals(0.180d, rows.get(0).concentrationOf("methanol"), 1.0e-6d);
 	}
 
@@ -163,7 +182,6 @@ public class BaijiuSequenceResultsEngine_1_Test {
 		BaijiuSequenceVial vial = BaijiuSequenceVial.of(1, BaijiuSequenceVial.TYPE_SAMPLE, "LD-BJ-001", "样品", BaijiuSequenceVial.STATUS_DONE, "/tmp/sample.ocb", chromatogram);
 		BaijiuSequenceResultRow row = BaijiuSequenceResultsEngine.run(List.of(vial), calibrated(), sample("LD-BJ-001"), false, file -> null).get(0);
 		assertTrue(row.isSuccess(), row.getRemark());
-		assertEquals(BaijiuRawMaterial.OTHER.getLabel(), row.getBatchRow().getResult().getGb2757Result().getRawMaterialLabel());
 	}
 
 	@Test
@@ -196,6 +214,7 @@ public class BaijiuSequenceResultsEngine_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		return settings;
 	}
 

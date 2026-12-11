@@ -155,7 +155,7 @@ public final class BaijiuPlantChromeWhitelist {
 			return List.of();
 		}
 		return switch(surface) {
-			case MAIN_BAR -> List.of("文件", "白酒", "视图", "帮助");
+			case MAIN_BAR -> List.of("文件", BaijiuShellChrome.MENU_LABEL_ZH, "视图", "帮助");
 			case FILE -> List.of( //
 					BaijiuShellChrome.FILE_OPEN_CHROMATOGRAM_LABEL, //
 					"保存", //
@@ -292,8 +292,8 @@ public final class BaijiuPlantChromeWhitelist {
 		if("文件".equals(normalized) || "file".equals(normalized)) {
 			return "文件";
 		}
-		if("白酒".equals(normalized) || "baijiu".equals(normalized)) {
-			return "白酒";
+		if(BaijiuShellChrome.isPlantAnalysisMenuLabel(label)) {
+			return BaijiuShellChrome.MENU_LABEL_ZH;
 		}
 		if("视图".equals(normalized) || "view".equals(normalized)) {
 			return "视图";

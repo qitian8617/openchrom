@@ -29,7 +29,6 @@ import org.eclipse.chemclipse.msd.model.core.IScanMSD;
 import org.eclipse.chemclipse.msd.model.core.MassSpectrumType;
 import org.eclipse.chemclipse.msd.model.xic.IExtractedIonSignal;
 import org.eclipse.chemclipse.support.model.SeparationColumnType;
-import org.eclipse.chemclipse.support.traces.ITrace;
 
 // public class CalibratedVendorMassSpectrum implements IRegularLibraryMassSpectrum {
 public class CalibratedVendorMassSpectrum extends CalibratedVendorLibraryMassSpectrum implements ICalibratedVendorMassSpectrum {
@@ -547,8 +546,8 @@ public class CalibratedVendorMassSpectrum extends CalibratedVendorLibraryMassSpe
 
 	}
 
-	@Override
-	public float getTotalSignal(IMarkedTraces<ITrace> excludedIons) {
+	@SuppressWarnings("rawtypes")
+	public float getTotalSignal(IMarkedTraces excludedIons) {
 
 		return 0;
 	}
@@ -631,8 +630,8 @@ public class CalibratedVendorMassSpectrum extends CalibratedVendorLibraryMassSpe
 		return null;
 	}
 
-	@Override
-	public AbstractScanMSD removeIons(IMarkedTraces<ITrace> excludedIons) {
+	@SuppressWarnings("rawtypes")
+	public AbstractScanMSD removeIons(IMarkedTraces excludedIons) {
 
 		return null;
 	}
@@ -672,8 +671,8 @@ public class CalibratedVendorMassSpectrum extends CalibratedVendorLibraryMassSpe
 
 	}
 
-	@Override
-	public IScanMSD getMassSpectrum(IMarkedTraces<ITrace> excludedIons) {
+	@SuppressWarnings("rawtypes")
+	public IScanMSD getMassSpectrum(IMarkedTraces excludedIons) {
 
 		return null;
 	}

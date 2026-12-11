@@ -19,10 +19,11 @@ public final class AcquisitionMessages {
 	public static String liveStatus(int totalPoints, int retentionTimeMs, float signal, boolean chinese) {
 
 		double seconds = Math.max(0, retentionTimeMs) / 1000.0;
+		float picoamperes = ChromatogramSignalDisplay.toPicoampere(signal);
 		if(chinese) {
-			return String.format(Locale.ROOT, "采集状态: 采集中 | 点数: %d | 时长: %.1f s | 信号: %.3f mV", totalPoints, seconds, signal);
+			return String.format(Locale.ROOT, "采集状态: 采集中 | 点数: %d | 时长: %.1f s | 信号: %.3f pA", totalPoints, seconds, picoamperes);
 		}
-		return String.format(Locale.ROOT, "Acquisition: Running | Points: %d | Time: %.1f s | Signal: %.3f mV", totalPoints, seconds, signal);
+		return String.format(Locale.ROOT, "Acquisition: Running | Points: %d | Time: %.1f s | Signal: %.3f pA", totalPoints, seconds, picoamperes);
 	}
 
 	public static String saveSuccessTitle(boolean chinese) {
@@ -57,19 +58,19 @@ public final class AcquisitionMessages {
 		if(chinese) {
 			text.append("本针采集已写入可打开的色谱图文件。\n");
 			if(xyFallback) {
-				text.append("OCX .ocb 未能写出，已改存 ChemClipse CSD XY。\n");
+				text.append("OCX .ocb 未能写出，已改存色谱图 XY。\n");
 			}
 			text.append(path == null ? "" : path);
 			text.append('\n');
-			text.append(editorOpened ? "已在色谱图编辑器中打开。" : "可用 File → Open Chromatogram 打开该文件。");
+			text.append(editorOpened ? "已在色谱图编辑器中打开。" : "可用「文件 → 打开谱图」打开该文件。");
 		} else {
 			text.append("This run was written as an openable chromatogram file.\n");
 			if(xyFallback) {
-				text.append("OCX .ocb export failed; wrote ChemClipse CSD XY instead.\n");
+				text.append("OCX .ocb export failed; wrote a chromatogram XY file instead.\n");
 			}
 			text.append(path == null ? "" : path);
 			text.append('\n');
-			text.append(editorOpened ? "Opened in the chromatogram editor." : "Open it with File → Open Chromatogram.");
+			text.append(editorOpened ? "Opened in the chromatogram editor." : "Open it from File → Open Chromatogram.");
 		}
 		return text.toString();
 	}

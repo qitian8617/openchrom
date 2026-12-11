@@ -30,8 +30,6 @@ import net.openchrom.xxd.control.supplier.temperature.ui.communication.GcTcpConn
 import net.openchrom.xxd.control.supplier.temperature.ui.communication.IFidReadinessListener;
 import net.openchrom.xxd.control.supplier.temperature.ui.engineering.EngineerPages;
 import net.openchrom.xxd.control.supplier.temperature.ui.engineering.EngineerSession;
-import net.openchrom.xxd.control.supplier.temperature.ui.engineering.InstrumentSchematicModel;
-import net.openchrom.xxd.control.supplier.temperature.ui.engineering.LiveTemperatureTrace;
 
 /**
  * Engineer content. It does not embed {@code TemperatureControlPanel} and
@@ -373,13 +371,6 @@ public final class EngineerMaintenanceShell {
 			return "工程写入已授权。空闲 " + minutes + " 分钟后重新锁定。当前页：" + EngineerPages.title(showing);
 		}
 		return "工程写入已锁定。停止加热、关闭空气阀和采集状态不受影响。";
-	}
-
-	private static String diagnostics() {
-
-		LiveTemperatureTrace trace = LiveTemperatureTrace.getInstance();
-		InstrumentSchematicModel model = SchematicSamples.from(FidReadinessMonitor.getInstance().getSnapshot(), trace.getOvenFan(), trace.getOvenVent());
-		return model.fanText(true) + "\n" + model.flatVentText(true) + "\n" + model.heatText(true) + "\n输出占空比随 PID 曲线页的实测 duty 显示；没有单独的输出写指令。";
 	}
 
 	private static String linkText() {

@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.Properties;
 
 import org.junit.jupiter.api.Test;
 
@@ -64,37 +63,6 @@ public class BaijiuCatalog_1_Test {
 		assertFalse(istd.getNote().contains("\u4e0d\u5728\u6df7\u6807"));
 		assertEquals(10.582d, BaijiuCatalog.defaultInstrumentRtMin(istd), 1.0e-6d);
 		assertEquals(16.934d, BaijiuCatalog.defaultInstrumentRtMin(BaijiuCatalog.byId("ethyl_hexanoate")), 1.0e-6d);
-	}
-
-	@Test
-	public void bundledDefaultsCarryGbLimitsOutsideJavaJudge() {
-
-		Properties properties = BaijiuMethodIO.loadBundledDefaults();
-		assertEquals("0.6", properties.getProperty("gb2757.grain.limit.100vol.gl"));
-		assertEquals("2.0", properties.getProperty("gb2757.other.limit.100vol.gl"));
-		assertEquals("GB 2757", properties.getProperty("gb2757.standard"));
-		assertEquals("17.6", properties.getProperty("istd.stock.gl"));
-		assertEquals("1.00", properties.getProperty("volume.sample.ml"));
-		assertEquals("0.10", properties.getProperty("volume.istd.ml"));
-		assertEquals(BaijiuCatalog.COLUMN_DETAILS, properties.getProperty("column.summary"));
-		assertEquals(BaijiuCatalog.ISTD_NAME, properties.getProperty("istd.name"));
-		assertEquals("0.055", properties.getProperty("instrument.rt.offset.min"));
-		assertEquals("true", properties.getProperty("compound.methanol.quantify"));
-		assertEquals("true", properties.getProperty("compound.methanol.gb2757"));
-		assertEquals("false", properties.getProperty("compound.n_butyl_acetate.quantify"));
-		assertEquals("false", properties.getProperty("compound.n_butyl_acetate.gb2757"));
-		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
-		assertEquals(BaijiuCatalog.COLUMN_DETAILS, settings.getColumnSummary());
-		assertEquals(BaijiuCatalog.ISTD_NAME, settings.getIstdName());
-		assertEquals(0.6d, settings.getGb2757GrainLimit100VolGL(), 1.0e-9d);
-		assertEquals(2.0d, settings.getGb2757OtherLimit100VolGL(), 1.0e-9d);
-		assertFalse(Double.isNaN(settings.getGb2757GrainLimit100VolGL()));
-		assertTrue(settings.isQuantified(BaijiuCatalog.byId("methanol")));
-		assertFalse(settings.isQuantified(BaijiuCatalog.istd()));
-		assertTrue(settings.isGb2757Target(BaijiuCatalog.byId("methanol")));
-		assertEquals("0.3632", properties.getProperty("compound.n_butyl_acetate.mix"));
-		assertEquals("10.582", properties.getProperty("compound.n_butyl_acetate.rt"));
-		assertNull(properties.getProperty("compound.isoamyl_acetate.name"));
 	}
 
 	private static void assertCompound(String id, double vendorRtMin, double mixGL) {

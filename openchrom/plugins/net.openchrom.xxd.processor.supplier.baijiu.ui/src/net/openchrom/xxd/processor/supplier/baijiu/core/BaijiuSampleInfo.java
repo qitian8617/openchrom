@@ -130,27 +130,12 @@ public final class BaijiuSampleInfo {
 		if(sampleNo.isEmpty()) {
 			messages.add("\u8bf7\u586b\u5199\u6837\u54c1\u7f16\u53f7\u3002");
 		}
-		if(!Double.isFinite(abvPercent) || abvPercent < 0.0d || abvPercent > 100.0d) {
-			messages.add("\u9152\u7cbe\u5ea6\u5e94\u5728 0\u2013100 %vol\u3002");
-		} else if(abvPercent <= 0.0d) {
-			messages.add("\u8bf7\u586b\u5199\u9152\u7cbe\u5ea6\uff0c\u5426\u5219\u65e0\u6cd5\u6309 GB 2757 \u6298\u7b97\u7532\u9187\u3002");
-		}
 		return messages;
 	}
 
 	public boolean hasBlockingErrors() {
 
 		return !Double.isFinite(abvPercent) || abvPercent < 0.0d || abvPercent > 100.0d;
-	}
-
-	public void applyMethodDefaults(BaijiuMethodSettings settings) {
-
-		if(settings == null) {
-			return;
-		}
-		if(aromaType == null) {
-			aromaType = settings.getAromaTemplate();
-		}
 	}
 
 	public void writeTo(IChromatogram chromatogram) {
@@ -166,16 +151,14 @@ public final class BaijiuSampleInfo {
 			chromatogram.setOperator(analyst);
 		}
 		chromatogram.setDate(toDate());
-		chromatogram.setColumnDetails(BaijiuCatalog.COLUMN_DETAILS);
 		chromatogram.putHeaderData(BaijiuHeaderKeys.SAMPLE_NO, sampleNo);
 		chromatogram.putHeaderData(BaijiuHeaderKeys.LIQUOR_NAME, liquorName);
 		chromatogram.putHeaderData(BaijiuHeaderKeys.BATCH, batchNo);
-		chromatogram.putHeaderData(BaijiuHeaderKeys.AROMA, aromaType.getLabel());
 		chromatogram.putHeaderData(BaijiuHeaderKeys.ABV, Double.toString(abvPercent));
 		chromatogram.putHeaderData(BaijiuHeaderKeys.ANALYST, analyst);
 		chromatogram.putHeaderData(BaijiuHeaderKeys.DATE, dateText);
 		chromatogram.putHeaderData(BaijiuHeaderKeys.RAW_MATERIAL, rawMaterial.getLabel());
-		chromatogram.putHeaderData(BaijiuHeaderKeys.METHOD_NOTE, "\u767d\u9152\u6c14\u76f8\u8272\u8c31\u5185\u6807\u6cd5\uff1b\u7532\u9187\u6309 GB 2757 \u6298\u7b97\u9152\u7cbe\u5ea6\u540e\u5224\u5b9a\u3002\u4e0d\u58f0\u660e\u6267\u884c GB 5009.266\u3002");
+		chromatogram.putHeaderData(BaijiuHeaderKeys.METHOD_NOTE, "\u6c14\u76f8\u8272\u8c31\u5b9a\u91cf\u3002\u65b9\u6cd5\u672a\u6307\u5b9a\u5185\u6807\u65f6\u6309\u5355\u70b9\u5916\u6807\uff0c\u6307\u5b9a\u4e86\u5185\u6807\u65f6\u6309\u5355\u70b9\u5185\u6807\u3002");
 	}
 
 	public static BaijiuSampleInfo from(IChromatogram chromatogram) {

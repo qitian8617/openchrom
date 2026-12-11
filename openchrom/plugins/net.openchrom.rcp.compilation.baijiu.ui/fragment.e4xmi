@@ -80,7 +80,22 @@
         <children xsi:type="basic:PartSashContainer" xmi:id="_baijiuPlantLeftSash" elementId="net.openchrom.rcp.compilation.baijiu.ui.partsash.plantLeft" horizontal="false" containerData="8400">
           <tags>NoDetach</tags>
           <tags>NoClose</tags>
-          <children xsi:type="basic:PartStack" xmi:id="_baijiuPlantPagesStack" elementId="net.openchrom.rcp.compilation.baijiu.ui.partstack.plantPages" containerData="5200">
+          <children xsi:type="basic:PartStack" xmi:id="_baijiuPlantChromStack" elementId="net.openchrom.rcp.compilation.baijiu.ui.partstack.plantChromatogram" containerData="7200">
+            <tags>NoMove</tags>
+            <tags>NoDetach</tags>
+            <tags>NoClose</tags>
+            <children xsi:type="basic:Part" xmi:id="_baijiuChromHomePart" elementId="net.openchrom.rcp.compilation.baijiu.ui.part.chromatogramHome" contributionURI="bundleclass://net.openchrom.rcp.compilation.baijiu.ui/net.openchrom.rcp.compilation.baijiu.ui.parts.BaijiuChromatogramHomePart" label="%part.chromatogramHome" iconURI="platform:/plugin/net.openchrom.rcp.compilation.baijiu.ui/icons/plant/chrom.png" closeable="false">
+              <tags>NoMove</tags>
+              <tags>NoDetach</tags>
+              <tags>NoClose</tags>
+            </children>
+            <children xsi:type="advanced:Placeholder" xmi:id="_baijiuPlantChromPh" elementId="net.openchrom.rcp.compilation.baijiu.ui.placeholder.plantChromatogram" ref="_impEditor" visible="false" toBeRendered="false">
+              <tags>NoMove</tags>
+              <tags>NoDetach</tags>
+              <tags>NoClose</tags>
+            </children>
+          </children>
+          <children xsi:type="basic:PartStack" xmi:id="_baijiuPlantPagesStack" elementId="net.openchrom.rcp.compilation.baijiu.ui.partstack.plantPages" containerData="2800">
             <tags>NoMove</tags>
             <tags>NoDetach</tags>
             <tags>NoClose</tags>
@@ -140,21 +155,6 @@
               <tags>NoClose</tags>
             </children>
             <children xsi:type="basic:Part" xmi:id="_baijiuWbHomePart" elementId="net.openchrom.xxd.processor.supplier.baijiu.ui.part.workbench.plantHome" contributionURI="bundleclass://net.openchrom.rcp.compilation.baijiu.ui/net.openchrom.rcp.compilation.baijiu.ui.parts.BaijiuWorkbenchHomePart" label="%part.workbenchHome" iconURI="platform:/plugin/net.openchrom.rcp.compilation.baijiu.ui/icons/plant/ops.png" closeable="false">
-              <tags>NoMove</tags>
-              <tags>NoDetach</tags>
-              <tags>NoClose</tags>
-            </children>
-          </children>
-          <children xsi:type="basic:PartStack" xmi:id="_baijiuPlantChromStack" elementId="net.openchrom.rcp.compilation.baijiu.ui.partstack.plantChromatogram" containerData="4800">
-            <tags>NoMove</tags>
-            <tags>NoDetach</tags>
-            <tags>NoClose</tags>
-            <children xsi:type="basic:Part" xmi:id="_baijiuChromHomePart" elementId="net.openchrom.rcp.compilation.baijiu.ui.part.chromatogramHome" contributionURI="bundleclass://net.openchrom.rcp.compilation.baijiu.ui/net.openchrom.rcp.compilation.baijiu.ui.parts.BaijiuChromatogramHomePart" label="%part.chromatogramHome" iconURI="platform:/plugin/net.openchrom.rcp.compilation.baijiu.ui/icons/plant/chrom.png" closeable="false">
-              <tags>NoMove</tags>
-              <tags>NoDetach</tags>
-              <tags>NoClose</tags>
-            </children>
-            <children xsi:type="advanced:Placeholder" xmi:id="_baijiuPlantChromPh" elementId="net.openchrom.rcp.compilation.baijiu.ui.placeholder.plantChromatogram" ref="_impEditor" visible="false" toBeRendered="false">
               <tags>NoMove</tags>
               <tags>NoDetach</tags>
               <tags>NoClose</tags>

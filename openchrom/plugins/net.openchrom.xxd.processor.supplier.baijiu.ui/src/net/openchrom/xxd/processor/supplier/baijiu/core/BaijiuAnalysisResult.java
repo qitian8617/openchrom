@@ -22,31 +22,36 @@ public final class BaijiuAnalysisResult {
 	private final String message;
 	private final List<BaijiuQuantRow> rows;
 	private final List<IPeak> unmatchedPeaks;
-	private final Gb2757Result gb2757Result;
 	private final IChromatogram chromatogram;
 	private final double injectedIstdGL;
 	private final List<String> warnings;
+	private final String calibrationMethodLabel;
 
-	public BaijiuAnalysisResult(boolean success, String message, List<BaijiuQuantRow> rows, Gb2757Result gb2757Result, IChromatogram chromatogram, double injectedIstdGL, List<String> warnings) {
+	public BaijiuAnalysisResult(boolean success, String message, List<BaijiuQuantRow> rows, IChromatogram chromatogram, double injectedIstdGL, List<String> warnings) {
 
-		this(success, message, rows, List.of(), gb2757Result, chromatogram, injectedIstdGL, warnings);
+		this(success, message, rows, List.of(), chromatogram, injectedIstdGL, warnings);
 	}
 
-	public BaijiuAnalysisResult(boolean success, String message, List<BaijiuQuantRow> rows, List<IPeak> unmatchedPeaks, Gb2757Result gb2757Result, IChromatogram chromatogram, double injectedIstdGL, List<String> warnings) {
+	public BaijiuAnalysisResult(boolean success, String message, List<BaijiuQuantRow> rows, List<IPeak> unmatchedPeaks, IChromatogram chromatogram, double injectedIstdGL, List<String> warnings) {
+
+		this(success, message, rows, unmatchedPeaks, chromatogram, injectedIstdGL, warnings, "ISTD");
+	}
+
+	public BaijiuAnalysisResult(boolean success, String message, List<BaijiuQuantRow> rows, List<IPeak> unmatchedPeaks, IChromatogram chromatogram, double injectedIstdGL, List<String> warnings, String calibrationMethodLabel) {
 
 		this.success = success;
 		this.message = message == null ? "" : message;
 		this.rows = rows == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(rows));
 		this.unmatchedPeaks = unmatchedPeaks == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(unmatchedPeaks));
-		this.gb2757Result = gb2757Result;
 		this.chromatogram = chromatogram;
 		this.injectedIstdGL = injectedIstdGL;
 		this.warnings = warnings == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(warnings));
+		this.calibrationMethodLabel = calibrationMethodLabel == null || calibrationMethodLabel.isBlank() ? "ISTD" : calibrationMethodLabel;
 	}
 
 	public static BaijiuAnalysisResult failure(String message) {
 
-		return new BaijiuAnalysisResult(false, message, Collections.emptyList(), Collections.emptyList(), null, null, Double.NaN, Collections.emptyList());
+		return new BaijiuAnalysisResult(false, message, Collections.emptyList(), Collections.emptyList(), null, Double.NaN, Collections.emptyList());
 	}
 
 	public boolean isSuccess() {
@@ -69,11 +74,6 @@ public final class BaijiuAnalysisResult {
 		return unmatchedPeaks;
 	}
 
-	public Gb2757Result getGb2757Result() {
-
-		return gb2757Result;
-	}
-
 	public IChromatogram getChromatogram() {
 
 		return chromatogram;
@@ -87,5 +87,10 @@ public final class BaijiuAnalysisResult {
 	public List<String> getWarnings() {
 
 		return warnings;
+	}
+
+	public String getCalibrationMethodLabel() {
+
+		return calibrationMethodLabel;
 	}
 }

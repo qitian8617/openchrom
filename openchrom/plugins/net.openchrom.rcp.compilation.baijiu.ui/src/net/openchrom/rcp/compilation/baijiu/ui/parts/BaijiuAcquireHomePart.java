@@ -99,7 +99,7 @@ public class BaijiuAcquireHomePart {
 			}
 		}
 		Label pack = new Label(parent, SWT.NONE);
-		pack.setText("当前方法包：" + BaijiuPlantStatus.WORKING_LABEL);
+		pack.setText("当前方法：" + BaijiuPlantStatus.methodStatusLabel());
 		pack.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER, true, false));
 		Runnable removeStatusListener = BaijiuPlantStatus.addInstrumentListener(() -> scheduleRefresh(parent));
 		parent.addDisposeListener(event -> removeStatusListener.run());

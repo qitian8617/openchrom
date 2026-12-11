@@ -19,7 +19,6 @@ public final class BaijiuRegressionChecklist {
 
 	public static final int DEMO_PEAKS = BaijiuRecommendedIntegration.EXPECTED_DEMO_PEAKS;
 	public static final double DEMO_METHANOL_GL = 0.180d;
-	public static final double DEMO_ABV = 52.0d;
 
 	private BaijiuRegressionChecklist() {
 	}
@@ -56,28 +55,21 @@ public final class BaijiuRegressionChecklist {
 		if(!methanol) {
 			failures.add("\u672a\u5b9a\u91cf\u51fa\u7532\u9187");
 		}
-		Gb2757Result gb = result.getGb2757Result();
-		if(gb == null || !gb.isJudged()) {
-			failures.add("GB 2757 \u672a\u5224\u5b9a");
-		} else if(Math.abs(gb.getMethanolMeasuredGL() - DEMO_METHANOL_GL) < 0.02d && Math.abs(gb.getAbvPercent() - DEMO_ABV) < 0.1d && !gb.isPassed()) {
-			failures.add("\u6f14\u793a\u6d53\u5ea6\u4e0b GB 2757 \u5e94\u4e3a\u5408\u683c");
-		}
 		if(reportHtml == null || reportHtml.isBlank()) {
 			failures.add("\u62a5\u544a HTML \u672a\u751f\u6210");
 		} else {
-			if(!reportHtml.contains("\u767d\u9152") || !reportHtml.contains("GB 2757")) {
+			if(!reportHtml.contains("\u6c14\u76f8\u8272\u8c31")) {
 				failures.add("\u62a5\u544a\u7f3a\u5c11\u5fc5\u8981\u6807\u9898");
 			}
-			if(gb != null && !reportHtml.contains(gb.getVerdictLabel())) {
-				failures.add("\u62a5\u544a\u672a\u663e\u793a GB \u5224\u5b9a");
+			if(reportHtml.contains("GB 2757")) {
+				failures.add("\u62a5\u544a\u4ecd\u542b GB 2757 \u5224\u5b9a");
 			}
 			String[] required = { //
 					BaijiuReportSupport.SECTION_SAMPLE, BaijiuReportSupport.SECTION_METHOD, BaijiuReportSupport.SECTION_CHROMATOGRAM, //
 					BaijiuReportSupport.SECTION_RESULTS, BaijiuReportSupport.SECTION_OPERATOR, //
-					BaijiuReportSupport.SAMPLE_NO, BaijiuReportSupport.LIQUOR_NAME, BaijiuReportSupport.BATCH_NO, BaijiuReportSupport.AROMA, //
-					BaijiuReportSupport.ABV, BaijiuReportSupport.RAW_MATERIAL, BaijiuReportSupport.ANALYST, BaijiuReportSupport.ANALYSIS_DATE, //
-					BaijiuReportSupport.METHOD_NAME, BaijiuReportSupport.COLUMN, BaijiuReportSupport.OVEN, BaijiuReportSupport.SPIKE, //
-					BaijiuTerms.OVER_LIMIT, BaijiuReportSupport.DISCLAIMER_ZH};
+					BaijiuReportSupport.SAMPLE_NO, BaijiuReportSupport.LIQUOR_NAME, BaijiuReportSupport.BATCH_NO, //
+					BaijiuReportSupport.RAW_MATERIAL, BaijiuReportSupport.ANALYST, BaijiuReportSupport.ANALYSIS_DATE, //
+					BaijiuReportSupport.METHOD_NAME, BaijiuReportSupport.COLUMN, BaijiuReportSupport.OVEN, BaijiuReportSupport.SPIKE};
 			for(String token : required) {
 				if(!reportHtml.contains(token)) {
 					failures.add("\u62a5\u544a\u7f3a\u5c11\uff1a" + token);

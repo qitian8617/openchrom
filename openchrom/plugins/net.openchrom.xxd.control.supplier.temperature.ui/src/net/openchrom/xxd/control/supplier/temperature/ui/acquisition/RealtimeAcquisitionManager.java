@@ -21,7 +21,6 @@ import org.eclipse.chemclipse.csd.model.core.IChromatogramCSD;
 import org.eclipse.chemclipse.csd.model.core.selection.ChromatogramSelectionCSD;
 import org.eclipse.chemclipse.csd.model.core.selection.IChromatogramSelectionCSD;
 import org.eclipse.chemclipse.logging.core.Logger;
-import org.eclipse.chemclipse.model.support.ChromatogramSupport;
 import org.eclipse.chemclipse.processing.core.IProcessingMessage;
 import org.eclipse.chemclipse.processing.core.IProcessingInfo;
 import org.eclipse.core.runtime.NullProgressMonitor;
@@ -64,6 +63,8 @@ public final class RealtimeAcquisitionManager {
 	private volatile boolean editorRefreshActive;
 	private volatile IChromatogramSelectionCSD editorSelection;
 	private int editorRefreshTicks;
+	private volatile boolean manualAbort;
+	private AcquisitionRunJournal journal;
 
 	private RealtimeAcquisitionManager() {
 
@@ -115,11 +116,19 @@ public final class RealtimeAcquisitionManager {
 		if(state != RunState.IDLE) {
 			return;
 		}
+		if(!ChromatogramOpenSlots.canOpenAnother()) {
+			logger.warn(ChromatogramOpenLimit.PROMPT);
+			return;
+		}
 		if(!connectionManager.isConnected()) {
 			notifyFailed(AcquisitionMessages.startFailedNotConnected(true) + " / " + AcquisitionMessages.startFailedNotConnected(false), null);
 			return;
 		}
 		chromatogram = AcquisitionChromatogramStore.createChromatogram();
+		applyRunIdentity(chromatogram);
+		AcquisitionDisplayPlan.captureForRun();
+		manualAbort = false;
+		openJournal(chromatogram);
 		points = 0;
 		runTracker = new AcquisitionRunTracker();
 		nativeEditorOpened = false;
@@ -151,10 +160,18 @@ public final class RealtimeAcquisitionManager {
 
 	public void stopAcquisition() {
 
+		stopAcquisition(true);
+	}
+
+	private void stopAcquisition(boolean manual) {
+
 		long runId;
 		synchronized(this) {
 			if(!isReceivingState(state)) {
 				return;
+			}
+			if(manual) {
+				manualAbort = true;
 			}
 			state = RunState.STOPPING;
 			runId = activeRunId;
@@ -232,8 +249,12 @@ public final class RealtimeAcquisitionManager {
 		}
 		GcAcqBatch batch = GcAcqPayloadCodec.decodeDataBatch(frame.getPayload());
 		runTracker.accept(batch);
+		boolean elapsed = false;
 		for(GcAcqSample sample : batch.samples()) {
-			appendPoint(new AcquisitionPoint(sample.retentionTimeMs(), sample.signal()));
+			elapsed = appendPoint(new AcquisitionPoint(sample.retentionTimeMs(), sample.signal())) || elapsed;
+		}
+		if(elapsed) {
+			stopAcquisition(false);
 		}
 	}
 
@@ -269,21 +290,77 @@ public final class RealtimeAcquisitionManager {
 		failRun(runId, AcquisitionMessages.connectionLostReason(true) + " / " + AcquisitionMessages.connectionLostReason(false), null);
 	}
 
-	private synchronized void appendPoint(AcquisitionPoint point) {
+	private synchronized boolean appendPoint(AcquisitionPoint point) {
 
 		if(chromatogram == null) {
-			return;
+			return false;
 		}
 		synchronized(chromatogram) {
 			AcquisitionChromatogramStore.appendPoint(chromatogram, point);
 			points++;
 		}
+		appendJournal(point);
 		if(!editorOpenAttempted && points >= 2) {
 			editorOpenAttempted = true;
 			CsdNativeEditorSupport.openEditorAsync(chromatogram);
 		}
 		for(IAcquisitionListener listener : listeners) {
 			listener.onSampleAppended(chromatogram, point, points);
+		}
+		return AcquisitionRunNames.shouldAutoStop(point.retentionTimeMs(), AcquisitionDisplayPlan.activeStopMs());
+	}
+
+	private void applyRunIdentity(IChromatogramCSD chromatogram) {
+
+		String sequenceName = "";
+		try {
+			var entry = net.openchrom.xxd.control.supplier.temperature.ui.sequence.InjectionSequenceManager.getInstance().snapshot().current();
+			if(entry != null && entry.getStatus().isOpen()) {
+				sequenceName = entry.getSampleName().isBlank() ? entry.getSampleId() : entry.getSampleName();
+			}
+		} catch(RuntimeException e) {
+			sequenceName = "";
+		}
+		String stem = AcquisitionRunNames.stem(sequenceName, "");
+		chromatogram.setDataName(stem);
+		chromatogram.setSampleName(stem);
+	}
+
+	private void openJournal(IChromatogramCSD chromatogram) {
+
+		closeJournal();
+		try {
+			journal = AcquisitionRunJournal.open(AcquisitionChromatogramStore.resolveDirectory(), chromatogram.getDataName());
+		} catch(Exception e) {
+			logger.warn("Could not open the running acquisition journal", e);
+			journal = null;
+		}
+	}
+
+	private void appendJournal(AcquisitionPoint point) {
+
+		AcquisitionRunJournal current = journal;
+		if(current == null) {
+			return;
+		}
+		try {
+			current.append(point);
+		} catch(Exception e) {
+			logger.warn("Could not flush an acquisition point", e);
+		}
+	}
+
+	private void closeJournal() {
+
+		AcquisitionRunJournal current = journal;
+		journal = null;
+		if(current == null) {
+			return;
+		}
+		try {
+			current.close();
+		} catch(Exception e) {
+			logger.warn("Could not close the acquisition journal", e);
 		}
 	}
 
@@ -350,6 +427,9 @@ public final class RealtimeAcquisitionManager {
 
 		if(activeRunId == runId && state == RunState.FINISHING) {
 			state = RunState.IDLE;
+			manualAbort = false;
+			closeJournal();
+			AcquisitionDisplayPlan.clearRun();
 		}
 	}
 
@@ -361,7 +441,7 @@ public final class RealtimeAcquisitionManager {
 	private void autoProcess(IChromatogramCSD current) {
 
 		try {
-			ChromatogramSupport.calculateScanIntervalAndDelay(current);
+			AcquisitionChromatogramStore.rememberSampleInterval(current);
 			float span = current.getMaxSignal() - current.getMinSignal();
 			if(span < AUTO_PEAK_MIN_SPAN) {
 				logger.info("Skip auto peak detection on baseline-only run (span=" + span + ")");
@@ -414,6 +494,13 @@ public final class RealtimeAcquisitionManager {
 		if(result.isSuccess()) {
 			File file = result.getFile();
 			logger.info("Saved acquisition data to " + file.getAbsolutePath() + " (" + result.getFormat() + ")");
+			if(manualAbort) {
+				try {
+					net.openchrom.xxd.control.supplier.temperature.ui.sequence.InjectionSequenceManager.getInstance().abortCurrent(file.getAbsolutePath());
+				} catch(RuntimeException e) {
+					logger.warn("Could not mark the sequence row incomplete", e);
+				}
+			}
 			ChromatogramEditorNotifier.publishFinalUpdate(current);
 			CsdNativeEditorSupport.openSavedFileIfNoLiveEditor(current, file, nativeEditorOpened);
 			notifySaved(file, current, result);

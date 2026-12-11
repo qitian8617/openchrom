@@ -12,10 +12,10 @@
  *******************************************************************************/
 package net.openchrom.msd.converter.supplier.mz5.model;
 
-import org.eclipse.chemclipse.msd.model.core.AbstractIonMSn;
+import org.eclipse.chemclipse.msd.model.core.AbstractIon;
 import org.eclipse.chemclipse.msd.model.core.IIonTransition;
 
-public class VendorIonMSn extends AbstractIonMSn implements IVendorIonMSn {
+public class VendorIonMSn extends AbstractIon implements IVendorIonMSn {
 
 	/**
 	 * Renew the serialVersionUID any time you have changed some fields or

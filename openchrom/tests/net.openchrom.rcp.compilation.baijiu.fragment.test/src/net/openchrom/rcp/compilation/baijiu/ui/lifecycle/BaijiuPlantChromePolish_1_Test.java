@@ -71,7 +71,9 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertTrue(acquire.contains("温度反控"));
 		assertTrue(acquire.contains("BaijiuActionBoard.install"));
 		assertFalse(acquire.contains("arrowAfter"));
-		assertTrue(nav.contains("CONNECTOR"), "navigation workflow connectors stay");
+		assertFalse(nav.contains("DownArrow"), nav);
+		assertFalse(nav.contains("addDownArrow"), nav);
+		assertFalse(nav.contains("setStep"), nav);
 	}
 
 	@Test
@@ -97,7 +99,7 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertTrue(chrome.contains("return \"反控\""));
 		assertTrue(chrome.contains("return \"开始分析\""));
 		assertTrue(chrome.contains("return \"推荐积分\""));
-		assertTrue(chrome.contains("return \"定量/白酒分析\""));
+		assertTrue(chrome.contains("return ANALYSIS_LABEL_ZH;"));
 		assertTrue(chrome.contains("return \"报告\""));
 		assertEqualsEpoch(chrome);
 	}
@@ -127,6 +129,9 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertFalse(css.contains("partsash.gcConsole"), "GC window sash stays on the platform renderer");
 		assertTrue(pane.contains("sashWidth"));
 		assertTrue(pane.contains("DIVIDER_PX = 6"));
+		assertTrue(pane.contains("repaintSashPanes"), pane);
+		assertTrue(method(pane, "repaintSashPanes").contains("redraw()"));
+		assertFalse(method(pane, "watchSashResize").contains("layout("), "sash drag repaints; it does not relayout");
 		assertTrue(pane.contains("setRenderer"));
 		assertTrue(pane.contains("setTabHeight"));
 		assertTrue(pane.contains("227, 240, 250"));
@@ -145,7 +150,9 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertTrue(tabs.contains("setTabHeight(TAB_PX)"));
 		assertTrue(tabs.contains("TAB_PX = 36"));
 		assertTrue(layout.contains("constrainToClient(CTabFolder"));
-		assertTrue(read("openchrom/plugins/net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuNavHomePart.java").contains("CONNECTOR"));
+		String nav = read("openchrom/plugins/net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuNavHomePart.java");
+		assertFalse(nav.contains("DownArrow"), nav);
+		assertFalse(nav.contains("new Branch"), nav);
 	}
 
 	@Test
@@ -172,16 +179,21 @@ public class BaijiuPlantChromePolish_1_Test {
 		assertTrue(report.contains("BaijiuPlantLayout.primary"));
 		assertTrue(report.contains("生成报告"));
 		assertTrue(integrate.contains("BaijiuPlantLayout.primary"));
-		assertTrue(home.contains("createChromatogramEmptyState(parent, true)"));
-		assertTrue(panels.contains("if(!hostProvidesTitle)"));
+		assertTrue(home.contains("createChromatogramEmptyState"));
+		String frame = method(panels, "showEmptyChromatogramFrame");
+		assertTrue(frame.contains("BLANK_PANE"));
+		assertTrue(frame.contains("COLOR_WHITE"));
+		assertFalse(frame.contains("BaijiuEmptyChromatogramCanvas"), "launch must not draw axes or a grid");
+		assertFalse(frame.contains("CHROMATOGRAM_EMPTY_HINT"));
+		assertFalse(frame.contains("\u5c1a\u672a\u6253\u5f00\u8272\u8c31\u56fe"));
 		assertTrue(panels.contains("CHROMATOGRAM_EMPTY_TITLE"));
 		assertTrue(panels.contains("CHROMATOGRAM_EMPTY_HINT"));
 	}
 
 	private static void assertEqualsEpoch(String chrome) {
 
-		assertTrue(chrome.contains("CHROME_EPOCH = 36"));
-		assertFalse(chrome.contains("CHROME_EPOCH = 37"));
+		assertTrue(chrome.contains("CHROME_EPOCH = 38"));
+		assertFalse(chrome.contains("CHROME_EPOCH = 39"));
 	}
 
 	private static String esc(String hex) {

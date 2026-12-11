@@ -71,7 +71,7 @@ public final class BaijiuReportExport {
 
 		String generated = generatedAt == null || generatedAt.isBlank() ? BaijiuReportSupport.generatedAt() : generatedAt;
 		StringBuilder csv = new StringBuilder();
-		csv.append(line(delimiter, BaijiuReportSupport.csvHeaders()));
+		csv.append(line(delimiter, BaijiuReportSupport.csvHeaders(settings)));
 		if(result == null) {
 			csv.append(dataLine(delimiter, sample, settings, null, result, generated));
 			return csv.toString();
@@ -88,13 +88,12 @@ public final class BaijiuReportExport {
 
 	private static String dataLine(char delimiter, BaijiuSampleInfo sample, BaijiuMethodSettings settings, BaijiuQuantRow row, BaijiuAnalysisResult result, String generated) {
 
-		Gb2757Result gb = result == null ? null : result.getGb2757Result();
+		boolean internalStandard = BaijiuReportSupport.usesInternalStandard(settings);
 		String compound = "";
 		String rt = "";
 		String area = "";
 		String rf = "";
 		String concentration = "";
-		String overLimit = "";
 		String remark = "";
 		if(row != null) {
 			compound = settings == null ? row.getCompound().getName() : settings.displayName(row.getCompound());
@@ -106,34 +105,30 @@ public final class BaijiuReportExport {
 			} else {
 				concentration = row.getConcentrationGL() == null ? "" : BaijiuReportSupport.formatCsv(row.getConcentrationGL(), 4);
 			}
-			overLimit = row.getOverLimitLabel();
 			remark = BaijiuReportSupport.remark(settings, row);
 		}
-		return line(delimiter, //
-				sample == null ? "" : sample.getSampleNo(), //
-				sample == null ? "" : sample.getLiquorName(), //
-				sample == null ? "" : sample.getBatchNo(), //
-				BaijiuReportSupport.csvCell(BaijiuReportSupport.aroma(sample)), //
-				sample == null ? "" : BaijiuReportSupport.formatCsv(sample.getAbvPercent(), 2), //
-				BaijiuReportSupport.csvCell(BaijiuReportSupport.rawMaterial(sample)), //
-				BaijiuReportSupport.csvCell(BaijiuReportSupport.analyst(sample, result)), //
-				BaijiuReportSupport.analysisDate(sample, result), //
-				settings == null ? "" : settings.getMethodName(), //
-				settings == null ? "" : settings.getColumnSummary(), //
-				settings == null ? "" : settings.getIstdName(), //
-				settings == null ? "" : settings.getOvenProgram(), //
-				settings == null ? "" : BaijiuReportSupport.spikeText(settings), //
-				compound, //
-				rt, //
-				area, //
-				rf, //
-				concentration, //
-				overLimit, //
-				remark, //
-				gb == null ? "" : gb.getVerdictLabel(), //
-				gb == null ? "" : gb.getConversionExplanation(), //
-				generated, //
-				BaijiuReportSupport.DISCLAIMER);
+		java.util.List<String> cells = new java.util.ArrayList<>();
+		cells.add(sample == null ? "" : sample.getSampleNo());
+		cells.add(sample == null ? "" : sample.getLiquorName());
+		cells.add(sample == null ? "" : sample.getBatchNo());
+		cells.add(BaijiuReportSupport.csvCell(BaijiuReportSupport.rawMaterial(sample)));
+		cells.add(BaijiuReportSupport.csvCell(BaijiuReportSupport.analyst(sample, result)));
+		cells.add(BaijiuReportSupport.analysisDate(sample, result));
+		cells.add(settings == null ? "" : settings.getMethodName());
+		cells.add(settings == null ? "" : settings.getColumnSummary());
+		if(internalStandard) {
+			cells.add(settings.getIstdName());
+			cells.add(BaijiuReportSupport.spikeText(settings));
+		}
+		cells.add(settings == null ? "" : settings.getOvenProgram());
+		cells.add(compound);
+		cells.add(rt);
+		cells.add(area);
+		cells.add(rf);
+		cells.add(concentration);
+		cells.add(remark);
+		cells.add(generated);
+		return line(delimiter, cells.toArray(new String[0]));
 	}
 
 	private static String line(char delimiter, String... cells) {

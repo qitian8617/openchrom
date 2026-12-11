@@ -12,7 +12,7 @@
  *******************************************************************************/
 package net.openchrom.msd.converter.supplier.mz5.model;
 
-import org.eclipse.chemclipse.msd.model.core.IIonMSn;
+import org.eclipse.chemclipse.msd.model.core.IIon;
 
-public interface IVendorIonMSn extends IIonMSn {
+public interface IVendorIonMSn extends IIon {
 }

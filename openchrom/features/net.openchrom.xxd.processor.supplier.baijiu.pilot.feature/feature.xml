@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature
       id="net.openchrom.xxd.processor.supplier.baijiu.pilot.feature"
-      label="Baijiu FID Pilot (白酒FID试点)"
+      label="气相色谱工作站功能"
       version="1.6.32.qualifier"
-      provider-name="OpenChrom"
+      provider-name="莱恩德"
       plugin="net.openchrom.feature.branding"
       license-feature="org.eclipse.license"
       license-feature-version="2.0.2.qualifier">
 
    <description url="http://www.openchrom.net">
-      白酒 FID 试点功能（白酒分析 + 气相反控）。可装进社区版，或由专用壳产品「白酒 FID 工作站」直接包含。
-      Baijiu FID pilot (白酒分析 + temperature.ui). Install into community OpenChrom, or run the dedicated 白酒 FID 工作站 product which already includes this feature.
+      气相色谱分析与气相反控。专用壳产品「莱恩德气相色谱工作站」已包含这些功能。
+      GC analysis and instrument control. The Laiende GC workstation product already includes these features.
    </description>
 
    <copyright url="http://www.openchrom.net">

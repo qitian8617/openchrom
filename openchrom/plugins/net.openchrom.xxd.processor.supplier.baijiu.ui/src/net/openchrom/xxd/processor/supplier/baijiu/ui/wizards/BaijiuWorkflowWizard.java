@@ -66,7 +66,7 @@ public class BaijiuWorkflowWizard extends Wizard {
 			this.sample = BaijiuSampleInfo.from(chromatogramSelection.getChromatogram());
 		}
 		BaijiuPreferences.loadSampleDefaults(this.sample);
-		setWindowTitle("白酒分析三步向导");
+		setWindowTitle("三步向导");
 		methodPage = new BaijiuWizardMethodPage(this);
 		processPage = new BaijiuWizardProcessPage(this);
 		resultPage = new BaijiuWizardResultPage(this);
@@ -91,7 +91,7 @@ public class BaijiuWorkflowWizard extends Wizard {
 		embeddedShell = parent.getShell();
 		BaijiuPlantLayout.ensureGrid(parent);
 		Composite body = BaijiuPlantLayout.scrollBody(parent);
-		BaijiuPlantLayout.hint(body, getWindowTitle() + " — 按步骤完成，也可点击页签检查已有内容。熟练操作员可直接用「白酒分析」。");
+		BaijiuPlantLayout.hint(body, getWindowTitle() + " — 按步骤完成，也可点击页签检查已有内容。熟练操作员可直接用「结果」。");
 		embeddedTabs = BaijiuPlantTabs.create(body);
 		embeddedTabs.setLayoutData(BaijiuPlantLayout.tableFill(360));
 		WizardPage[] pages = {methodPage, processPage, resultPage};

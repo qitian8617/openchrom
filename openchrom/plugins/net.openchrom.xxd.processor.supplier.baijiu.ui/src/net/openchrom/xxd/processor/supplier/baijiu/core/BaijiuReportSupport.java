@@ -27,7 +27,7 @@ public final class BaijiuReportSupport {
 	public static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
 	public static final DateTimeFormatter GENERATED_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-	public static final String TITLE = "\u767d\u9152\u6c14\u76f8\u8272\u8c31\u5206\u6790\u62a5\u544a";
+	public static final String TITLE = "\u6c14\u76f8\u8272\u8c31\u5206\u6790\u62a5\u544a";
 	public static final String SECTION_SAMPLE = "\u6837\u54c1\u4fe1\u606f";
 	public static final String SECTION_METHOD = "\u65b9\u6cd5\u6458\u8981";
 	public static final String SECTION_CHROMATOGRAM = "\u8c31\u56fe\u7f29\u7565";
@@ -35,10 +35,9 @@ public final class BaijiuReportSupport {
 	public static final String SECTION_OPERATOR = "\u64cd\u4f5c\u8005\u4e0e\u65f6\u95f4";
 
 	public static final String SAMPLE_NO = "\u6837\u54c1\u7f16\u53f7";
-	public static final String LIQUOR_NAME = "\u9152\u540d";
+	/** Operator label for the stored sample name. */
+	public static final String LIQUOR_NAME = "\u6837\u54c1\u540d\u79f0";
 	public static final String BATCH_NO = "\u6279\u53f7";
-	public static final String AROMA = "\u9999\u578b";
-	public static final String ABV = "\u9152\u7cbe\u5ea6 %vol";
 	public static final String RAW_MATERIAL = "\u539f\u6599";
 	public static final String ANALYST = "\u68c0\u6d4b\u4eba";
 	public static final String ANALYSIS_DATE = "\u68c0\u6d4b\u65e5\u671f";
@@ -65,7 +64,7 @@ public final class BaijiuReportSupport {
 	public static final String DISCLAIMER_ZH = "\u4e0d\u58f0\u660e\u6267\u884c GB 5009.266\u3002";
 	public static final String DISCLAIMER_EN = "This report does not claim GB 5009.266.";
 	public static final String DISCLAIMER = DISCLAIMER_ZH + " " + DISCLAIMER_EN;
-	public static final String METHOD_SCOPE = "\u672c\u62a5\u544a\u6309\u767d\u9152\u6c14\u76f8\u8272\u8c31\u5185\u6807\u6cd5\u5b9a\u91cf\uff0c\u7532\u9187\u6309 GB 2757 \u6298\u7b97\u4e3a 100%vol \u540e\u5224\u5b9a\u3002\u65b9\u6cd5\u6761\u4ef6\u53c2\u8003 GB/T 10345\u3002" + DISCLAIMER;
+	public static final String METHOD_SCOPE = "\u672c\u62a5\u544a\u5217\u51fa\u6837\u54c1\u4fe1\u606f\u3001\u5cf0\u8868\u6216\u542b\u91cf\uff0c\u4ee5\u53ca\u8c31\u56fe\u3002\u542b\u91cf\u6309\u65b9\u6cd5\u7684\u5355\u70b9\u5916\u6807\u8ba1\u7b97\uff1b\u65b9\u6cd5\u6307\u5b9a\u4e86\u5185\u6807\u65f6\u6309\u5355\u70b9\u5185\u6807\u3002";
 	public static final String PRINT_HINT = "\u9884\u89c8\u540e\u70b9\u300c\u6253\u5370 / \u53e6\u5b58\u4e3a PDF\u300d\uff0c\u5728\u7cfb\u7edf\u6253\u5370\u5bf9\u8bdd\u6846\u4e2d\u9009\u62e9\u53e6\u5b58\u4e3a PDF\u3002 After preview, choose Print / Save as PDF in the system print dialog.";
 	public static final String OPERATOR_NOTE = "\u68c0\u6d4b\u4eba / \u68c0\u6d4b\u65e5\u671f\u6765\u81ea\u6837\u54c1\u4fe1\u606f\uff1b\u7f3a\u7701\u65f6\u7528\u8c31\u56fe\u64cd\u4f5c\u8005\u6216\u5206\u6790\u65f6\u95f4\u3002 Analyst / date come from sample info; empty fields use chromatogram operator or analysis time.";
 	public static final String CHROMATOGRAM_MISSING = "\u65e0\u626b\u63cf\u6570\u636e\uff0c\u8c31\u56fe\u7f29\u7565\u4e0d\u53ef\u7528\u3002 Thumbnail unavailable (no scan data).";
@@ -106,14 +105,6 @@ public final class BaijiuReportSupport {
 		return value;
 	}
 
-	public static String aroma(BaijiuSampleInfo sample) {
-
-		if(sample == null || sample.getAromaType() == null) {
-			return EMPTY;
-		}
-		return display(sample.getAromaType().getLabel());
-	}
-
 	public static String rawMaterial(BaijiuSampleInfo sample) {
 
 		if(sample == null || sample.getRawMaterial() == null) {
@@ -128,12 +119,6 @@ public final class BaijiuReportSupport {
 			return EMPTY;
 		}
 		return format(settings.getSampleVolumeMl(), 3) + " mL + " + format(settings.getIstdVolumeMl(), 3) + " mL";
-	}
-
-	public static String gbSectionTitle(Gb2757Result gb) {
-
-		String standard = gb == null || isBlank(gb.getStandardLabel()) ? "GB 2757" : gb.getStandardLabel();
-		return "\u7532\u9187 " + standard + " \u5224\u5b9a";
 	}
 
 	public static String remark(BaijiuMethodSettings settings, BaijiuQuantRow row) {
@@ -215,13 +200,52 @@ public final class BaijiuReportSupport {
 		return EMPTY.equals(value) ? "" : (value == null ? "" : value);
 	}
 
+	public static boolean usesInternalStandard(BaijiuMethodSettings settings) {
+
+		return settings != null && settings.internalStandard() != null;
+	}
+
+	public static String methodHeadline(BaijiuMethodSettings settings) {
+
+		if(settings == null) {
+			return "";
+		}
+		if(usesInternalStandard(settings)) {
+			return "\u65b9\u6cd5\uff1a" + settings.getMethodName() + "    \u5185\u6807\uff1a" + settings.getIstdName();
+		}
+		return "\u65b9\u6cd5\uff1a" + settings.getMethodName();
+	}
+
 	public static String[] csvHeaders() {
 
-		return new String[] { //
-				SAMPLE_NO, LIQUOR_NAME, BATCH_NO, AROMA, ABV, RAW_MATERIAL, ANALYST, ANALYSIS_DATE, //
-				METHOD_NAME, COLUMN, BaijiuTerms.ISTD, OVEN, SPIKE, //
-				COMPOUND, BaijiuTerms.RETENTION_TIME, BaijiuTerms.PEAK_AREA, BaijiuTerms.RESPONSE_FACTOR, BaijiuTerms.CONCENTRATION + " g/L", BaijiuTerms.OVER_LIMIT, REMARK, //
-				GB_VERDICT, CONVERSION, GENERATED_AT, DISCLAIMER_LABEL};
+		return csvHeaders(null);
+	}
+
+	public static String[] csvHeaders(BaijiuMethodSettings settings) {
+
+		boolean istd = usesInternalStandard(settings);
+		java.util.List<String> headers = new java.util.ArrayList<>();
+		headers.add(SAMPLE_NO);
+		headers.add(LIQUOR_NAME);
+		headers.add(BATCH_NO);
+		headers.add(RAW_MATERIAL);
+		headers.add(ANALYST);
+		headers.add(ANALYSIS_DATE);
+		headers.add(METHOD_NAME);
+		headers.add(COLUMN);
+		if(istd) {
+			headers.add(BaijiuTerms.ISTD);
+			headers.add(SPIKE);
+		}
+		headers.add(OVEN);
+		headers.add(COMPOUND);
+		headers.add(BaijiuTerms.RETENTION_TIME);
+		headers.add(BaijiuTerms.PEAK_AREA);
+		headers.add(BaijiuTerms.RESPONSE_FACTOR);
+		headers.add(BaijiuTerms.CONCENTRATION + " g/L");
+		headers.add(REMARK);
+		headers.add(GENERATED_AT);
+		return headers.toArray(new String[0]);
 	}
 
 	private static String formatDate(Date date) {

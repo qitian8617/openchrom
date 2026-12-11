@@ -104,7 +104,8 @@ public final class BaijiuMultipointCalibration {
 			return bilingual("当前谱图没有峰。请先点「推荐积分」。", "The chromatogram has no peaks. Run recommended integration first.");
 		}
 		PeakMatchResult matchResult = PeakMatcher.matchDetailed(peaks, settings);
-		MatchedPeak istd = matchResult.get(BaijiuCatalog.ISTD_ID);
+		BaijiuCompound istdCompound = settings.internalStandard();
+		MatchedPeak istd = istdCompound == null ? null : matchResult.get(istdCompound.getId());
 		if(istd == null) {
 			return bilingual("未匹配到内标峰（" + settings.getIstdName() + "）。", "ISTD peak not matched (" + settings.getIstdName() + ").");
 		}
@@ -119,7 +120,7 @@ public final class BaijiuMultipointCalibration {
 		point.setIstdArea(istd.getArea());
 		int recorded = 0;
 		List<String> missing = new ArrayList<>();
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			if(compound.isInternalStandard()) {
 				continue;
 			}
@@ -150,7 +151,7 @@ public final class BaijiuMultipointCalibration {
 		}
 		settings.getCalibrationPoints().add(point);
 		invalidatePilotCalibration(settings);
-		settings.getInstrumentRtMin().put(BaijiuCatalog.ISTD_ID, istd.getRetentionTimeMin());
+		settings.getInstrumentRtMin().put(istdCompound.getId(), istd.getRetentionTimeMin());
 		StringBuilder message = new StringBuilder();
 		message.append("已添加校正点 ").append(point.getLabel()).append("（倍数 ").append(trimNumber(mixScale)).append("，").append(recorded).append(" 个组分）");
 		if(scaleAnalyteAreas) {

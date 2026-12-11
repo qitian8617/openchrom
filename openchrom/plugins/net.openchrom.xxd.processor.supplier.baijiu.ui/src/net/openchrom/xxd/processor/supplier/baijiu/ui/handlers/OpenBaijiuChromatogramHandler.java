@@ -39,6 +39,8 @@ import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
 
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramOpenLimit;
+import net.openchrom.xxd.control.supplier.temperature.ui.acquisition.ChromatogramOpenSlots;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.Activator;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.BaijiuWorkbenchParts;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.CsdEditorReusePolicy;
@@ -112,6 +114,10 @@ public class OpenBaijiuChromatogramHandler {
 		try {
 			if(reuseOpenEditor(file, live)) {
 				return true;
+			}
+			if(ChromatogramOpenSlots.refuseIfFull()) {
+				lastOpenFailure = ChromatogramOpenLimit.PROMPT;
+				return false;
 			}
 			if(isPlantProduct(live)) {
 				/*
@@ -511,11 +517,17 @@ public class OpenBaijiuChromatogramHandler {
 		}
 		try {
 			boolean opened = false;
+			boolean hitLimit = false;
 			for(File file : chosen) {
-				opened |= openFile(file, live);
+				if(openFile(file, live)) {
+					opened = true;
+				} else if(ChromatogramOpenLimit.PROMPT.equals(lastOpenFailure())) {
+					hitLimit = true;
+					break;
+				}
 			}
 			showPlantChromatogram(live);
-			if(!opened) {
+			if(!opened && !hitLimit) {
 				alert(active, lastOpenFailure() != null ? lastOpenFailure() : OPEN_FAILED_REASON);
 			}
 		} catch(RuntimeException e) {
@@ -528,11 +540,11 @@ public class OpenBaijiuChromatogramHandler {
 		FileDialog dialog = new FileDialog(active, SWT.OPEN | SWT.MULTI);
 		dialog.setFilterExtensions(new String[] {"*.ocb;*.cdf;*.CSD;*.csd", "*.ocb", "*.*"});
 		dialog.setFilterNames(new String[] { //
-			"\u767d\u9152 FID \u8272\u8c31\u56fe (*.ocb, *.cdf)", //
+			"\u8272\u8c31\u56fe (*.ocb, *.cdf)", //
 			"\u8272\u8c31\u56fe (*.ocb)", //
 			"\u6240\u6709\u6587\u4ef6 (*.*)" //
 		});
-		dialog.setText("\u6253\u5f00\u767d\u9152 FID \u8272\u8c31\u56fe");
+		dialog.setText("\u6253\u5f00\u8272\u8c31\u56fe");
 		String lastPath = filterPath();
 		if(lastPath != null && !lastPath.isBlank()) {
 			dialog.setFilterPath(lastPath);
@@ -602,7 +614,7 @@ public class OpenBaijiuChromatogramHandler {
 	private static void info(Shell shell, String message) {
 
 		MessageBox box = new MessageBox(shell, SWT.ICON_INFORMATION);
-		box.setText("\u767d\u9152\u5de5\u4f5c\u53f0");
+		box.setText("\u5de5\u4f5c\u53f0");
 		box.setMessage(message);
 		box.open();
 	}

@@ -51,7 +51,7 @@ public final class BaijiuReportShell {
 	public static void open(Shell parent, BaijiuSampleInfo sample, BaijiuMethodSettings settings, BaijiuAnalysisResult result, BaijiuReportHeader header) {
 
 		Shell shell = new Shell(parent, SWT.SHELL_TRIM | SWT.APPLICATION_MODAL);
-		shell.setText("\u767d\u9152\u5206\u6790\u62a5\u544a");
+		shell.setText("\u6c14\u76f8\u8272\u8c31\u5206\u6790\u62a5\u544a");
 		shell.setLayout(new GridLayout(1, false));
 		shell.setSize(1000, 780);
 		createIn(shell, sample, settings, result, header);
@@ -81,7 +81,10 @@ public final class BaijiuReportShell {
 
 		Composite buttons = BaijiuPlantLayout.buttonRow(body);
 
-		Label status = BaijiuPlantLayout.hint(body, "尚未生成。打开谱图后点「生成报告」；报告固定使用本次生成时的谱图、方法和样品，输入改变后请重新生成。");
+		IChromatogramSelection openSelection = ChromatogramBridge.resolve(partService);
+		String openName = ChromatogramBridge.activeFileLabel(partService);
+		boolean openEditor = openSelection != null && openSelection.getChromatogram() != null;
+		Label status = BaijiuPlantLayout.hint(body, openEditor ? "当前谱图：" + openName + "。点「生成报告」预览或导出。报告固定使用本次生成时的谱图、方法和样品。" : "尚未生成。打开谱图后点「生成报告」；报告固定使用本次生成时的谱图、方法和样品，输入改变后请重新生成。");
 
 		Browser browser = createBrowser(body);
 		Text fallback = null;
@@ -254,7 +257,7 @@ public final class BaijiuReportShell {
 			}
 		} catch(Exception e) {
 			MessageBox box = new MessageBox(shell, SWT.ICON_ERROR);
-			box.setText("\u767d\u9152\u5206\u6790");
+			box.setText("\u7ed3\u679c");
 			box.setMessage("\u4fdd\u5b58\u5931\u8d25 / Save failed\uff1a" + e.getMessage());
 			box.open();
 		}
@@ -266,7 +269,7 @@ public final class BaijiuReportShell {
 			return;
 		}
 		MessageBox box = new MessageBox(shell, SWT.ICON_WARNING);
-		box.setText("\u767d\u9152\u62a5\u544a");
+		box.setText("\u62a5\u544a");
 		box.setMessage(message == null ? "" : message);
 		box.open();
 	}

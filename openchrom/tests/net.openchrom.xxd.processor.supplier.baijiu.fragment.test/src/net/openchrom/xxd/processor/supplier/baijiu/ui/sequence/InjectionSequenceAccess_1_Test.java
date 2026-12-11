@@ -10,6 +10,7 @@
 package net.openchrom.xxd.processor.supplier.baijiu.ui.sequence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,8 @@ public class InjectionSequenceAccess_1_Test {
 
 		assertEquals("openSequence", BaijiuWorkbenchHandoff.OPEN_SEQUENCE_METHOD);
 		assertEquals("进样序列", BaijiuTerms.SEQUENCE);
-		assertTrue(BaijiuTerms.GLOSSARY.contains("白酒工作台"));
+		assertTrue(BaijiuTerms.GLOSSARY.contains("工作台"));
+		assertFalse(BaijiuTerms.GLOSSARY.contains("白酒"));
 		assertTrue(BaijiuTerms.GLOSSARY.contains("当前针") || BaijiuTerms.GLOSSARY.contains("反控主界面"));
 	}
 

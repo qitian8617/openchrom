@@ -128,8 +128,8 @@ public class BaijiuShellModel_1_Test {
 		assertEquals(BaijiuShellChrome.PLANT_NAV_WEIGHT, nav.getContainerData());
 		assertEquals(BaijiuShellChrome.PLANT_LEFT_WEIGHT, left.getContainerData());
 		assertEquals("2600", workflow.getContainerData());
-		assertEquals(pages, left.getChildren().get(0));
-		assertEquals(chromatogram, left.getChildren().get(1));
+		assertEquals(chromatogram, left.getChildren().get(0));
+		assertEquals(pages, left.getChildren().get(1));
 		assertEquals(BaijiuShellChrome.PLANT_PAGES_WEIGHT, pages.getContainerData());
 		assertEquals("7400", chromatogram.getContainerData(), "a positive restored weight is not snapped back to the default");
 		assertTrue(pages.getChildren().contains(analysis));
@@ -184,7 +184,7 @@ public class BaijiuShellModel_1_Test {
 		BaijiuShellModel.arrangePlantHome(plant, nav, left, pages, chromatogram, workflow);
 
 		assertTrue(plant.isHorizontal(), "outer sash stays nav | task column");
-		assertFalse(left.isHorizontal(), "left sash stays top | bottom");
+		assertFalse(left.isHorizontal(), "work column stays chromatogram above auxiliary pages");
 		assertTrue(BaijiuShellModel.sashDividerDraggable(plant), "vertical divider between nav and the task column");
 		assertTrue(BaijiuShellModel.sashDividerDraggable(left), "horizontal divider between the task area and 谱图/采集");
 		assertFalse(plant.getTags().contains(BaijiuShellChrome.NO_MOVE_TAG));
@@ -196,8 +196,8 @@ public class BaijiuShellModel_1_Test {
 		assertEquals("3000", pages.getContainerData());
 		assertEquals("7000", chromatogram.getContainerData());
 		assertEquals("1900", workflow.getContainerData());
-		assertEquals(pages, left.getChildren().get(0));
-		assertEquals(chromatogram, left.getChildren().get(1));
+		assertEquals(chromatogram, left.getChildren().get(0));
+		assertEquals(pages, left.getChildren().get(1));
 		assertEquals(nav, plant.getChildren().get(0));
 		assertEquals(left, plant.getChildren().get(1));
 		assertFalse(plant.getChildren().contains(workflow));
@@ -222,6 +222,9 @@ public class BaijiuShellModel_1_Test {
 		assertEquals(BaijiuShellChrome.PLANT_NAV_WEIGHT, nav.getContainerData());
 		assertEquals(BaijiuShellChrome.PLANT_PAGES_WEIGHT, pages.getContainerData());
 		assertEquals(BaijiuShellChrome.PLANT_CHROMATOGRAM_WEIGHT, chromatogram.getContainerData());
+		assertTrue(Integer.parseInt(BaijiuShellChrome.PLANT_CHROMATOGRAM_WEIGHT) > Integer.parseInt(BaijiuShellChrome.PLANT_PAGES_WEIGHT) * 2, "chromatogram stays the primary area");
+		assertEquals(chromatogram, left.getChildren().get(0));
+		assertEquals(pages, left.getChildren().get(1));
 		assertTrue(BaijiuShellModel.sashDividerDraggable(plant));
 		assertTrue(BaijiuShellModel.sashDividerDraggable(left));
 	}

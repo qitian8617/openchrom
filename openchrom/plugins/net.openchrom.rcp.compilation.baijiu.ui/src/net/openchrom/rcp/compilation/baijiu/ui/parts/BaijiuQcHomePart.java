@@ -20,8 +20,7 @@ import net.openchrom.rcp.compilation.baijiu.ui.lifecycle.BaijiuPlantNav;
 import net.openchrom.rcp.compilation.baijiu.ui.lifecycle.BaijiuPlantNav.Section;
 
 /**
- * QC summary placeholder. Sample results and GB 2757 stay on the existing
- * analysis page. This page does not invent a second judgement.
+ * QC summary placeholder. Sample results stay on the analysis page.
  */
 public class BaijiuQcHomePart {
 
@@ -44,7 +43,7 @@ public class BaijiuQcHomePart {
 		title.setText("QC 摘要");
 		title.setForeground(body.getDisplay().getSystemColor(SWT.COLOR_DARK_GRAY));
 		Label note = new Label(body, SWT.WRAP);
-		note.setText(BaijiuPlantNav.LATER + "。样品结果与 GB 2757 判定仍在「样品结果」。");
+		note.setText(BaijiuPlantNav.LATER + "。样品结果仍在「结果」。");
 		note.setForeground(body.getDisplay().getSystemColor(SWT.COLOR_DARK_GRAY));
 		GridData data = new GridData(SWT.CENTER, SWT.CENTER, true, false);
 		data.widthHint = 480;

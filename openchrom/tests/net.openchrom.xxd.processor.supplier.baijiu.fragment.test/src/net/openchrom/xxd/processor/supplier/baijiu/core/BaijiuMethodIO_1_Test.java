@@ -12,6 +12,7 @@ package net.openchrom.xxd.processor.supplier.baijiu.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
@@ -44,8 +45,6 @@ public class BaijiuMethodIO_1_Test {
 		settings.getInstrumentRtMin().put("methanol", 2.80d);
 		settings.getWindowMin().put("methanol", 0.22d);
 		settings.setQuantified("acetaldehyde", false);
-		settings.setGb2757Target("ethyl_acetate", true);
-		settings.setGb2757GrainLimit100VolGL(0.55d);
 		Path file = dir.resolve("plant.bjm");
 		BaijiuMethodIO.save(file, settings);
 		assertTrue(Files.size(file) > 0);
@@ -57,61 +56,117 @@ public class BaijiuMethodIO_1_Test {
 		assertEquals(0.22d, loaded.windowMin(BaijiuCatalog.byId("methanol")), 1.0e-9d);
 		assertFalse(loaded.isQuantified(BaijiuCatalog.byId("acetaldehyde")));
 		assertTrue(loaded.isQuantified(BaijiuCatalog.byId("methanol")));
-		assertTrue(loaded.isGb2757Target(BaijiuCatalog.byId("ethyl_acetate")));
-		assertFalse(loaded.isGb2757Target(BaijiuCatalog.byId("methanol")));
-		assertEquals("true", BaijiuMethodIO.toProperties(loaded).getProperty("compound.ethyl_acetate.gb2757"));
 		assertEquals("false", BaijiuMethodIO.toProperties(loaded).getProperty("compound.acetaldehyde.quantify"));
-		assertEquals(0.55d, loaded.getGb2757GrainLimit100VolGL(), 1.0e-9d);
+		assertNull(BaijiuMethodIO.toProperties(loaded).getProperty("gb2757.standard"));
+		assertNull(BaijiuMethodIO.toProperties(loaded).getProperty("aroma.template"));
 		assertEquals(17.6d, loaded.getIstdStockGramsPerLiter(), 1.0e-9d);
 		assertEquals(0.4d, loaded.getMixIstdGramsPerLiter(), 1.0e-12d);
-		assertEquals("GB 2757", loaded.getGb2757Standard());
 	}
 
 	@Test
-	public void frozenPackageAgreesWithCatalogAndBundledFiles() throws Exception {
+	public void blankMethodSavesCustomComponentsWithoutTheCatalog(@TempDir Path dir) throws Exception {
+
+		BaijiuMethodSettings method = BaijiuMethodSettings.blank();
+		assertTrue(method.components().isEmpty());
+		assertFalse(method.containsCatalog());
+		assertEquals(BaijiuMethodSettings.BLANK_METHOD_NAME, method.getMethodName());
+
+		BaijiuCompound alpha = method.addComponent("Alpha", 1.20d, 0.10d, true);
+		BaijiuCompound beta = method.addComponent("Beta", 2.40d, 0.20d, true);
+		BaijiuCompound gamma = method.addComponent("Gamma", 3.60d, 0.15d, false);
+		assertEquals(3, method.components().size());
+		method.editComponent(beta.getId(), "Beta-2", 2.55d, 0.25d, true);
+		assertTrue(method.removeComponent(gamma.getId()));
+		assertEquals(2, method.components().size());
+		assertFalse(method.containsCatalog());
+
+		Path file = dir.resolve("custom.bjm");
+		BaijiuMethodIO.save(file, method);
+		String text = Files.readString(file, StandardCharsets.UTF_8);
+		assertTrue(text.contains("component.order"));
+		assertFalse(text.contains("compound.methanol."));
+
+		BaijiuMethodSettings loaded = new BaijiuMethodSettings();
+		BaijiuMethodIO.load(file, loaded);
+		assertEquals(2, loaded.components().size());
+		assertEquals("Alpha", loaded.displayName(loaded.components().get(0)));
+		assertEquals(alpha.getId(), loaded.components().get(0).getId());
+		assertEquals(1.20d, loaded.expectedRtMin(loaded.components().get(0)), 1.0e-9d);
+		assertEquals(0.10d, loaded.windowMin(loaded.components().get(0)), 1.0e-9d);
+		assertTrue(loaded.isQuantified(loaded.components().get(0)));
+		assertEquals("Beta-2", loaded.displayName(loaded.components().get(1)));
+		assertEquals(beta.getId(), loaded.components().get(1).getId());
+		assertEquals(2.55d, loaded.expectedRtMin(loaded.components().get(1)), 1.0e-9d);
+		assertEquals(0.25d, loaded.windowMin(loaded.components().get(1)), 1.0e-9d);
+		assertTrue(loaded.isQuantified(loaded.components().get(1)));
+		assertFalse(loaded.containsCatalog());
+
+		BaijiuMethodSettings restarted = new BaijiuMethodSettings();
+		BaijiuMethodIO.load(file, restarted);
+		assertEquals(loaded.componentOrderCsv(), restarted.componentOrderCsv());
+		assertEquals("Beta-2", restarted.displayName(restarted.compound(beta.getId())));
+	}
+
+	@Test
+	public void customComponentsMatchByRetentionWindowNotTheCatalog() {
+
+		BaijiuMethodSettings method = BaijiuMethodSettings.blank();
+		BaijiuCompound alpha = method.addComponent("Alpha", 1.20d, 0.05d, true);
+		ChromatogramCSD chromatogram = new ChromatogramCSD();
+		for(int i = 1; i <= 200; i++) {
+			ScanCSD scan = new ScanCSD(10.0f);
+			scan.setRetentionTime(i * 1000);
+			chromatogram.addScan(scan);
+		}
+		chromatogram.getPeaks().add(peak(chromatogram, 1.20d, 500.0d));
+		var matched = PeakMatcher.match(chromatogram.getPeaks(), method);
+		assertEquals(1, matched.size());
+		assertTrue(matched.containsKey(alpha.getId()));
+		assertFalse(matched.containsKey(BaijiuCatalog.METHANOL_ID));
+	}
+
+	@Test
+	public void exampleMethodIsThreeComponentsWithoutTheCatalog() {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
-		assertFrozenNongxiangPackage(settings);
-		assertFalse(BaijiuCalibrationGate.allowsQuantitation(settings));
-
-		Properties bundledBjm = BaijiuMethodIO.loadBundledPackage();
-		assertFalse(bundledBjm.isEmpty());
-		Properties defaults = loadClasspath("baijiu-defaults.properties");
-		assertFalse(defaults.isEmpty());
-		assertSameFrozenKeys(bundledBjm, defaults);
-		assertSameFrozenKeys(bundledBjm, BaijiuMethodIO.toProperties(settings));
-
-		BaijiuMethodSettings fromBjm = new BaijiuMethodSettings();
-		BaijiuMethodIO.loadProperties(fromBjm, bundledBjm);
-		assertFrozenNongxiangPackage(fromBjm);
-		assertKeyFieldsEqual(settings, fromBjm);
+		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuMethodIO.restoreExampleMethod(settings);
+		assertEquals(BaijiuMethodIO.EXAMPLE_METHOD_NAME, settings.getMethodName());
+		assertEquals(3, settings.components().size());
+		assertEquals("\u7ec4\u5206A", settings.displayName(settings.components().get(0)));
+		assertEquals("\u7ec4\u5206B", settings.displayName(settings.components().get(1)));
+		assertEquals("\u7ec4\u5206C", settings.displayName(settings.components().get(2)));
+		assertEquals(1.20d, settings.expectedRtMin(settings.components().get(0)), 1.0e-9d);
+		assertEquals(1.0d, settings.mixGramsPerLiter(settings.components().get(0)), 1.0e-9d);
+		assertNull(settings.internalStandard());
+		assertFalse(settings.containsCatalog());
+		assertFalse(settings.hasResponseFactor(settings.components().get(0).getId()));
+		Properties withOldKeys = BaijiuMethodIO.toProperties(settings);
+		withOldKeys.setProperty("aroma.template", "nong");
+		withOldKeys.setProperty("gb2757.standard", "GB 2757");
+		withOldKeys.setProperty("gb2757.grain.limit.100vol.gl", "0.6");
+		withOldKeys.setProperty("compound.c1.gb2757", "true");
+		BaijiuMethodSettings loaded = new BaijiuMethodSettings();
+		BaijiuMethodIO.loadProperties(loaded, withOldKeys);
+		assertEquals(3, loaded.components().size());
+		assertEquals("\u7ec4\u5206A", loaded.displayName(loaded.components().get(0)));
+		assertNull(loaded.internalStandard());
+		Properties again = BaijiuMethodIO.toProperties(loaded);
+		assertNull(again.getProperty("aroma.template"));
+		assertNull(again.getProperty("gb2757.standard"));
+		assertFalse(again.toString().contains("GB 2757"));
 	}
 
 	@Test
-	public void shippedDemoBjmRoundTripsAndMatchesDefaults(@TempDir Path dir) throws Exception {
+	public void blankMethodHasNoAromaOrGbPath() {
 
-		Path demo = locateDemoFile(BaijiuMethodIO.BUNDLED_PACKAGE_FILE_NAME);
-		Path demoZh = locateDemoFile("\u6d53\u9999FID\u9ed8\u8ba4\u65b9\u6cd5.bjm");
-		assertNotNull(demo, "demo/nongxiang-fid-default.bjm should be shipped; searched from " + Path.of(System.getProperty("user.dir", ".")).toAbsolutePath());
-		assertNotNull(demoZh, "demo nongxiang Chinese .bjm should be shipped; searched from " + Path.of(System.getProperty("user.dir", ".")).toAbsolutePath());
-
-		BaijiuMethodSettings fromDemo = new BaijiuMethodSettings();
-		BaijiuMethodIO.load(demo, fromDemo);
-		assertFrozenNongxiangPackage(fromDemo);
-		assertKeyFieldsEqual(BaijiuMethodSettings.defaultNongxiangFid(), fromDemo);
-
-		BaijiuMethodSettings fromZh = new BaijiuMethodSettings();
-		BaijiuMethodIO.load(demoZh, fromZh);
-		assertKeyFieldsEqual(fromDemo, fromZh);
-
-		Path exported = dir.resolve("round-trip.bjm");
-		BaijiuMethodIO.save(exported, fromDemo);
-		BaijiuMethodSettings reloaded = new BaijiuMethodSettings();
-		BaijiuMethodIO.load(exported, reloaded);
-		assertKeyFieldsEqual(fromDemo, reloaded);
-		assertTrue(Files.size(exported) > 0);
-		String text = Files.readString(exported, StandardCharsets.UTF_8);
-		assertTrue(text.contains("istd.name") || text.contains("\u4e59\u9178\u6b63\u4e01\u916f"));
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		assertTrue(settings.components().isEmpty());
+		assertNull(settings.internalStandard());
+		Properties properties = BaijiuMethodIO.toProperties(settings);
+		assertNull(properties.getProperty("aroma.template"));
+		assertNull(properties.getProperty("gb2757.standard"));
+		assertFalse(properties.toString().contains("\u9999\u578b"));
 	}
 
 	@Test
@@ -124,6 +179,7 @@ public class BaijiuMethodIO_1_Test {
 		settings.getInstrumentRtMin().put("methanol", 9.99d);
 		settings.getMixGramsPerLiter().put("methanol", 99.0d);
 		settings.getResponseFactors().put("methanol", 1.23d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		settings.getManualAssignmentsRtMin().put("methanol", 2.5d);
 		BaijiuCalibrationPoint leftover = new BaijiuCalibrationPoint();
 		leftover.setLabel("stale");
@@ -134,20 +190,15 @@ public class BaijiuMethodIO_1_Test {
 		settings.getCalibrationPoints().add(leftover);
 		settings.getCalibrationFits().put("methanol", BaijiuLinearFit.stored(3, 1.0d, 0.0d, 1.0d, 1.23d));
 		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings));
-		settings.setQuantified("methanol", false);
-		settings.setGb2757Target("acetaldehyde", true);
 
-		BaijiuMethodIO.restoreBundledDefaultPackage(settings);
-		assertFrozenNongxiangPackage(settings);
-		assertEquals(BaijiuCatalog.byId("methanol").getName(), settings.displayName(BaijiuCatalog.byId("methanol")));
-		assertFalse(settings.hasResponseFactor("methanol"));
+		BaijiuMethodIO.restoreExampleMethod(settings);
+		assertEquals(BaijiuMethodIO.EXAMPLE_METHOD_NAME, settings.getMethodName());
+		assertEquals(3, settings.components().size());
+		assertFalse(settings.hasResponseFactor(settings.components().get(0).getId()));
 		assertTrue(settings.getManualAssignmentsRtMin().isEmpty());
-		assertTrue(settings.isQuantified(BaijiuCatalog.byId("methanol")));
-		assertFalse(settings.isQuantified(BaijiuCatalog.istd()));
-		assertTrue(settings.isGb2757Target(BaijiuCatalog.byId("methanol")));
-		assertFalse(settings.isGb2757Target(BaijiuCatalog.byId("acetaldehyde")));
 		assertTrue(settings.getCalibrationPoints().isEmpty());
 		assertTrue(settings.getCalibrationFits().isEmpty());
+		assertNull(settings.internalStandard());
 		assertFalse(BaijiuCalibrationGate.allowsQuantitation(settings));
 	}
 
@@ -157,7 +208,7 @@ public class BaijiuMethodIO_1_Test {
 		BaijiuMethodSettings dirty = BaijiuMethodSettings.defaultNongxiangFid();
 		dirty.getResponseFactors().put("methanol", 1.0d);
 		dirty.setColumnSummary("stale");
-		Path file = dir.resolve(BaijiuMethodIO.BUNDLED_PACKAGE_FILE_NAME);
+		Path file = dir.resolve("method.bjm");
 		BaijiuMethodIO.save(file, BaijiuMethodSettings.defaultNongxiangFid());
 		BaijiuMethodIO.load(file, dirty);
 		assertFrozenNongxiangPackage(dirty);
@@ -180,6 +231,7 @@ public class BaijiuMethodIO_1_Test {
 	public void calibratedMethodExportImportStillQuantifies(@TempDir Path dir) throws Exception {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, "methanol");
 		String calibrated = BaijiuAnalysisEngine.calibrate(mixChromatogram(), settings);
 		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings), calibrated);
 		Path file = dir.resolve("calibrated-nongxiang.bjm");
@@ -194,14 +246,13 @@ public class BaijiuMethodIO_1_Test {
 
 		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(sampleChromatogram(), demoSample(), loaded);
 		assertTrue(result.isSuccess(), result.getMessage());
-		assertNotNull(result.getGb2757Result());
-		assertTrue(result.getGb2757Result().isJudged());
 	}
 
 	@Test
 	public void multipointCalibrationRoundTripsInBjm(@TempDir Path dir) throws Exception {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
+		BaijiuQuantFixtures.quantifyOnly(settings, BaijiuMultipointCalibration.PILOT_IDS.toArray(new String[0]));
 		String demo = BaijiuMultipointCalibration.addDemoPoints(mixChromatogramWithEsters(), settings);
 		assertTrue(BaijiuCalibrationGate.allowsQuantitation(settings), demo);
 		assertEquals(3, settings.getCalibrationPoints().size());
@@ -237,10 +288,6 @@ public class BaijiuMethodIO_1_Test {
 		assertTrue(settings.getColumnSummary().contains("1.00"));
 		assertEquals(BaijiuCatalog.ISTD_NAME, settings.getIstdName());
 		assertEquals(BaijiuCatalog.DEFAULT_INSTRUMENT_RT_OFFSET_MIN, settings.getInstrumentRtOffsetMin(), 1.0e-9d);
-		assertEquals(0.6d, settings.getGb2757GrainLimit100VolGL(), 1.0e-9d);
-		assertEquals(2.0d, settings.getGb2757OtherLimit100VolGL(), 1.0e-9d);
-		assertEquals("GB 2757", settings.getGb2757Standard());
-		assertEquals(BaijiuAromaType.NONG, settings.getAromaTemplate());
 		assertEquals(15, BaijiuCatalog.compounds().size());
 		int mixAnalytes = 0;
 		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
@@ -251,12 +298,10 @@ public class BaijiuMethodIO_1_Test {
 			if(compound.isInternalStandard()) {
 				assertEquals(0.3632d, settings.mixGramsPerLiter(compound), 1.0e-9d);
 				assertFalse(settings.isQuantified(compound));
-				assertFalse(settings.isGb2757Target(compound));
 			} else {
 				assertTrue(settings.isQuantified(compound));
 				mixAnalytes++;
 			}
-			assertEquals(compound.isMethanol(), settings.isGb2757Target(compound), compound.getId());
 			assertFalse(settings.hasResponseFactor(compound.getId()));
 		}
 		assertEquals(14, mixAnalytes);
@@ -266,78 +311,6 @@ public class BaijiuMethodIO_1_Test {
 		assertEquals(16.934d, settings.expectedRtMin(BaijiuCatalog.byId("ethyl_hexanoate")), 1.0e-6d);
 		assertTrue(settings.getCalibrationPoints().isEmpty());
 		assertTrue(settings.getCalibrationFits().isEmpty());
-	}
-
-	private static void assertKeyFieldsEqual(BaijiuMethodSettings expected, BaijiuMethodSettings actual) {
-
-		assertEquals(expected.getMethodName(), actual.getMethodName());
-		assertEquals(expected.getColumnSummary(), actual.getColumnSummary());
-		assertEquals(expected.getOvenProgram(), actual.getOvenProgram());
-		assertEquals(expected.getIstdName(), actual.getIstdName());
-		assertEquals(expected.getIstdStockGramsPerLiter(), actual.getIstdStockGramsPerLiter(), 1.0e-9d);
-		assertEquals(expected.getMixIstdGramsPerLiter(), actual.getMixIstdGramsPerLiter(), 1.0e-12d);
-		assertEquals(expected.getSampleVolumeMl(), actual.getSampleVolumeMl(), 1.0e-9d);
-		assertEquals(expected.getIstdVolumeMl(), actual.getIstdVolumeMl(), 1.0e-9d);
-		assertEquals(expected.getDefaultWindowMin(), actual.getDefaultWindowMin(), 1.0e-9d);
-		assertEquals(expected.getInstrumentRtOffsetMin(), actual.getInstrumentRtOffsetMin(), 1.0e-9d);
-		assertEquals(expected.getGb2757GrainLimit100VolGL(), actual.getGb2757GrainLimit100VolGL(), 1.0e-9d);
-		assertEquals(expected.getGb2757OtherLimit100VolGL(), actual.getGb2757OtherLimit100VolGL(), 1.0e-9d);
-		assertEquals(expected.getAromaTemplate(), actual.getAromaTemplate());
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
-			assertEquals(expected.displayName(compound), actual.displayName(compound), compound.getId());
-			assertEquals(expected.expectedRtMin(compound), actual.expectedRtMin(compound), 1.0e-9d, compound.getId());
-			assertEquals(expected.windowMin(compound), actual.windowMin(compound), 1.0e-9d, compound.getId());
-			assertEquals(expected.mixGramsPerLiter(compound), actual.mixGramsPerLiter(compound), 1.0e-9d, compound.getId());
-			assertEquals(expected.isQuantified(compound), actual.isQuantified(compound), compound.getId());
-			assertEquals(expected.isGb2757Target(compound), actual.isGb2757Target(compound), compound.getId());
-			Double expectedRf = expected.responseFactor(compound.getId());
-			Double actualRf = actual.responseFactor(compound.getId());
-			if(expectedRf == null) {
-				assertTrue(actualRf == null);
-			} else {
-				assertEquals(expectedRf, actualRf, 1.0e-9d, compound.getId());
-			}
-		}
-	}
-
-	private static void assertSameFrozenKeys(Properties left, Properties right) {
-
-		String[] keys = {"method.name", "column.summary", "istd.name", "instrument.rt.offset.min", "gb2757.grain.limit.100vol.gl", "gb2757.other.limit.100vol.gl", "compound.methanol.name", "compound.methanol.mix", "compound.methanol.quantify", "compound.methanol.gb2757", "compound.n_butyl_acetate.name", "compound.n_butyl_acetate.quantify", "compound.ethyl_hexanoate.rt"};
-		for(String key : keys) {
-			assertEquals(left.getProperty(key), right.getProperty(key), key);
-		}
-	}
-
-	private static Properties loadClasspath(String name) throws Exception {
-
-		Properties properties = new Properties();
-		try(var in = BaijiuMethodIO.class.getResourceAsStream(name)) {
-			assertNotNull(in, name);
-			properties.load(new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
-		}
-		return properties;
-	}
-
-	private static Path locateDemoFile(String fileName) {
-
-		Path start = Path.of(System.getProperty("user.dir")).toAbsolutePath();
-		Path dir = start;
-		for(int i = 0; i < 10 && dir != null; i++) {
-			Path[] candidates = { //
-					dir.resolve("openchrom/plugins/net.openchrom.xxd.processor.supplier.baijiu.ui/demo").resolve(fileName), //
-					dir.resolve("plugins/net.openchrom.xxd.processor.supplier.baijiu.ui/demo").resolve(fileName), //
-					dir.resolve("demo").resolve(fileName), //
-					dir.resolve("../net.openchrom.xxd.processor.supplier.baijiu.ui/demo").resolve(fileName), //
-					dir.resolve("../../plugins/net.openchrom.xxd.processor.supplier.baijiu.ui/demo").resolve(fileName) //
-			};
-			for(Path candidate : candidates) {
-				if(Files.isRegularFile(candidate)) {
-					return candidate.normalize();
-				}
-			}
-			dir = dir.getParent();
-		}
-		return null;
 	}
 
 	private static BaijiuSampleInfo demoSample() {

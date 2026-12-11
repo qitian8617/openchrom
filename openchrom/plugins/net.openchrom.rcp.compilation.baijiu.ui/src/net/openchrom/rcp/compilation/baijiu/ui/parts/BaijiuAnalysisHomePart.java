@@ -31,6 +31,7 @@ public class BaijiuAnalysisHomePart {
 
 	private boolean created;
 	private Composite body;
+	private String shownPage;
 
 	@Inject
 	@Optional
@@ -61,8 +62,8 @@ public class BaijiuAnalysisHomePart {
 		body.setLayout(new FillLayout());
 		body.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 		try {
-			BaijiuHomePanels.createAnalysisShell(body, partService);
-			selectRequestedTab();
+			BaijiuPlantNav.setSectionWatch(this::showPage);
+			showPage();
 			parent.layout(true, true);
 		} catch(Throwable t) {
 			BaijiuHomePanels.showError(parent, t);
@@ -72,10 +73,38 @@ public class BaijiuAnalysisHomePart {
 	@org.eclipse.e4.ui.di.Focus
 	public void selectRequestedTab() {
 
+		showPage();
+	}
+
+	/**
+	 * 校正 and 结果 share this part id. Each visit builds only its own page,
+	 * so the operator does not see the other page's tabs.
+	 */
+	private void showPage() {
+
 		if(body == null || body.isDisposed()) {
 			return;
 		}
-		int index = BaijiuPlantNav.active() == BaijiuPlantNav.Section.CALIBRATE ? 2 : 0;
-		BaijiuHomePanels.selectAnalysisTab(body, index);
+		BaijiuPlantNav.Section active = BaijiuPlantNav.active();
+		if(active != BaijiuPlantNav.Section.CALIBRATE && active != BaijiuPlantNav.Section.QUANT) {
+			return;
+		}
+		String page = active == BaijiuPlantNav.Section.CALIBRATE ? "CALIBRATE" : "RESULT";
+		if(page.equals(shownPage)) {
+			return;
+		}
+		for(org.eclipse.swt.widgets.Control child : body.getChildren()) {
+			child.dispose();
+		}
+		BaijiuHomePanels.createAnalysisPage(body, partService, page);
+		shownPage = page;
+		body.layout(true, true);
+		body.redraw();
+		org.eclipse.swt.widgets.Composite parent = body.getParent();
+		if(parent != null && !parent.isDisposed()) {
+			parent.layout(true, true);
+			parent.redraw();
+			parent.update();
+		}
 	}
 }

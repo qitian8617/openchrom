@@ -28,7 +28,6 @@ import org.eclipse.chemclipse.model.core.IChromatogramOverview;
 import org.eclipse.chemclipse.msd.converter.io.IChromatogramMSDReader;
 import org.eclipse.chemclipse.msd.model.core.IChromatogramMSD;
 import org.eclipse.chemclipse.msd.model.core.Polarity;
-import org.eclipse.chemclipse.support.xml.XmlParserFactory;
 import org.eclipse.chemclipse.xxd.converter.supplier.mzml.io.XmlReader110;
 import org.eclipse.chemclipse.xxd.converter.supplier.mzml.model.v110.BinaryDataArrayType;
 import org.eclipse.chemclipse.xxd.converter.supplier.mzml.model.v110.CVParamType;
@@ -74,7 +73,18 @@ public class ChromatogramReader extends AbstractChromatogramReader implements IC
 
 		try (IHDF5SimpleReader reader = HDF5Factory.openForReading(file)) {
 			byte[] xml = reader.readAsByteArray("mzML");
-			DocumentBuilderFactory documentBuilderFactory = XmlParserFactory.createDocumentBuilderFactory();
+			DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
+			documentBuilderFactory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
+			documentBuilderFactory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+			documentBuilderFactory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+			documentBuilderFactory.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "");
+			documentBuilderFactory.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+			try {
+				documentBuilderFactory.setAttribute("jdk.xml.maxGeneralEntitySizeLimit", "0");
+				documentBuilderFactory.setAttribute("jdk.xml.totalEntitySizeLimit", "0");
+			} catch(IllegalArgumentException e) {
+				// These limits exist from JDK 24 onward.
+			}
 			documentBuilderFactory.setNamespaceAware(true);
 
 			DocumentBuilder documentBuilder = documentBuilderFactory.newDocumentBuilder();

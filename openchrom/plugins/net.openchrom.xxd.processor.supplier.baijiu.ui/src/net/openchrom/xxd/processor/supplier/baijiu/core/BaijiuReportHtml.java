@@ -30,7 +30,7 @@ public final class BaijiuReportHtml {
 			sample = new BaijiuSampleInfo();
 		}
 		if(settings == null) {
-			settings = BaijiuMethodSettings.defaultNongxiangFid();
+			settings = BaijiuMethodSettings.blank();
 		}
 		String generated = generatedAt == null || generatedAt.isBlank() ? BaijiuReportSupport.generatedAt() : generatedAt;
 		String analyst = overlay(BaijiuReportSupport.analyst(sample, result), header == null ? "" : header.getTester());
@@ -69,14 +69,19 @@ public final class BaijiuReportHtml {
 
 		html.append("<h2>").append(escape(BaijiuReportSupport.SECTION_SAMPLE)).append("</h2>");
 		html.append("<table class=\"meta\">");
-		html.append(metaRow(BaijiuReportSupport.SAMPLE_NO, BaijiuReportSupport.display(sample.getSampleNo()), BaijiuReportSupport.LIQUOR_NAME, BaijiuReportSupport.display(sample.getLiquorName()), BaijiuReportSupport.BATCH_NO, BaijiuReportSupport.display(sample.getBatchNo()), BaijiuReportSupport.AROMA, BaijiuReportSupport.aroma(sample)));
-		html.append(metaRow(BaijiuReportSupport.ABV, BaijiuReportSupport.format(sample.getAbvPercent(), 2), BaijiuReportSupport.RAW_MATERIAL, BaijiuReportSupport.rawMaterial(sample), BaijiuReportSupport.ANALYST, analyst, BaijiuReportSupport.ANALYSIS_DATE, analysisDate));
+		html.append(metaRow(BaijiuReportSupport.SAMPLE_NO, BaijiuReportSupport.display(sample.getSampleNo()), BaijiuReportSupport.LIQUOR_NAME, BaijiuReportSupport.display(sample.getLiquorName()), BaijiuReportSupport.BATCH_NO, BaijiuReportSupport.display(sample.getBatchNo()), "", ""));
+		html.append(metaRow(BaijiuReportSupport.RAW_MATERIAL, BaijiuReportSupport.rawMaterial(sample), BaijiuReportSupport.ANALYST, analyst, BaijiuReportSupport.ANALYSIS_DATE, analysisDate, "", ""));
 		html.append("</table>");
 
+		boolean internalStandard = BaijiuReportSupport.usesInternalStandard(settings);
 		html.append("<h2>").append(escape(BaijiuReportSupport.SECTION_METHOD)).append("</h2>");
 		html.append("<table class=\"meta\">");
-		html.append(metaRow(BaijiuReportSupport.METHOD_NAME, settings.getMethodName(), BaijiuReportSupport.COLUMN, settings.getColumnSummary(), BaijiuTerms.ISTD, settings.getIstdName(), BaijiuReportSupport.OVEN, settings.getOvenProgram()));
-		html.append(metaRow(BaijiuReportSupport.SPIKE, BaijiuReportSupport.spikeText(settings), BaijiuTerms.ISTD_STOCK, BaijiuReportSupport.format(settings.getIstdStockGramsPerLiter(), 2) + " g/L", BaijiuReportSupport.INJECTED_ISTD, BaijiuReportSupport.format(settings.injectedIstdGramsPerLiter(), 4) + " g/L", BaijiuReportSupport.RT_WINDOW, "\u00b1" + BaijiuReportSupport.format(settings.getDefaultWindowMin(), 3) + " min"));
+		if(internalStandard) {
+			html.append(metaRow(BaijiuReportSupport.METHOD_NAME, settings.getMethodName(), BaijiuReportSupport.COLUMN, settings.getColumnSummary(), BaijiuTerms.ISTD, settings.getIstdName(), BaijiuReportSupport.OVEN, settings.getOvenProgram()));
+			html.append(metaRow(BaijiuReportSupport.SPIKE, BaijiuReportSupport.spikeText(settings), BaijiuTerms.ISTD_STOCK, BaijiuReportSupport.format(settings.getIstdStockGramsPerLiter(), 2) + " g/L", BaijiuReportSupport.INJECTED_ISTD, BaijiuReportSupport.format(settings.injectedIstdGramsPerLiter(), 4) + " g/L", BaijiuReportSupport.RT_WINDOW, "\u00b1" + BaijiuReportSupport.format(settings.getDefaultWindowMin(), 3) + " min"));
+		} else {
+			html.append(metaRow(BaijiuReportSupport.METHOD_NAME, settings.getMethodName(), BaijiuReportSupport.COLUMN, settings.getColumnSummary(), BaijiuReportSupport.OVEN, settings.getOvenProgram(), BaijiuReportSupport.RT_WINDOW, "\u00b1" + BaijiuReportSupport.format(settings.getDefaultWindowMin(), 3) + " min"));
+		}
 		html.append(metaRow(BaijiuReportSupport.SAMPLING, BaijiuReportSupport.format(settings.getSamplingRateHz(), 1), BaijiuReportSupport.RUN_TIME, BaijiuReportSupport.format(settings.getRunTimeMin(), 1), "\u8f7d\u6c14", settings.getCarrierGas(), "\u5206\u6d41", settings.getSplitRatio()));
 		html.append("</table>");
 		if(BaijiuReportSupport.hasMultipointFit(settings)) {
@@ -93,7 +98,7 @@ public final class BaijiuReportHtml {
 
 		html.append("<h2>").append(escape(BaijiuReportSupport.SECTION_RESULTS)).append("</h2>");
 		html.append("<table><thead><tr>");
-		html.append(th(BaijiuReportSupport.COMPOUND)).append(th(BaijiuTerms.RETENTION_TIME + " / min")).append(th(BaijiuTerms.PEAK_AREA)).append(th(BaijiuTerms.RESPONSE_FACTOR)).append(th(BaijiuTerms.CONCENTRATION + " g/L")).append(th(BaijiuTerms.OVER_LIMIT)).append(th(BaijiuReportSupport.REMARK));
+		html.append(th(BaijiuReportSupport.COMPOUND)).append(th(BaijiuTerms.RETENTION_TIME + " / min")).append(th(BaijiuTerms.PEAK_AREA)).append(th(BaijiuTerms.RESPONSE_FACTOR)).append(th(BaijiuTerms.CONCENTRATION + " g/L")).append(th(BaijiuReportSupport.REMARK));
 		html.append("</tr></thead><tbody>");
 		if(result != null) {
 			for(BaijiuQuantRow row : result.getRows()) {
@@ -107,7 +112,6 @@ public final class BaijiuReportHtml {
 				} else {
 					html.append(td(row.getConcentrationGL() == null ? BaijiuReportSupport.EMPTY : BaijiuReportSupport.format(row.getConcentrationGL(), 4), true));
 				}
-				html.append(td(row.getOverLimitLabel(), true));
 				html.append(td(BaijiuReportSupport.remark(settings, row), false));
 				html.append("</tr>");
 			}
@@ -115,24 +119,6 @@ public final class BaijiuReportHtml {
 		html.append("</tbody></table>");
 		if(result != null && !result.getWarnings().isEmpty()) {
 			html.append("<p class=\"note\">").append(escape(String.join("\uff1b", result.getWarnings()))).append("</p>");
-		}
-
-		Gb2757Result gb = result == null ? null : result.getGb2757Result();
-		html.append("<h2>").append(escape(BaijiuReportSupport.gbSectionTitle(gb))).append("</h2>");
-		if(gb != null) {
-			String css = !gb.isJudged() ? "unjudged" : (gb.isPassed() ? "pass" : "fail");
-			html.append("<div class=\"verdict-box\"><p class=\"").append(css).append("\">").append(escape(gb.getVerdictLabel())).append("</p>");
-			html.append("<p class=\"note\">").append(escape(BaijiuTerms.PASS + " / " + BaijiuTerms.FAIL + " / " + BaijiuTerms.UNJUDGED)).append("</p>");
-			html.append("<table class=\"meta\">");
-			html.append(metaRow("\u6d4b\u5f97\u7532\u9187 g/L", !gb.isJudged() ? BaijiuReportSupport.EMPTY : (gb.isMethanolDetected() ? BaijiuReportSupport.format(gb.getMethanolMeasuredGL(), 4) : "\u672a\u68c0\u51fa"), "\u6298\u7b97 100%vol g/L", gb.isJudged() && gb.isMethanolDetected() ? BaijiuReportSupport.format(gb.getMethanol100GL(), 4) : BaijiuReportSupport.EMPTY, "\u9650\u91cf 100%vol g/L", Double.isNaN(gb.getLimit100GL()) ? BaijiuReportSupport.EMPTY : BaijiuReportSupport.format(gb.getLimit100GL(), 4), "", ""));
-			html.append("</table>");
-			html.append("<p class=\"note\">").append(escape(gb.getConversionExplanation())).append("</p>");
-			html.append("<p class=\"note\">").append(escape(gb.getLimitSource())).append("</p>");
-			html.append("<p>").append(escape(gb.getSummary())).append("</p>");
-			html.append("<p class=\"note\">").append(escape(BaijiuReportSupport.DISCLAIMER)).append("</p></div>");
-		} else {
-			html.append("<div class=\"verdict-box\"><p class=\"unjudged\">").append(escape(BaijiuTerms.UNJUDGED)).append("</p>");
-			html.append("<p class=\"note\">").append(escape(BaijiuReportSupport.DISCLAIMER)).append("</p></div>");
 		}
 
 		html.append("<h2>").append(escape(BaijiuReportSupport.SECTION_OPERATOR)).append("</h2>");
@@ -143,9 +129,11 @@ public final class BaijiuReportHtml {
 		html.append("<p class=\"note\">").append(escape(BaijiuReportSupport.OPERATOR_NOTE)).append("</p>");
 
 		html.append("<p class=\"note\">");
-		html.append(escape(BaijiuTerms.ISTD + " ")).append(escape(settings.getIstdName())).append("\uff1b");
-		html.append(escape(BaijiuTerms.ISTD_STOCK + " ")).append(BaijiuReportSupport.format(settings.getIstdStockGramsPerLiter(), 2)).append(" g/L\uff1b");
-		html.append(escape(BaijiuReportSupport.SPIKE + " ")).append(escape(BaijiuReportSupport.spikeText(settings))).append("\u3002");
+		if(internalStandard) {
+			html.append(escape(BaijiuTerms.ISTD + " ")).append(escape(settings.getIstdName())).append("\uff1b");
+			html.append(escape(BaijiuTerms.ISTD_STOCK + " ")).append(BaijiuReportSupport.format(settings.getIstdStockGramsPerLiter(), 2)).append(" g/L\uff1b");
+			html.append(escape(BaijiuReportSupport.SPIKE + " ")).append(escape(BaijiuReportSupport.spikeText(settings))).append("\u3002");
+		}
 		html.append(escape(BaijiuReportSupport.FOOTER_NOTE));
 		html.append("</p></body></html>");
 		return html.toString();

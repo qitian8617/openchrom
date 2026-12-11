@@ -85,9 +85,9 @@ public class BaijiuSequenceComposite extends Composite implements InjectionSeque
 		createEditorCard(body);
 
 		subtitleLabel = wrapLabel(body);
-		subtitleLabel.setText("编排空白 → 混标 → QC → 样品×N。选中样品后「添加平行样」插入第二针（同编号，类型仍为样品）。每针仍手动：加热 → 点火 → 进样 → 气相色谱控制台主界面开始分析。两针完成后可看均值与相对偏差。");
+		subtitleLabel.setText("添加样品行，或用「指定已有谱图」把已经采集的 .ocb 挂到选中行。然后点「生成结果表」，按当前方法定量这些谱图。");
 		hintLabel = wrapLabel(body);
-		hintLabel.setText("序列文件默认 " + manager.getDirectory() + "（可用 -D" + InjectionSequenceManager.DIRECTORY_PROPERTY + " 覆盖）。不控制自动进样器；「" + BaijiuTerms.BATCH_RESULTS + "」按本序列已完成针汇总；「" + BaijiuTerms.SIMPLE_BATCH + "」仍用于任选已保存谱图定量。「" + BaijiuTerms.PARALLEL + "」计算两针均值与相对偏差。");
+		hintLabel.setText("序列文件默认 " + manager.getDirectory() + "（可用 -D" + InjectionSequenceManager.DIRECTORY_PROPERTY + " 覆盖）。不控制自动进样器。「" + BaijiuTerms.BATCH_RESULTS + "」只汇总已有谱图的行。");
 
 		createRail(page.rail());
 		rebuildTable();
@@ -198,7 +198,7 @@ public class BaijiuSequenceComposite extends Composite implements InjectionSeque
 		BaijiuPlantLayout.railGap(rail);
 		railPush(rail, "保存序列…", e -> saveSequence());
 		railPush(rail, "打开序列…", e -> loadSequence());
-		railPush(rail, "平行样结果…", e -> openParallelResults());
+		railPush(rail, "指定已有谱图…", e -> attachAcquiredChromatogram());
 		railPush(rail, "生成结果表", e -> openBatchResults());
 	}
 
@@ -469,18 +469,27 @@ public class BaijiuSequenceComposite extends Composite implements InjectionSeque
 		}
 	}
 
-	private void openParallelResults() {
+	private void attachAcquiredChromatogram() {
 
-		InjectionSequence snapshot = manager.snapshot();
-		InjectionSequenceEntry[] pair = pairAround(snapshot, selectedIndex());
-		if(pair == null) {
-			warn("请选择已添加平行样的样品行（或两行同一编号）。两针谱图齐了可带入计算；也可在工作台「平行样」各选 .ocb。\nSelect a parallel SAMPLE pair. When both chromatograms are linked they are passed in; otherwise use Workbench → Parallel injections.");
-			BaijiuParallelShell.open(getShell());
+		int index = selectedIndexOrWarn();
+		if(index < 0) {
 			return;
 		}
-		File fileA = fileOf(pair[0].getChromatogramPath());
-		File fileB = fileOf(pair[1].getChromatogramPath());
-		BaijiuParallelShell.open(getShell(), fileA, fileB, pair[0].getSampleId());
+		FileDialog dialog = new FileDialog(getShell(), SWT.OPEN);
+		dialog.setFilterExtensions(new String[] {"*.ocb", "*.*"});
+		dialog.setText("指定已有谱图");
+		String chosen = dialog.open();
+		if(chosen == null || chosen.isBlank()) {
+			return;
+		}
+		File file = new File(chosen);
+		if(!file.isFile()) {
+			warn("找不到谱图文件。");
+			return;
+		}
+		if(!manager.attachAcquiredChromatogram(index, file.getAbsolutePath())) {
+			warn("运行中的行不能改。请等本针结束，或另选一行。");
+		}
 	}
 
 	private void openBatchResults() {
@@ -491,34 +500,6 @@ public class BaijiuSequenceComposite extends Composite implements InjectionSeque
 			return;
 		}
 		BaijiuSequenceResultsShell.open(getShell(), BaijiuSequenceResultsBridge.fromSequence(snapshot));
-	}
-
-	private static InjectionSequenceEntry[] pairAround(InjectionSequence snapshot, int index) {
-
-		List<InjectionSequenceEntry[]> pairs = snapshot.findParallelPairs();
-		if(pairs.isEmpty()) {
-			return null;
-		}
-		if(index >= 0) {
-			InjectionSequenceEntry selected = snapshot.get(index);
-			if(selected != null) {
-				for(InjectionSequenceEntry[] pair : pairs) {
-					if(pair[0].getId().equals(selected.getId()) || pair[1].getId().equals(selected.getId())) {
-						return pair;
-					}
-				}
-			}
-		}
-		return pairs.get(0);
-	}
-
-	private static File fileOf(String path) {
-
-		if(path == null || path.isBlank()) {
-			return null;
-		}
-		File file = new File(path);
-		return file.isFile() ? file : null;
 	}
 
 	private void saveSequence() {
@@ -611,6 +592,7 @@ public class BaijiuSequenceComposite extends Composite implements InjectionSeque
 			case DONE -> SWT.COLOR_DARK_GREEN;
 			case SKIPPED -> SWT.COLOR_DARK_YELLOW;
 			case FAILED -> SWT.COLOR_RED;
+			case ABORTED -> SWT.COLOR_DARK_YELLOW;
 		};
 	}
 

@@ -10,6 +10,7 @@
 package net.openchrom.xxd.processor.supplier.baijiu.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,8 @@ public class BaijiuTerms_Sequence_1_Test {
 	public void sequenceGlossaryPointsAtWorkbenchNotReverseControlNav() {
 
 		assertEquals("进样序列", BaijiuTerms.SEQUENCE);
-		assertTrue(BaijiuTerms.GLOSSARY.contains("白酒工作台编排"));
+		assertTrue(BaijiuTerms.GLOSSARY.contains("工作台编排"));
+		assertFalse(BaijiuTerms.GLOSSARY.contains("白酒"));
 		assertTrue(BaijiuTerms.GLOSSARY.contains("当前针"));
 		assertTrue(BaijiuTerms.GLOSSARY.contains(BaijiuTerms.SIMPLE_BATCH));
 		assertEquals("平行样", BaijiuTerms.PARALLEL);

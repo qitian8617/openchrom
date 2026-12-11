@@ -21,52 +21,40 @@ import java.util.Properties;
 public final class BaijiuMethodIO {
 
 	public static final String FILE_EXTENSION = "*.bjm";
-	public static final String BUNDLED_PACKAGE_FILE_NAME = "nongxiang-fid-default.bjm";
-	public static final String BUNDLED_PACKAGE_RESOURCE = "nongxiang-fid-default.bjm";
-	public static final String DEMO_PACKAGE_PATH = "demo/nongxiang-fid-default.bjm";
-	private static final String DEFAULTS_RESOURCE = "baijiu-defaults.properties";
+	public static final String EXAMPLE_METHOD_RESOURCE = "example-method.bjm";
+	public static final String EXAMPLE_METHOD_NAME = "\u793a\u4f8b\u65b9\u6cd5";
 
 	private BaijiuMethodIO() {
 	}
 
-	public static void applyBundledDefaults(BaijiuMethodSettings settings) {
-
-		if(settings == null) {
-			return;
-		}
-		Properties properties = loadBundledDefaults();
-		apply(settings, properties, true);
-	}
-
 	/**
-	 * Reset {@code settings} to the shipped nongxiang FID package (XP-C2 + n-butyl acetate + 15-mix).
-	 * Clears RF, multi-point calibration points, and manual assignments so plants
-	 * re-calibrate after a bad edit.
+	 * Operator-facing example: three named components, no internal standard,
+	 * and no flavor-pack rows. A new method still starts blank.
 	 */
-	public static void restoreBundledDefaultPackage(BaijiuMethodSettings settings) {
+	public static void restoreExampleMethod(BaijiuMethodSettings settings) {
 
 		if(settings == null) {
 			return;
 		}
-		settings.replaceWith(BaijiuMethodSettings.defaultNongxiangFid());
+		Properties properties = loadResource(EXAMPLE_METHOD_RESOURCE);
+		if(properties.isEmpty()) {
+			settings.replaceWith(fallbackExampleMethod());
+			return;
+		}
+		replaceFromProperties(settings, properties);
 	}
 
-	public static Properties loadBundledDefaults() {
+	private static BaijiuMethodSettings fallbackExampleMethod() {
 
-		Properties packaged = loadResource(BUNDLED_PACKAGE_RESOURCE);
-		if(!packaged.isEmpty()) {
-			return packaged;
-		}
-		return loadResource(DEFAULTS_RESOURCE);
-	}
-
-	public static Properties loadBundledPackage() {
-
-		Properties packaged = loadResource(BUNDLED_PACKAGE_RESOURCE);
-		if(!packaged.isEmpty()) {
-			return packaged;
-		}
-		return loadBundledDefaults();
+		BaijiuMethodSettings example = BaijiuMethodSettings.blank();
+		example.setMethodName(EXAMPLE_METHOD_NAME);
+		BaijiuCompound first = example.addComponent("\u7ec4\u5206A", 1.20d, 0.10d, true);
+		BaijiuCompound second = example.addComponent("\u7ec4\u5206B", 2.40d, 0.10d, true);
+		BaijiuCompound third = example.addComponent("\u7ec4\u5206C", 3.60d, 0.10d, true);
+		example.getMixGramsPerLiter().put(first.getId(), 1.0d);
+		example.getMixGramsPerLiter().put(second.getId(), 2.0d);
+		example.getMixGramsPerLiter().put(third.getId(), 0.5d);
+		return example;
 	}
 
 	public static void load(Path file, BaijiuMethodSettings settings) throws IOException {
@@ -87,7 +75,7 @@ public final class BaijiuMethodIO {
 
 		Properties properties = toProperties(settings);
 		java.io.StringWriter writer = new java.io.StringWriter();
-		properties.store(writer, "Baijiu plant method / 白酒厂方法");
+		properties.store(writer, "GC workstation method");
 		BaijiuFileSupport.writeUtf8(file, writer.toString(), false);
 	}
 
@@ -96,10 +84,14 @@ public final class BaijiuMethodIO {
 		if(settings == null || properties == null) {
 			return;
 		}
-		BaijiuMethodSettings fresh = new BaijiuMethodSettings();
-		apply(fresh, properties, true);
-		fresh.seedFrozenLibrary();
-		fresh.seedInstrumentRetentionTimes();
+		Properties working = properties;
+		if(!properties.containsKey("component.order")) {
+			working = new Properties();
+			working.putAll(properties);
+			working.setProperty("component.order", discoverComponentOrder(properties));
+		}
+		BaijiuMethodSettings fresh = BaijiuMethodSettings.blank();
+		apply(fresh, working, true);
 		settings.replaceWith(fresh);
 	}
 
@@ -114,6 +106,27 @@ public final class BaijiuMethodIO {
 			// keep empty; callers still have structural defaults
 		}
 		return properties;
+	}
+
+	/**
+	 * Old files may list {@code compound.<id>.*} without {@code component.order},
+	 * and may still contain an aroma or GB 2757 key. Those extra keys are ignored.
+	 */
+	private static String discoverComponentOrder(Properties properties) {
+
+		java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+		for(String key : properties.stringPropertyNames()) {
+			if(!key.startsWith("compound.")) {
+				continue;
+			}
+			String rest = key.substring("compound.".length());
+			int dot = rest.indexOf('.');
+			if(dot <= 0) {
+				continue;
+			}
+			ids.add(rest.substring(0, dot));
+		}
+		return String.join(",", ids);
 	}
 
 	public static void apply(BaijiuMethodSettings settings, Properties properties, boolean overwriteExisting) {
@@ -133,18 +146,18 @@ public final class BaijiuMethodIO {
 		putDouble(settings::setIstdVolumeMl, properties, "volume.istd.ml", overwriteExisting, settings.getIstdVolumeMl());
 		putDouble(settings::setDefaultWindowMin, properties, "rt.window.min", overwriteExisting, settings.getDefaultWindowMin());
 		putDouble(settings::setInstrumentRtOffsetMin, properties, "instrument.rt.offset.min", overwriteExisting, settings.getInstrumentRtOffsetMin());
-		String aroma = properties.getProperty("aroma.template");
-		if(aroma != null && !aroma.isBlank() && (overwriteExisting || settings.getAromaTemplate() == BaijiuAromaType.NONG)) {
-			settings.setAromaTemplate(BaijiuAromaType.fromId(aroma));
-		}
 		putText(settings::setCarrierGas, properties, "gas.carrier", overwriteExisting, settings.getCarrierGas());
 		putText(settings::setSplitRatio, properties, "gas.split", overwriteExisting, settings.getSplitRatio());
 		putText(settings::setInjectorTempC, properties, "gas.injector.c", overwriteExisting, settings.getInjectorTempC());
 		putText(settings::setDetectorTempC, properties, "gas.detector.c", overwriteExisting, settings.getDetectorTempC());
-		putDouble(settings::setGb2757GrainLimit100VolGL, properties, "gb2757.grain.limit.100vol.gl", overwriteExisting || Double.isNaN(settings.getGb2757GrainLimit100VolGL()), settings.getGb2757GrainLimit100VolGL());
-		putDouble(settings::setGb2757OtherLimit100VolGL, properties, "gb2757.other.limit.100vol.gl", overwriteExisting || Double.isNaN(settings.getGb2757OtherLimit100VolGL()), settings.getGb2757OtherLimit100VolGL());
-		putText(settings::setGb2757Standard, properties, "gb2757.standard", overwriteExisting, settings.getGb2757Standard());
-		putText(settings::setGb2757LimitSource, properties, "gb2757.limit.source", overwriteExisting, settings.getGb2757LimitSource());
+		applyQuantitation(settings, properties, overwriteExisting);
+		if(properties.containsKey("component.order")) {
+			applyExplicitComponents(settings, properties, overwriteExisting);
+			if(overwriteExisting || settings.getCalibrationPoints().isEmpty()) {
+				readCalibration(settings, properties);
+			}
+			return;
+		}
 		double offset = settings.getInstrumentRtOffsetMin();
 		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
 			String id = compound.getId();
@@ -161,9 +174,7 @@ public final class BaijiuMethodIO {
 			putCompoundDouble(settings.getResponseFactors(), properties, "compound." + id + ".rf", overwriteExisting);
 			putCompoundDouble(settings.getManualAssignmentsRtMin(), properties, "compound." + id + ".assigned.rt", overwriteExisting);
 			putCompoundBoolean(settings.getQuantified(), properties, "compound." + id + ".quantify", overwriteExisting);
-			putCompoundBoolean(settings.getMethanolJudgment(), properties, "compound." + id + ".gb2757", overwriteExisting);
 		}
-		settings.normalizeMethanolJudgment();
 		if(overwriteExisting || settings.getCalibrationPoints().isEmpty()) {
 			readCalibration(settings, properties);
 		}
@@ -187,20 +198,25 @@ public final class BaijiuMethodIO {
 		properties.setProperty("volume.istd.ml", format(settings.getIstdVolumeMl()));
 		properties.setProperty("rt.window.min", format(settings.getDefaultWindowMin()));
 		properties.setProperty("instrument.rt.offset.min", format(settings.getInstrumentRtOffsetMin()));
-		properties.setProperty("aroma.template", settings.getAromaTemplate().getId());
 		properties.setProperty("gas.carrier", settings.getCarrierGas());
 		properties.setProperty("gas.split", settings.getSplitRatio());
 		properties.setProperty("gas.injector.c", settings.getInjectorTempC());
 		properties.setProperty("gas.detector.c", settings.getDetectorTempC());
-		if(!Double.isNaN(settings.getGb2757GrainLimit100VolGL())) {
-			properties.setProperty("gb2757.grain.limit.100vol.gl", format(settings.getGb2757GrainLimit100VolGL()));
+		properties.setProperty("quant.method", settings.getQuantitationMethod().name());
+		properties.setProperty("quant.height", Boolean.toString(settings.isQuantifyByHeight()));
+		properties.setProperty("quant.multiplier", format(settings.getConcentrationMultiplier()));
+		properties.setProperty("quant.divisor", format(settings.getConcentrationDivisor()));
+		properties.setProperty("curve.order", Integer.toString(settings.getCurveOrder()));
+		properties.setProperty("curve.origin", Boolean.toString(settings.isCurveThroughOrigin()));
+		for(java.util.Map.Entry<String, WorkingCurve> curve : settings.getWorkingCurves().entrySet()) {
+			if(curve.getValue() != null && curve.getValue().isValid()) {
+				properties.setProperty("curve." + curve.getKey(), curve.getValue().format());
+			}
 		}
-		if(!Double.isNaN(settings.getGb2757OtherLimit100VolGL())) {
-			properties.setProperty("gb2757.other.limit.100vol.gl", format(settings.getGb2757OtherLimit100VolGL()));
+		if(settings.isExplicitComponents()) {
+			properties.setProperty("component.order", settings.componentOrderCsv());
 		}
-		properties.setProperty("gb2757.standard", settings.getGb2757Standard());
-		properties.setProperty("gb2757.limit.source", settings.getGb2757LimitSource());
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			String id = compound.getId();
 			String name = settings.getCompoundNames().get(id);
 			if(name != null && !name.isBlank()) {
@@ -212,7 +228,9 @@ public final class BaijiuMethodIO {
 			putIfPresent(properties, "compound." + id + ".rf", settings.getResponseFactors().get(id));
 			putIfPresent(properties, "compound." + id + ".assigned.rt", settings.getManualAssignmentsRtMin().get(id));
 			properties.setProperty("compound." + id + ".quantify", formatBoolean(settings.isQuantified(compound)));
-			properties.setProperty("compound." + id + ".gb2757", formatBoolean(settings.isGb2757Target(compound)));
+			if(BaijiuCatalog.byId(id) == null) {
+				properties.setProperty("compound." + id + ".istd", formatBoolean(compound.isInternalStandard()));
+			}
 		}
 		writeCalibration(settings, properties);
 		return properties;
@@ -235,7 +253,7 @@ public final class BaijiuMethodIO {
 			properties.setProperty(prefix + "source", point.getSource());
 			putSigned(properties, prefix + "scale", point.getMixScale());
 			putSigned(properties, prefix + "istd.area", point.getIstdArea());
-			for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+			for(BaijiuCompound compound : settings.components()) {
 				if(compound.isInternalStandard()) {
 					continue;
 				}
@@ -243,7 +261,7 @@ public final class BaijiuMethodIO {
 				putSigned(properties, prefix + compound.getId() + ".area", point.area(compound.getId()));
 			}
 		}
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			BaijiuLinearFit fit = settings.getCalibrationFits().get(compound.getId());
 			if(fit == null) {
 				continue;
@@ -271,7 +289,7 @@ public final class BaijiuMethodIO {
 			point.setSource(text(properties.getProperty(prefix + "source"), ""));
 			point.setMixScale(parseDouble(properties.getProperty(prefix + "scale"), 1.0d));
 			point.setIstdArea(parseDouble(properties.getProperty(prefix + "istd.area"), Double.NaN));
-			for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+			for(BaijiuCompound compound : settings.components()) {
 				if(compound.isInternalStandard()) {
 					continue;
 				}
@@ -286,7 +304,7 @@ public final class BaijiuMethodIO {
 			}
 			settings.getCalibrationPoints().add(point);
 		}
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings.components()) {
 			String prefix = "cal.fit." + compound.getId() + ".";
 			if(!properties.containsKey(prefix + "n") && !properties.containsKey(prefix + "rf")) {
 				continue;
@@ -299,6 +317,58 @@ public final class BaijiuMethodIO {
 			BaijiuLinearFit fit = BaijiuLinearFit.stored(n, slope, intercept, r2, rf);
 			if(fit.isValid()) {
 				settings.getCalibrationFits().put(compound.getId(), fit);
+			}
+		}
+	}
+
+	private static void applyExplicitComponents(BaijiuMethodSettings settings, Properties properties, boolean overwriteExisting) {
+
+		settings.markExplicit(properties.getProperty("component.order"));
+		for(String id : settings.componentIds()) {
+			String name = properties.getProperty("compound." + id + ".name");
+			double rt = parseDouble(properties.getProperty("compound." + id + ".rt"), Double.NaN);
+			boolean internalStandard = Boolean.TRUE.equals(parseBoolean(properties.getProperty("compound." + id + ".istd")));
+			if(BaijiuCatalog.byId(id) == null) {
+				String label = name == null || name.isBlank() ? id : name.trim();
+				settings.defineCustom(id, label, Double.isNaN(rt) ? 0.0d : rt, internalStandard);
+			}
+			if(name != null && !name.isBlank() && (overwriteExisting || !settings.getCompoundNames().containsKey(id))) {
+				settings.getCompoundNames().put(id, name.trim());
+			}
+			putCompoundDouble(settings.getInstrumentRtMin(), properties, "compound." + id + ".rt", overwriteExisting);
+			putCompoundDouble(settings.getWindowMin(), properties, "compound." + id + ".window", overwriteExisting);
+			putCompoundDouble(settings.getMixGramsPerLiter(), properties, "compound." + id + ".mix", overwriteExisting);
+			putCompoundDouble(settings.getResponseFactors(), properties, "compound." + id + ".rf", overwriteExisting);
+			putCompoundDouble(settings.getManualAssignmentsRtMin(), properties, "compound." + id + ".assigned.rt", overwriteExisting);
+			putCompoundBoolean(settings.getQuantified(), properties, "compound." + id + ".quantify", overwriteExisting);
+		}
+	}
+
+	private static void applyQuantitation(BaijiuMethodSettings settings, Properties properties, boolean overwrite) {
+
+		if(properties.containsKey("quant.method")) {
+			settings.setQuantitationMethod(QuantitationMethod.fromLabel(properties.getProperty("quant.method")));
+		}
+		if(properties.containsKey("quant.height")) {
+			settings.setQuantifyByHeight(Boolean.parseBoolean(properties.getProperty("quant.height")));
+		}
+		putDouble(settings::setConcentrationMultiplier, properties, "quant.multiplier", true, settings.getConcentrationMultiplier());
+		putDouble(settings::setConcentrationDivisor, properties, "quant.divisor", true, settings.getConcentrationDivisor());
+		if(properties.containsKey("curve.order")) {
+			settings.setCurveOrder((int)parseDouble(properties.getProperty("curve.order"), settings.getCurveOrder()));
+		}
+		if(properties.containsKey("curve.origin")) {
+			settings.setCurveThroughOrigin(Boolean.parseBoolean(properties.getProperty("curve.origin")));
+		}
+		if(overwrite) {
+			settings.getWorkingCurves().clear();
+		}
+		for(String key : properties.stringPropertyNames()) {
+			if(key.startsWith("curve.") && !"curve.order".equals(key) && !"curve.origin".equals(key)) {
+				WorkingCurve curve = WorkingCurve.parse(properties.getProperty(key));
+				if(curve.isValid()) {
+					settings.getWorkingCurves().put(key.substring("curve.".length()), curve);
+				}
 			}
 		}
 	}

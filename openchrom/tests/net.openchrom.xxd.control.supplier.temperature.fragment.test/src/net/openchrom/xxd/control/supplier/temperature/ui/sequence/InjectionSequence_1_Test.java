@@ -265,4 +265,20 @@ public class InjectionSequence_1_Test {
 				""");
 		assertEquals("", legacy.get(0).getConcentrationBand());
 	}
+
+	@Test
+	public void attachAcquiredChromatogramMarksTheRowDone() {
+
+		InjectionSequence sequence = new InjectionSequence();
+		sequence.add(InjectionType.SAMPLE);
+		sequence.add(InjectionType.SAMPLE);
+		assertFalse(sequence.attachAcquiredChromatogram(0, "  "));
+		assertTrue(sequence.attachAcquiredChromatogram(0, " C:\\data\\a.ocb "));
+		assertEquals(InjectionStatus.DONE, sequence.get(0).getStatus());
+		assertEquals("C:\\data\\a.ocb", sequence.get(0).getChromatogramPath());
+		assertEquals(1, sequence.getCurrentIndex());
+		sequence.beginCurrent();
+		assertFalse(sequence.attachAcquiredChromatogram(1, "C:\\data\\b.ocb"));
+		assertEquals(InjectionStatus.RUNNING, sequence.get(1).getStatus());
+	}
 }

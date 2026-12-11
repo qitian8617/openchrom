@@ -56,19 +56,19 @@ public final class BaijiuBatchEngine {
 
 		StringBuilder csv = new StringBuilder();
 		csv.append("\u6837\u54c1");
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings == null ? java.util.List.<BaijiuCompound>of() : settings.components()) {
 			if(!includeBatchColumn(settings, compound)) {
 				continue;
 			}
 			csv.append(',').append(quote(settings == null ? compound.getName() : settings.displayName(compound)));
 		}
-		csv.append(',').append("GB 2757").append(',').append("\u8bf4\u660e").append('\n');
+		csv.append(',').append("\u8bf4\u660e").append('\n');
 		if(rows == null) {
 			return csv.toString();
 		}
 		for(BaijiuBatchRow row : rows) {
 			csv.append(quote(row.getSampleLabel()));
-			for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+			for(BaijiuCompound compound : settings == null ? java.util.List.<BaijiuCompound>of() : settings.components()) {
 				if(!includeBatchColumn(settings, compound)) {
 					continue;
 				}
@@ -78,7 +78,6 @@ public final class BaijiuBatchEngine {
 					csv.append(String.format(Locale.US, "%.4f", value));
 				}
 			}
-			csv.append(',').append(quote(row.getGbVerdict()));
 			csv.append(',').append(quote(row.getMessage())).append('\n');
 		}
 		return csv.toString();

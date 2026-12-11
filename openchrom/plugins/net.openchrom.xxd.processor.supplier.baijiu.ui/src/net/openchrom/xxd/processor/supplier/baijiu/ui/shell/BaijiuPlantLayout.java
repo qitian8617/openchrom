@@ -46,7 +46,7 @@ import org.eclipse.swt.widgets.Text;
  */
 public final class BaijiuPlantLayout {
 
-	/** 酒精度 %vol, 允许相对偏差 %, 样品量 mL. */
+	/** Short numeric field: relative deviation, sample volume. */
 	public static final int ABV = 72;
 	/** 采样 Hz / 跑样 min / RT 窗 / 温度 / 体积. */
 	public static final int NUMERIC = 84;
@@ -617,6 +617,48 @@ public final class BaijiuPlantLayout {
 			}
 		}
 		return combo;
+	}
+
+	/**
+	 * A table that fills the main column. Unlike {@link #table(Composite, int)}
+	 * it does not shrink to the column sum, so the calibration page does not
+	 * leave a blank band between the grid and the action rail.
+	 */
+	public static Table fillingTable(Composite parent, int heightHint) {
+
+		Composite host = new Composite(parent, SWT.NONE);
+		host.setLayout(new FillLayout());
+		GridData data = new GridData(SWT.FILL, SWT.FILL, true, true);
+		data.heightHint = heightHint > 0 ? heightHint : 160;
+		data.minimumHeight = 72;
+		host.setLayoutData(data);
+		cardSurface(host);
+		Table table = new Table(host, SWT.BORDER | SWT.FULL_SELECTION | SWT.V_SCROLL | SWT.H_SCROLL);
+		table.setHeaderVisible(true);
+		table.setLinesVisible(true);
+		table.addListener(SWT.Resize, event -> stretchLastColumn(table));
+		return table;
+	}
+
+	private static void stretchLastColumn(Table table) {
+
+		if(table == null || table.isDisposed() || table.getColumnCount() == 0 || Boolean.TRUE.equals(table.getData("baijiu.stretching"))) {
+			return;
+		}
+		table.setData("baijiu.stretching", Boolean.TRUE);
+		try {
+			TableColumn[] columns = table.getColumns();
+			int used = table.getBorderWidth() * 2;
+			for(int i = 0; i < columns.length - 1; i++) {
+				used += columns[i].getWidth();
+			}
+			int extra = table.getClientArea().width - used;
+			if(extra > 48) {
+				columns[columns.length - 1].setWidth(extra);
+			}
+		} finally {
+			table.setData("baijiu.stretching", Boolean.FALSE);
+		}
 	}
 
 	public static Table table(Composite parent, int heightHint) {

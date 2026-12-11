@@ -38,9 +38,9 @@
       "type": "SAMPLE",
       "sampleId": "LD-BJ-001",
       "sampleName": "模拟浓香（演示）",
-      "notes": "平行针 A。把路径改成本机 sample-nongxiang.ocb",
+      "notes": "平行针 A。把路径改成本机 已有谱图.ocb",
       "status": "DONE",
-      "chromatogramPath": "E:/OpenChrom/baijiu-demo/sample-nongxiang.ocb",
+      "chromatogramPath": "E:/OpenChrom/baijiu-demo/已有谱图.ocb",
       "parallelGroupId": "demo-parallel-ld-bj-001"
     },
     {
@@ -50,7 +50,7 @@
       "sampleName": "模拟浓香（演示）",
       "notes": "平行针 B。演示可与针 A 使用同一 .ocb",
       "status": "DONE",
-      "chromatogramPath": "E:/OpenChrom/baijiu-demo/sample-nongxiang.ocb",
+      "chromatogramPath": "E:/OpenChrom/baijiu-demo/已有谱图.ocb",
       "parallelGroupId": "demo-parallel-ld-bj-001"
     },
     {

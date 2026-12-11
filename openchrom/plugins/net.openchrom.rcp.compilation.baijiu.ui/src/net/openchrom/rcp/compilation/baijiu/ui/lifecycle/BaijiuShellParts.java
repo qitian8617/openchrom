@@ -133,12 +133,13 @@ public final class BaijiuShellParts {
 	}
 
 	/**
-	 * Create only the first-paint plant-home widgets: lower 谱图/采集,
-	 * the selected upper workflow page, and right 白酒操作. Other upper
-	 * workflow tabs stay as CTabItems; their {@code @PostConstruct} runs
-	 * when selected. Does not createGui the ChemClipse editor Area into
-	 * the chromatogram stack. Ends by selecting 白酒操作 on the right and
-	 * 谱图/采集 below (empty-state, or the open CSD tab).
+	 * Create only the first-paint plant-home widgets: the chromatogram
+	 * host and the selected auxiliary page. Other task pages stay as
+	 * CTabItems; their {@code @PostConstruct} runs when selected. Does
+	 * not createGui the ChemClipse editor Area into the chromatogram
+	 * stack. Ends by selecting 谱图/采集 (empty-state, or the open CSD
+	 * tab) and 连接与采集 in the auxiliary stack when nothing else is
+	 * selected.
 	 */
 	public static void forceCreatePlantHomeGuis(MApplication application, EModelService modelService) {
 
@@ -188,7 +189,45 @@ public final class BaijiuShellParts {
 		}
 		concealFixedStackChrome(application, modelService);
 		applyPlantWindowTitle(application, modelService);
+		repaintPagesStack(application, modelService);
 		return shown;
+	}
+
+	/**
+	 * Hide every other page in the lower stack and repaint the folder.
+	 * Otherwise the previous part's pixels stay under the new one.
+	 */
+	private static void repaintPagesStack(MApplication application, EModelService modelService) {
+
+		if(application == null || modelService == null) {
+			return;
+		}
+		MUIElement found = modelService.find(BaijiuShellChrome.PAGES_STACK_ID, application);
+		if(!(found instanceof MPartStack stack)) {
+			return;
+		}
+		MUIElement selected = null;
+		try {
+			selected = stack.getSelectedElement();
+			for(MUIElement child : stack.getChildren()) {
+				Object widget = child.getWidget();
+				if(widget instanceof Control control && !control.isDisposed()) {
+					control.setVisible(child == selected);
+				}
+			}
+		} catch(RuntimeException | LinkageError e) {
+			// headless fragment tests
+		}
+		try {
+			Object folder = stack.getWidget();
+			if(folder instanceof Composite composite && !composite.isDisposed()) {
+				composite.layout(true, true);
+				composite.redraw();
+				composite.update();
+			}
+		} catch(RuntimeException | LinkageError e) {
+			// no widget yet
+		}
 	}
 
 	public static void applyPlantWindowTitle(MApplication application, EModelService modelService) {
@@ -798,7 +837,7 @@ public final class BaijiuShellParts {
 			return;
 		}
 		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.FILE_MENU_ID, "文件");
-		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.BAIJIU_MENU_ID, "白酒");
+		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.BAIJIU_MENU_ID, BaijiuShellChrome.MENU_LABEL_ZH);
 		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.VIEW_MENU_ID, "视图");
 		ensureTopMenuChild(modelService, application, mainMenu, BaijiuShellChrome.HELP_MENU_ID, "帮助");
 		MMenu view = liveMenuChild(mainMenu, BaijiuShellChrome.VIEW_MENU_ID);
@@ -1809,7 +1848,7 @@ public final class BaijiuShellParts {
 		} else if(BaijiuShellChrome.FILE_MENU_ID.equals(elementId)) {
 			menu.setLabel("文件");
 		} else if(BaijiuShellChrome.BAIJIU_MENU_ID.equals(elementId)) {
-			menu.setLabel("白酒");
+			menu.setLabel(BaijiuShellChrome.MENU_LABEL_ZH);
 		}
 		menu.setToBeRendered(true);
 		if(BaijiuShellChrome.isEditorRequiredMenu(elementId)) {
@@ -3251,6 +3290,83 @@ public final class BaijiuShellParts {
 		}
 		hideNonPlantTrimChildren(modelService.find(BaijiuShellChrome.TRIMBAR_TOP_ID, application));
 		hideNonPlantTrimChildren(modelService.find(BaijiuShellChrome.ECLIPSE_MAIN_TOOLBAR_ID, application));
+		hideCornerTrimById(modelService, application, "toolbar:org.eclipse.ui.trim.command2");
+		hideCornerTrimById(modelService, application, "org.eclipse.ui.trim.command2");
+		hideCornerTrimById(modelService, application, "PerspectiveSwitcher");
+		hideCornerTrimById(modelService, application, "SearchField");
+		try {
+			List<MWindow> windows = application.getChildren();
+			if(windows == null) {
+				return;
+			}
+			for(MWindow window : windows) {
+				if(window instanceof MTrimmedWindow trimmed) {
+					hideTopTrimBars(trimmed);
+				}
+			}
+		} catch(RuntimeException | LinkageError e) {
+			// headless
+		}
+	}
+
+	private static void hideCornerTrimById(EModelService modelService, MApplication application, String id) {
+
+		MUIElement found = findElement(modelService, application, id);
+		if(found == null || BaijiuShellChrome.isPlantWindowChrome(found.getElementId())) {
+			return;
+		}
+		if(containsPlantChrome(found)) {
+			hideNonPlantTrimChildren(found, false);
+			return;
+		}
+		found.setVisible(false);
+		found.setToBeRendered(false);
+	}
+
+	private static void hideTopTrimBars(MTrimmedWindow window) {
+
+		List<MTrimBar> bars;
+		try {
+			bars = window.getTrimBars();
+		} catch(RuntimeException | LinkageError e) {
+			return;
+		}
+		if(bars == null) {
+			return;
+		}
+		for(MTrimBar bar : bars) {
+			if(bar == null || !isRenderedTopTrim(bar) && !BaijiuShellChrome.shouldHideWindowCornerControl(bar.getElementId())) {
+				continue;
+			}
+			if(BaijiuShellChrome.shouldHideWindowCornerControl(bar.getElementId()) && !containsPlantChrome(bar)) {
+				bar.setVisible(false);
+				bar.setToBeRendered(false);
+				continue;
+			}
+			hideNonPlantTrimChildren(bar, false);
+			hideRenderedCornerButtons(bar.getWidget());
+		}
+	}
+
+	private static void hideRenderedCornerButtons(Object widget) {
+
+		if(!(widget instanceof Composite composite) || composite.isDisposed()) {
+			return;
+		}
+		for(Control child : composite.getChildren()) {
+			if(child instanceof org.eclipse.swt.widgets.ToolBar bar && !bar.isDisposed()) {
+				for(org.eclipse.swt.widgets.ToolItem item : bar.getItems()) {
+					if(item == null || item.isDisposed()) {
+						continue;
+					}
+					if(BaijiuShellChrome.isForeignTrimTip(item.getToolTipText())) {
+						item.dispose();
+					}
+				}
+			} else if(child instanceof Composite nested) {
+				hideRenderedCornerButtons(nested);
+			}
+		}
 	}
 
 	private static void hideNonPlantTrimChildren(MUIElement element) {
@@ -3286,10 +3402,15 @@ public final class BaijiuShellParts {
 				continue;
 			}
 			if(insidePlantToolbar) {
-				forceShowChrome(ui);
+				if(id == null || id.isBlank() || BaijiuPlantChromeWhitelist.allows(BaijiuPlantChromeWhitelist.Surface.TOOLBAR, id, labelOf(ui))) {
+					forceShowChrome(ui);
+				} else {
+					ui.setVisible(false);
+					ui.setToBeRendered(false);
+				}
 				continue;
 			}
-			if(BaijiuShellChrome.shouldHideEclipseCoolbarFiller(id)) {
+			if(BaijiuShellChrome.shouldHideEclipseCoolbarFiller(id) || BaijiuShellChrome.shouldHideWindowCornerControl(id) || BaijiuShellChrome.isForeignTrimTip(labelOf(ui))) {
 				ui.setVisible(false);
 				ui.setToBeRendered(false);
 			}

@@ -29,6 +29,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
@@ -120,7 +121,7 @@ public class BaijiuNavHomePart {
 		GridLayout columnLayout = new GridLayout(1, false);
 		columnLayout.marginWidth = 0;
 		columnLayout.marginHeight = 0;
-		columnLayout.verticalSpacing = 0;
+		columnLayout.verticalSpacing = 6;
 		column.setLayout(columnLayout);
 		scroll.setContent(column);
 		scroll.addListener(SWT.Resize, event -> fitScroll());
@@ -178,17 +179,11 @@ public class BaijiuNavHomePart {
 		if(column == null || column.isDisposed() || !navCards.isEmpty()) {
 			return;
 		}
-		List<Section> sections = BaijiuPlantNav.primarySections();
-		for(int i = 0; i < sections.size(); i++) {
-			Section section = sections.get(i);
+		for(Section section : BaijiuPlantNav.primarySections()) {
 			BaijiuIconCard card = new BaijiuIconCard(column, palette, BaijiuGlyphs.forSection(section), Layout.NAV, section.label());
-			card.setStep(BaijiuPlantNav.stepOf(section));
 			card.setLayoutData(fixed(card));
 			card.setAction(() -> selectSection(section));
 			navCards.put(section, card);
-			if(i < sections.size() - 1) {
-				addDownArrow();
-			}
 		}
 	}
 
@@ -245,6 +240,7 @@ public class BaijiuNavHomePart {
 		expanded = null;
 		childCards.clear();
 		shownChildren.clear();
+		paintColumn();
 	}
 
 	private void relayoutColumn() {
@@ -254,6 +250,30 @@ public class BaijiuNavHomePart {
 		}
 		column.layout(true, true);
 		fitScroll();
+		paintColumn();
+	}
+
+	/**
+	 * Canvas cards do not erase themselves when disposed. Repaint the nav
+	 * column and its scroll host so sequence children do not stay on top of
+	 * the six section cards.
+	 */
+	private void paintColumn() {
+
+		if(column == null || column.isDisposed()) {
+			return;
+		}
+		column.redraw();
+		Control host = column.getParent();
+		if(host != null && !host.isDisposed()) {
+			host.redraw();
+			host.update();
+		}
+		Composite page = column.getParent();
+		while(page != null && !page.isDisposed() && !(page instanceof org.eclipse.swt.widgets.Shell)) {
+			page.redraw();
+			page = page.getParent();
+		}
 	}
 
 	private Composite addChildren(Section section) {
@@ -261,21 +281,14 @@ public class BaijiuNavHomePart {
 		List<Target> children = BaijiuPlantNav.childTargets(section);
 		Composite block = new Composite(column, SWT.NONE);
 		block.setLayoutData(new GridData(SWT.CENTER, SWT.TOP, true, false));
-		GridLayout layout = new GridLayout(2, false);
+		GridLayout layout = new GridLayout(1, false);
 		layout.marginHeight = 2;
-		layout.marginWidth = 0;
-		layout.horizontalSpacing = 0;
-		layout.verticalSpacing = 0;
+		layout.marginWidth = 12;
+		layout.verticalSpacing = 4;
 		block.setLayout(layout);
 		Target current = BaijiuPlantNav.activeTarget();
 		for(int i = 0; i < children.size(); i++) {
 			Target target = children.get(i);
-			Branch branch = new Branch(block, palette, i == children.size() - 1);
-			Point branchSize = branch.computeSize(SWT.DEFAULT, SWT.DEFAULT);
-			GridData branchData = new GridData(SWT.END, SWT.CENTER, false, false);
-			branchData.widthHint = branchSize.x;
-			branchData.heightHint = branchSize.y;
-			branch.setLayoutData(branchData);
 			String label = target.stub() ? target.label() + "（" + BaijiuPlantNav.LATER + "）" : target.label();
 			BaijiuIconCard card = new BaijiuIconCard(block, palette, BaijiuGlyphs.forTarget(target), Layout.CHILD, label);
 			card.setMuted(target.stub());
@@ -286,16 +299,6 @@ public class BaijiuNavHomePart {
 			shownChildren.add(target);
 		}
 		return block;
-	}
-
-	private void addDownArrow() {
-
-		DownArrow arrow = new DownArrow(column, palette);
-		GridData data = new GridData(SWT.CENTER, SWT.CENTER, true, false);
-		Point size = arrow.computeSize(SWT.DEFAULT, SWT.DEFAULT);
-		data.widthHint = size.x;
-		data.heightHint = size.y;
-		arrow.setLayoutData(data);
 	}
 
 	private void selectSection(Section section) {
@@ -500,71 +503,4 @@ public class BaijiuNavHomePart {
 		display.timerExec(STATUS_PERIOD_MS, tick);
 	}
 
-	private static final class DownArrow extends Canvas {
-
-		private final BaijiuCardPalette palette;
-		private final int size;
-
-		DownArrow(Composite parent, BaijiuCardPalette palette) {
-
-			super(parent, SWT.DOUBLE_BUFFERED);
-			this.palette = palette;
-			this.size = BaijiuWorkflowMetrics.px(getDisplay(), BaijiuWorkflowMetrics.CONNECTOR + 6);
-			addPaintListener(event -> paint(event.gc));
-		}
-
-		@Override
-		public Point computeSize(int wHint, int hHint, boolean changed) {
-
-			return new Point(size, size);
-		}
-
-		private void paint(GC gc) {
-
-			gc.setAntialias(SWT.ON);
-			gc.setForeground(palette.accent);
-			gc.setBackground(palette.accent);
-			int mid = size / 2;
-			gc.drawLine(mid, 1, mid, size - 8);
-			gc.fillPolygon(new int[] {mid - 4, size - 8, mid + 4, size - 8, mid, size - 2});
-		}
-	}
-
-	private static final class Branch extends Canvas {
-
-		private final BaijiuCardPalette palette;
-		private final boolean last;
-		private final int width;
-		private final int height;
-
-		Branch(Composite parent, BaijiuCardPalette palette, boolean last) {
-
-			super(parent, SWT.DOUBLE_BUFFERED);
-			this.palette = palette;
-			this.last = last;
-			this.width = BaijiuWorkflowMetrics.px(getDisplay(), 36);
-			this.height = BaijiuWorkflowMetrics.px(getDisplay(), BaijiuWorkflowMetrics.CHILD_CARD_HEIGHT);
-			addPaintListener(event -> paint(event.gc));
-		}
-
-		@Override
-		public Point computeSize(int wHint, int hHint, boolean changed) {
-
-			return new Point(width, height);
-		}
-
-		private void paint(GC gc) {
-
-			gc.setAntialias(SWT.ON);
-			gc.setForeground(palette.accent);
-			gc.setBackground(palette.accent);
-			gc.setLineWidth(Math.max(2, BaijiuWorkflowMetrics.px(getDisplay(), 3)));
-			gc.setLineCap(SWT.CAP_ROUND);
-			int x = width / 3;
-			int mid = height / 2;
-			gc.drawLine(x, 0, x, last ? mid : height);
-			gc.drawLine(x, mid, width - 1, mid);
-			gc.setLineWidth(1);
-		}
-	}
 }

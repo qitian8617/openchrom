@@ -106,7 +106,7 @@ public class BaijiuWorkflowCards_UITest {
 			for(BaijiuIconCard card : navCards) {
 				assertLaidOut(card);
 			}
-			BaijiuIconCard method = cardNamed(navCards, "方法包");
+			BaijiuIconCard method = cardNamed(navCards, "方法");
 			click(method);
 			pump(display, 40);
 			assertEquals(shellSize, shell.getSize());
@@ -115,7 +115,7 @@ public class BaijiuWorkflowCards_UITest {
 			}
 			assertTrue(method.isCardSelected());
 			assertFalse(cardNamed(navCards, "连接与采集").isCardSelected());
-			BaijiuIconCard quant = cardNamed(navCards, "定量结果 / QC");
+			BaijiuIconCard quant = cardNamed(navCards, "结果");
 			click(quant);
 			pump(display, 40);
 			assertEquals(shellSize, shell.getSize());
@@ -197,7 +197,7 @@ public class BaijiuWorkflowCards_UITest {
 	private static void assertAcquireLayout(Display display) {
 
 		BaijiuPlantNav.activate(Section.ACQUIRE);
-		Shell shell = shell(display, "白酒 FID 工作站 · 15组分 · 离线");
+		Shell shell = shell(display, "莱恩德气相色谱工作站 · " + BaijiuPlantStatus.NO_METHOD_LABEL + " · 离线");
 		try {
 			Composite left = column(shell, 280);
 			Composite right = column(shell, 760);
@@ -240,33 +240,22 @@ public class BaijiuWorkflowCards_UITest {
 
 	private static void assertCalibrateLayout(Display display) {
 
-		BaijiuPlantNav.activate(Section.QUANT, BaijiuPlantNav.targets(Section.QUANT).get(1));
-		Shell shell = shell(display, "定量结果 · 三步向导");
+		BaijiuPlantNav.activate(Section.QUANT);
+		Shell shell = shell(display, "结果");
 		try {
 			Composite left = column(shell, 320);
 			Composite right = column(shell, 760);
 			new BaijiuNavHomePart().create(left);
 			Composite body = BaijiuPageChrome.embed(right, Section.QUANT);
 			Label caption = new Label(body, SWT.WRAP | SWT.CENTER);
-			caption.setText("三步向导");
+			caption.setText("样品结果");
 			openAndGrow(display, shell);
 			int childWidth = BaijiuWorkflowMetrics.px(display, BaijiuWorkflowMetrics.CHILD_CARD_WIDTH);
 			int childHeight = BaijiuWorkflowMetrics.px(display, BaijiuWorkflowMetrics.CHILD_CARD_HEIGHT);
-			int navWidth = BaijiuWorkflowMetrics.px(display, BaijiuWorkflowMetrics.NAV_CARD_WIDTH);
 			List<BaijiuIconCard> children = cardsWithSize(left, childWidth, childHeight);
-			assertEquals(4, children.size());
-			assertTrue(childWidth < navWidth);
-			assertTrue(left.getClientArea().width > childWidth);
-			for(BaijiuIconCard card : children) {
-				assertEquals(new Point(childWidth, childHeight), card.getSize());
-				assertFalse(((GridData)card.getLayoutData()).grabExcessHorizontalSpace);
-			}
-			assertEquals("样品结果", children.get(0).cardText());
-			assertEquals("三步向导", children.get(1).cardText());
-			assertEquals("推荐积分", children.get(2).cardText());
-			assertEquals("QC 摘要（" + BaijiuPlantNav.LATER + "）", children.get(3).cardText());
+			assertEquals(0, children.size());
 			assertNoIconCards(right);
-			assertEquals("三步向导", caption.getText());
+			assertEquals("样品结果", caption.getText());
 			save(shell, "baijiu-workflow-calibrate.png");
 		} finally {
 			shell.dispose();
@@ -305,9 +294,7 @@ public class BaijiuWorkflowCards_UITest {
 			assertNoIconCards(report);
 			assertNoIconCards(qc);
 			assertNoIconCards(analysis);
-			assertEquals(1, labelsStarting(right, "当前已保存方法：").size());
-			assertEquals(1, labelsStarting(right, "内标：").size());
-			assertEquals(1, labelsEqual(right, "当前方法组分（本机 RT）").size());
+			assertEquals(0, labelsEqual(right, "演示三点（0.5/1.0/1.5）").size());
 			assertEquals(0, labelsEqual(right, "切换方法包").size());
 			assertEquals(0, labelsStarting(right, "当前方法包：").size());
 			assertTrue(BaijiuPlantStatus.skuAvailable(BaijiuPlantStatus.WORKING_SKU));

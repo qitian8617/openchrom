@@ -130,8 +130,9 @@ public class BaijiuPilotPackaging_1_Test {
 		Path product = locate("openchrom/products/net.openchrom.rcp.compilation.baijiu.product/openchrom.compilation.baijiu.product", "products/net.openchrom.rcp.compilation.baijiu.product/openchrom.compilation.baijiu.product");
 		assertNotNull(product, "dedicated Baijiu .product should exist");
 		String xml = Files.readString(product, StandardCharsets.UTF_8);
-		assertTrue(xml.contains("name=\"\u767d\u9152 FID \u5de5\u4f5c\u7ad9\""), xml);
-		assertTrue(xml.contains("-Dapplication.name=\u767d\u9152FID\u5de5\u4f5c\u7ad9"), xml);
+		assertTrue(xml.contains("name=\"\u83b1\u6069\u5fb7\u6c14\u76f8\u8272\u8c31\u5de5\u4f5c\u7ad9\""), xml);
+		assertTrue(xml.contains("-Dapplication.name=\u83b1\u6069\u5fb7\u6c14\u76f8\u8272\u8c31\u5de5\u4f5c\u7ad9"), xml);
+		assertFalse(xml.contains("name=\"\u767d\u9152 FID \u5de5\u4f5c\u7ad9\""), xml);
 		assertTrue(!xml.contains("-Dapplication.name=\u767d\u9152 FID"), xml);
 		assertLauncherArgsHaveNoUnquotedSpaces(xml, "vmArgs");
 		assertLauncherArgsHaveNoUnquotedSpaces(xml, "programArgs");
@@ -242,18 +243,20 @@ public class BaijiuPilotPackaging_1_Test {
 		int gcWindowIdx = shellFrag.indexOf("net.openchrom.rcp.compilation.baijiu.ui.window.gcConsole");
 		int chromHomeIdx = shellFrag.indexOf("net.openchrom.rcp.compilation.baijiu.ui.part.chromatogramHome");
 		assertTrue(navIdx > 0 && navIdx < leftSashIdx, "nav stack is the first plant sash child");
-		assertTrue(pagesIdx > leftSashIdx && pagesIdx < chromStackIdx, "task stack sits above the chromatogram host");
-		assertTrue(chromStackIdx > pagesIdx, "谱图/采集 stack is the lower sash child");
-		assertTrue(chromPhIdx > chromStackIdx, "chromatogram placeholder lives in the lower stack");
-		assertTrue(chromHomeIdx > chromStackIdx && chromHomeIdx < chromPhIdx, "empty-state Part is the first lower-stack child so cold start has a 谱图/采集 tab");
+		assertTrue(chromStackIdx > leftSashIdx && chromStackIdx < pagesIdx, "谱图/采集 is the primary upper area");
+		assertTrue(pagesIdx > chromStackIdx, "auxiliary pages sit under the chromatogram");
+		assertTrue(shellFrag.contains("containerData=\"7200\""), shellFrag);
+		assertTrue(shellFrag.contains("containerData=\"2800\""), shellFrag);
+		assertTrue(chromPhIdx > chromStackIdx && chromPhIdx < pagesIdx, "chromatogram placeholder lives in the upper stack");
+		assertTrue(chromHomeIdx > chromStackIdx && chromHomeIdx < chromPhIdx, "empty-state Part is the first chromatogram child so cold start shows 谱图/采集");
 		int workbenchHomeIdx = shellFrag.indexOf("net.openchrom.xxd.processor.supplier.baijiu.ui.part.workbench.plantHome");
 		int analysisHomeIdx = shellFrag.indexOf("net.openchrom.xxd.processor.supplier.baijiu.ui.part.analysis.plantHome");
 		int sequenceHomeIdx = shellFrag.indexOf("net.openchrom.xxd.processor.supplier.baijiu.ui.part.sequence.plantHome");
 		int acquireIdx = shellFrag.indexOf("net.openchrom.rcp.compilation.baijiu.ui.part.acquireHome");
-		assertTrue(acquireIdx > pagesIdx && acquireIdx < analysisHomeIdx, "连接与采集 is the first task page");
-		assertTrue(analysisHomeIdx > pagesIdx && analysisHomeIdx < chromStackIdx, "白酒分析 stays in the task stack");
-		assertTrue(sequenceHomeIdx > pagesIdx && sequenceHomeIdx < chromStackIdx, "进样序列 stays in the task stack");
-		assertTrue(workbenchHomeIdx > pagesIdx && workbenchHomeIdx < chromStackIdx, "plant workbench home lives in the task stack, not a right sidebar");
+		assertTrue(acquireIdx > pagesIdx && acquireIdx < analysisHomeIdx, "连接与采集 is the first auxiliary page");
+		assertTrue(analysisHomeIdx > pagesIdx && analysisHomeIdx > chromStackIdx, "样品结果 stays in the auxiliary stack");
+		assertTrue(sequenceHomeIdx > pagesIdx && sequenceHomeIdx > chromStackIdx, "进样序列 stays in the auxiliary stack");
+		assertTrue(workbenchHomeIdx > pagesIdx && workbenchHomeIdx > chromStackIdx, "plant workbench home lives in the auxiliary stack, not a right sidebar");
 		assertTrue(gcWindowIdx > 0 && gcWindowIdx < plantSashAt, "GC console is a TrimmedWindow, not a plant sash child");
 		assertTrue(shellFrag.contains("horizontal=\"true\""), shellFrag);
 		assertTrue(shellFrag.contains("%part.workbenchHome"), shellFrag);
@@ -268,7 +271,7 @@ public class BaijiuPilotPackaging_1_Test {
 		assertNotNull(chrome);
 		String chromeSrc = Files.readString(chrome, StandardCharsets.UTF_8);
 		assertTrue(chromeSrc.contains("CSD_EDITOR_PART_ID"), chromeSrc);
-		assertTrue(chromeSrc.contains("CHROME_EPOCH = 36"), chromeSrc);
+		assertTrue(chromeSrc.contains("CHROME_EPOCH = 38"), chromeSrc);
 		assertTrue(chromeSrc.contains("WINDOW_ICON_URI"), chromeSrc);
 		assertTrue(chromeSrc.contains("WINDOW_ICON_FILES"), chromeSrc);
 		assertTrue(chromeSrc.contains("isPlantWindowIconUri"), chromeSrc);
@@ -796,7 +799,8 @@ public class BaijiuPilotPackaging_1_Test {
 		assertNotNull(anaHomePart);
 		String anaHomeSrc = Files.readString(anaHomePart, StandardCharsets.UTF_8);
 		assertTrue(anaHomeSrc.contains("@PostConstruct"), anaHomeSrc);
-		assertTrue(anaHomeSrc.contains("createAnalysisShell"), anaHomeSrc);
+		assertTrue(anaHomeSrc.contains("createAnalysisPage"), anaHomeSrc);
+		assertTrue(anaHomeSrc.contains("CALIBRATE"), anaHomeSrc);
 		assertTrue(anaHomeSrc.contains("catch(Throwable"), anaHomeSrc);
 
 		Path wbHomePart = locate("openchrom/plugins/net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuWorkbenchHomePart.java", "plugins/net.openchrom.rcp.compilation.baijiu.ui/src/net/openchrom/rcp/compilation/baijiu/ui/parts/BaijiuWorkbenchHomePart.java");
@@ -1106,7 +1110,8 @@ public class BaijiuPilotPackaging_1_Test {
 		assertTrue(shellMenusSrc.contains("consolidateChartToolbar"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("setRedraw(false)"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("CHART_TOOLBAR_ROW"), shellMenusSrc);
-		assertTrue(shellMenusSrc.contains("CHART_TOOLBAR_SLOTS = 4"), shellMenusSrc);
+		assertTrue(shellMenusSrc.contains("CHART_TOOLBAR_SLOTS = 5"), shellMenusSrc);
+		assertTrue(shellMenusSrc.contains("createTraceModeButton"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("BaijiuChartToolbarIcons.apply"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("applyPlantChartButtonChrome"), shellMenusSrc);
 		assertTrue(shellMenusSrc.contains("rememberChartToolbarSlot"), shellMenusSrc);
@@ -1595,22 +1600,6 @@ public class BaijiuPilotPackaging_1_Test {
 	private static int s32(byte[] data, int offset) {
 
 		return ByteBuffer.wrap(data, offset, 4).order(ByteOrder.LITTLE_ENDIAN).getInt();
-	}
-
-	private static boolean containsBytes(byte[] haystack, byte[] needle) {
-
-		if(haystack == null || needle == null || haystack.length < needle.length) {
-			return false;
-		}
-		outer: for(int i = 0; i <= haystack.length - needle.length; i++) {
-			for(int j = 0; j < needle.length; j++) {
-				if(haystack[i + j] != needle[j]) {
-					continue outer;
-				}
-			}
-			return true;
-		}
-		return false;
 	}
 
 	private static void assertPlantPng(String relative, int size) throws Exception {

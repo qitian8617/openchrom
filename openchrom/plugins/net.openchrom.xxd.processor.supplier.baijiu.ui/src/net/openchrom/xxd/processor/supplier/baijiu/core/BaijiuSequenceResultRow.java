@@ -15,8 +15,6 @@ package net.openchrom.xxd.processor.supplier.baijiu.core;
  */
 public final class BaijiuSequenceResultRow {
 
-	public static final String GB_NOT_APPLICABLE = "不适用";
-
 	private final BaijiuSequenceVial vial;
 	private final BaijiuBatchRow batchRow;
 	private final String skipReason;
@@ -73,17 +71,6 @@ public final class BaijiuSequenceResultRow {
 	public Double concentrationOf(String compoundId) {
 
 		return batchRow == null ? null : batchRow.concentrationOf(compoundId);
-	}
-
-	public String getGbVerdict() {
-
-		if(vial == null || !vial.isSample()) {
-			return isQuantified() || !skipReason.isEmpty() ? GB_NOT_APPLICABLE : "";
-		}
-		if(batchRow == null) {
-			return "";
-		}
-		return batchRow.getGbVerdict();
 	}
 
 	public String getChromatogramPath() {

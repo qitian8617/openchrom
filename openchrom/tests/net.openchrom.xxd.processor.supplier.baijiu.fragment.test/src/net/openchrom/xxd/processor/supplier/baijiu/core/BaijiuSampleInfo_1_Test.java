@@ -32,7 +32,7 @@ public class BaijiuSampleInfo_1_Test {
 
 		BaijiuSampleInfo sample = new BaijiuSampleInfo();
 		assertTrue(sample.validate().stream().anyMatch(text -> text.contains("\u6837\u54c1\u7f16\u53f7")));
-		assertTrue(sample.validate().stream().anyMatch(text -> text.contains("\u9152\u7cbe\u5ea6")));
+		assertTrue(sample.validate().stream().noneMatch(text -> text.contains("\u9152\u7cbe\u5ea6")));
 		assertFalse(sample.hasBlockingErrors());
 		sample.setAbvPercent(120.0d);
 		assertTrue(sample.hasBlockingErrors());

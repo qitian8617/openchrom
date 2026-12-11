@@ -51,6 +51,8 @@ public final class BaijiuHomePanels {
 	public static final String CHROMATOGRAM_BRIDGE_TYPE = "net.openchrom.xxd.processor.supplier.baijiu.ui.ChromatogramBridge";
 	public static final String CHROMATOGRAM_EMPTY_TITLE = "谱图/采集";
 	public static final String CHROMATOGRAM_EMPTY_HINT = "尚未打开色谱图。点击「打开色谱图」或工具栏「打开谱图」打开谱图。";
+	/** Marks the launch pane so a later restore does not rebuild it. */
+	static final String BLANK_PANE = "baijiu.blankChromatogram";
 
 	private BaijiuHomePanels() {
 
@@ -138,6 +140,23 @@ public final class BaijiuHomePanels {
 				return;
 			}
 			newComposite(loadBundleClass(BAIJIU_BUNDLE_ID, SEQUENCE_COMPOSITE_TYPE), parent, SWT.NONE);
+			layout(parent);
+		} catch(Throwable t) {
+			showError(parent, t);
+		}
+	}
+
+	public static void createAnalysisPage(Composite parent, Object partService, String page) {
+
+		try {
+			prepare(parent);
+			Class<?> shellType = loadBundleClass(BAIJIU_BUNDLE_ID, ANALYSIS_SHELL_TYPE);
+			Object selection = resolveChromatogramSelection(partService);
+			Method createIn = findCreateIn(shellType, 4);
+			if(createIn == null) {
+				throw new IllegalStateException("未找到按页嵌入的分析方法。");
+			}
+			createIn.invoke(null, parent, selection, partService, page);
 			layout(parent);
 		} catch(Throwable t) {
 			showError(parent, t);
@@ -263,9 +282,12 @@ public final class BaijiuHomePanels {
 	}
 
 	/**
+	 * Launch and “no file open” stay a blank pane. Axes and grid appear only
+	 * after a chromatogram file is opened or acquisition starts. Does not
+	 * paint {@link #CHROMATOGRAM_EMPTY_HINT}.
+	 *
 	 * @param hostProvidesTitle
-	 *            the sash / part title already says {@link #CHROMATOGRAM_EMPTY_TITLE},
-	 *            so the body must not repeat it
+	 *            retained for callers; the body is blank either way
 	 */
 	public static void createChromatogramEmptyState(Composite parent, boolean hostProvidesTitle) {
 
@@ -273,21 +295,45 @@ public final class BaijiuHomePanels {
 			return;
 		}
 		try {
-			disposeChildren(parent);
-			GridLayout grid = new GridLayout(1, false);
-			grid.marginWidth = 12;
-			grid.marginHeight = 10;
-			parent.setLayout(grid);
-			Label title = null;
+			showEmptyChromatogramFrame(parent);
 			if(!hostProvidesTitle) {
-				title = wrapLabel(parent, CHROMATOGRAM_EMPTY_TITLE, false);
+				layout(parent);
 			}
-			Label hint = wrapLabel(parent, CHROMATOGRAM_EMPTY_HINT, true);
-			applyEmptyStateColors(parent, title, hint);
-			layout(parent);
 		} catch(Throwable t) {
 			showError(parent, t);
 		}
+	}
+
+	/**
+	 * Clean white area. No axis titles, ticks, or grid. If that pane is
+	 * already showing, leave it so a later restore does not flash a plot.
+	 */
+	static void showEmptyChromatogramFrame(Composite parent) {
+
+		if(parent == null || parent.isDisposed() || hasBlankPane(parent)) {
+			return;
+		}
+		disposeChildren(parent);
+		parent.setLayout(new FillLayout());
+		parent.setBackground(parent.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		Composite blank = new Composite(parent, SWT.NONE);
+		blank.setData(BLANK_PANE, Boolean.TRUE);
+		blank.setBackground(parent.getBackground());
+		layout(parent);
+	}
+
+	private static boolean hasBlankPane(Composite parent) {
+
+		Control[] children = parent.getChildren();
+		if(children == null) {
+			return false;
+		}
+		for(Control child : children) {
+			if(child != null && !child.isDisposed() && Boolean.TRUE.equals(child.getData(BLANK_PANE))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -605,25 +651,4 @@ public final class BaijiuHomePanels {
 		}
 	}
 
-	private static void applyEmptyStateColors(Composite parent, Label... labels) {
-
-		Display display = parent.getDisplay();
-		if(display == null || display.isDisposed()) {
-			return;
-		}
-		parent.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
-		if(labels == null) {
-			return;
-		}
-		for(Label label : labels) {
-			if(label != null && !label.isDisposed()) {
-				label.setForeground(display.getSystemColor(SWT.COLOR_WIDGET_FOREGROUND));
-				label.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
-				Composite host = label.getParent();
-				if(host != null && host != parent && !host.isDisposed()) {
-					host.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
-				}
-			}
-		}
-	}
 }

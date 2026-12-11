@@ -33,6 +33,7 @@ public class BaijiuBatchEngine_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		ChromatogramCSD one = chromatogram("LD-A", 180.0d);
 		ChromatogramCSD two = chromatogram("LD-B", 180.0d);
 		BaijiuSampleInfo template = new BaijiuSampleInfo();
@@ -42,11 +43,10 @@ public class BaijiuBatchEngine_1_Test {
 		assertEquals(2, rows.size());
 		assertTrue(rows.get(0).isSuccess(), rows.get(0).getMessage());
 		assertEquals(0.180d, rows.get(0).concentrationOf("methanol"), 1.0e-6d);
-		assertEquals("\u5408\u683c", rows.get(0).getGbVerdict());
 		String csv = BaijiuBatchEngine.toMatrixCsv(rows, settings);
 		assertTrue(csv.contains("\u7532\u9187"));
 		assertTrue(csv.contains("0.1800"));
-		assertTrue(csv.contains("GB 2757"));
+		assertFalse(csv.contains("GB 2757"));
 	}
 
 	@Test

@@ -133,13 +133,13 @@ public final class BaijiuSequenceResultsEngine {
 
 		StringBuilder csv = new StringBuilder();
 		csv.append("序号,类型,编号,名称,状态,谱图路径");
-		for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+		for(BaijiuCompound compound : settings == null ? java.util.List.<BaijiuCompound>of() : settings.components()) {
 			if(!BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 				continue;
 			}
 			csv.append(',').append(quote(settings == null ? compound.getName() : settings.displayName(compound)));
 		}
-		csv.append(',').append("GB 2757").append(',').append("备注").append('\n');
+		csv.append(',').append("备注").append('\n');
 		if(rows == null) {
 			return csv.toString();
 		}
@@ -151,7 +151,7 @@ public final class BaijiuSequenceResultsEngine {
 			csv.append(',').append(quote(vial == null ? "" : vial.getSampleName()));
 			csv.append(',').append(quote(vial == null ? "" : vial.getStatusLabel()));
 			csv.append(',').append(quote(row.getChromatogramPath()));
-			for(BaijiuCompound compound : BaijiuCatalog.compounds()) {
+			for(BaijiuCompound compound : settings == null ? java.util.List.<BaijiuCompound>of() : settings.components()) {
 				if(!BaijiuBatchEngine.includeBatchColumn(settings, compound)) {
 					continue;
 				}
@@ -161,7 +161,6 @@ public final class BaijiuSequenceResultsEngine {
 					csv.append(String.format(Locale.US, "%.4f", value));
 				}
 			}
-			csv.append(',').append(quote(row.getGbVerdict()));
 			csv.append(',').append(quote(row.getRemark())).append('\n');
 		}
 		return csv.toString();

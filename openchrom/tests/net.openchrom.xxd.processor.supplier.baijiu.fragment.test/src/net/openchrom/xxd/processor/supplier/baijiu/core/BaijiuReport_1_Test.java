@@ -46,9 +46,7 @@ public class BaijiuReport_1_Test {
 		assertTrue(html.contains("\u6f14\u793a\u6279"));
 		assertTrue(html.contains(BaijiuReportSupport.SECTION_METHOD));
 		assertTrue(html.contains(settings.getColumnSummary()) || html.contains("XP"));
-		assertTrue(html.contains("GB 2757"));
-		assertTrue(html.contains("\u5408\u683c"));
-		assertTrue(html.contains("\u6298\u7b97") || html.contains("100%vol"));
+		assertFalse(html.contains("GB 2757"));
 		assertTrue(html.contains("\u53e6\u5b58\u4e3a PDF"));
 		assertTrue(html.contains("svg") || html.contains(BaijiuReportSupport.SECTION_CHROMATOGRAM));
 	}
@@ -61,10 +59,12 @@ public class BaijiuReport_1_Test {
 		BaijiuAnalysisResult result = quantifyDemo(sample);
 		String html = BaijiuReportHtml.render(sample, settings, result, "2026-09-16 10:00");
 		assertTrue(html.contains(BaijiuReportSupport.SAMPLE_NO));
+		assertEquals("\u6837\u54c1\u540d\u79f0", BaijiuReportSupport.LIQUOR_NAME);
 		assertTrue(html.contains(BaijiuReportSupport.LIQUOR_NAME));
 		assertTrue(html.contains(BaijiuReportSupport.BATCH_NO));
-		assertTrue(html.contains(BaijiuReportSupport.AROMA));
-		assertTrue(html.contains(BaijiuReportSupport.ABV));
+		assertFalse(html.contains("\u9152\u540d"));
+		assertFalse(html.contains("\u9152\u7cbe\u5ea6"));
+		assertFalse(html.contains("\u9999\u578b"));
 		assertTrue(html.contains(BaijiuReportSupport.RAW_MATERIAL));
 		assertTrue(html.contains(BaijiuReportSupport.ANALYST));
 		assertTrue(html.contains(BaijiuReportSupport.ANALYSIS_DATE));
@@ -80,18 +80,16 @@ public class BaijiuReport_1_Test {
 		assertTrue(html.contains(BaijiuTerms.PEAK_AREA));
 		assertTrue(html.contains(BaijiuTerms.RESPONSE_FACTOR));
 		assertTrue(html.contains(BaijiuTerms.CONCENTRATION));
-		assertTrue(html.contains(BaijiuTerms.OVER_LIMIT));
+		assertFalse(html.contains(BaijiuTerms.OVER_LIMIT));
 		assertTrue(html.contains(BaijiuReportSupport.REMARK));
 		assertTrue(html.contains(BaijiuReportSupport.SECTION_CHROMATOGRAM));
 		assertTrue(html.contains("<svg"));
 		assertTrue(html.contains(BaijiuReportSupport.SECTION_OPERATOR));
 		assertTrue(html.contains(BaijiuReportSupport.GENERATED_AT));
 		assertTrue(html.contains("2026-09-16 10:00"));
-		assertTrue(html.contains(BaijiuReportSupport.DISCLAIMER_ZH));
-		assertTrue(html.contains(BaijiuReportSupport.DISCLAIMER_EN));
-		assertTrue(html.contains(BaijiuTerms.PASS));
-		assertTrue(html.contains(BaijiuTerms.FAIL));
-		assertTrue(html.contains(BaijiuTerms.UNJUDGED));
+		assertFalse(html.contains("GB 2757"));
+		assertFalse(html.contains(BaijiuReportSupport.DISCLAIMER_ZH));
+		assertTrue(html.contains(BaijiuTerms.ISTD_STOCK));
 		assertFalse(html.contains("\u8272\u8c31\u67f1"));
 	}
 
@@ -102,7 +100,7 @@ public class BaijiuReport_1_Test {
 		String csv = BaijiuReportExport.toCsv(demoSample(), BaijiuMethodSettings.defaultNongxiangFid(), result, "2026-09-16 10:00");
 		assertTrue(csv.contains("\u7532\u9187"));
 		assertTrue(csv.contains("0.1800"));
-		assertTrue(csv.contains("\u5408\u683c"));
+		assertFalse(csv.contains("GB 2757"));
 		assertTrue(csv.contains(BaijiuTerms.PEAK_AREA));
 	}
 
@@ -111,14 +109,17 @@ public class BaijiuReport_1_Test {
 
 		String csv = BaijiuReportExport.toCsv(demoSample(), BaijiuMethodSettings.defaultNongxiangFid(), quantifyDemo(demoSample()), "2026-09-16 10:00");
 		String header = csv.split("\n")[0];
-		for(String column : BaijiuReportSupport.csvHeaders()) {
+		for(String column : BaijiuReportSupport.csvHeaders(BaijiuMethodSettings.defaultNongxiangFid())) {
 			assertTrue(header.contains(column), column);
 		}
 		assertTrue(csv.contains("\u6f14\u793a"));
 		assertTrue(csv.contains("2026-09-16"));
 		assertTrue(csv.contains("2026-09-16 10:00"));
-		assertTrue(csv.contains(BaijiuReportSupport.DISCLAIMER_ZH));
-		assertTrue(csv.contains(BaijiuTerms.OVER_LIMIT));
+		assertTrue(csv.contains("\u6837\u54c1\u540d\u79f0"));
+		assertFalse(csv.contains("\u9152\u540d"));
+		assertFalse(csv.contains("\u9152\u7cbe\u5ea6"));
+		assertFalse(csv.contains(BaijiuReportSupport.DISCLAIMER_ZH));
+		assertFalse(csv.contains("GB 2757"));
 	}
 
 	@Test
@@ -149,22 +150,20 @@ public class BaijiuReport_1_Test {
 	public void chromatogramSectionStaysVisibleWithoutScans() {
 
 		BaijiuQuantRow row = new BaijiuQuantRow(BaijiuCatalog.byId(BaijiuCatalog.METHANOL_ID), null, 2.718d, 2.718d, 180.0d, 0.4718d, 1.0d, 0.18d, "");
-		Gb2757Result gb = Gb2757Judge.judge(0.18d, 52.0d, BaijiuRawMaterial.GRAIN, BaijiuMethodSettings.defaultNongxiangFid());
-		BaijiuAnalysisResult result = new BaijiuAnalysisResult(true, "ok", List.of(row), gb, null, 1.6d, List.of());
+		BaijiuAnalysisResult result = new BaijiuAnalysisResult(true, "ok", List.of(row), null, 1.6d, List.of());
 		String html = BaijiuReportHtml.render(demoSample(), BaijiuMethodSettings.defaultNongxiangFid(), result);
 		assertTrue(html.contains(BaijiuReportSupport.SECTION_CHROMATOGRAM));
 		assertTrue(html.contains(BaijiuReportSupport.CHROMATOGRAM_MISSING));
-		assertTrue(html.contains(BaijiuTerms.UNJUDGED) || html.contains(gb.getVerdictLabel()));
+		assertFalse(html.contains("GB 2757"));
 	}
 
 	@Test
 	public void unjudgedMethanolDoesNotRenderAsNotDetected() {
 
 		BaijiuQuantRow row = new BaijiuQuantRow(BaijiuCatalog.byId(BaijiuCatalog.METHANOL_ID), null, 2.718d, Double.NaN, 0.0d, 0.4718d, 1.0d, null, "\u672a\u5339\u914d");
-		Gb2757Result gb = Gb2757Judge.judge(null, 52.0d, BaijiuRawMaterial.GRAIN, BaijiuMethodSettings.defaultNongxiangFid());
-		BaijiuAnalysisResult result = new BaijiuAnalysisResult(true, "ok", List.of(row), gb, null, 1.6d, List.of());
+		BaijiuAnalysisResult result = new BaijiuAnalysisResult(true, "ok", List.of(row), null, 1.6d, List.of());
 		String html = BaijiuReportHtml.render(demoSample(), BaijiuMethodSettings.defaultNongxiangFid(), result);
-		assertTrue(html.contains(BaijiuTerms.UNJUDGED));
+		assertFalse(html.contains("GB 2757"));
 		assertFalse(html.contains("<td>\u672a\u68c0\u51fa</td>"));
 	}
 
@@ -214,6 +213,52 @@ public class BaijiuReport_1_Test {
 	}
 
 	@Test
+	public void externalStandardReportOmitsGbAndIstdFields() {
+
+		BaijiuMethodSettings settings = BaijiuMethodSettings.blank();
+		settings.setMethodName("\u901a\u7528\u65b9\u6cd5");
+		BaijiuCompound alpha = settings.addComponent("Alpha", 2.718d, 0.15d, true);
+		settings.getResponseFactors().put(alpha.getId(), 0.01d);
+		BaijiuSampleInfo sample = new BaijiuSampleInfo();
+		sample.setSampleNo("S-1");
+		sample.setLiquorName("\u6837\u54c1\u7532");
+		sample.setBatchNo("B-1");
+		BaijiuAnalysisResult result = BaijiuAnalysisEngine.quantify(demoChromatogram(), sample, settings);
+		assertTrue(result.isSuccess(), result.getMessage());
+		assertEquals(1.8d, rowConcentration(result, alpha.getId()), 1.0e-9d);
+		String html = BaijiuReportHtml.render(sample, settings, result, "2026-12-07 09:00");
+		assertTrue(html.contains(BaijiuReportSupport.SECTION_SAMPLE));
+		assertTrue(html.contains("S-1"));
+		assertTrue(html.contains(BaijiuReportSupport.SECTION_RESULTS));
+		assertTrue(html.contains("Alpha"));
+		assertTrue(html.contains("1.8000"));
+		assertTrue(html.contains(BaijiuReportSupport.SECTION_CHROMATOGRAM));
+		assertTrue(html.contains("<svg"));
+		assertFalse(html.contains("GB 2757"));
+		assertFalse(html.contains("\u9999\u578b"));
+		assertFalse(html.contains(BaijiuTerms.ISTD_STOCK));
+		assertFalse(html.contains(BaijiuReportSupport.SPIKE));
+		assertFalse(html.contains(BaijiuReportSupport.INJECTED_ISTD));
+		String csv = BaijiuReportExport.toCsv(sample, settings, result, "2026-12-07 09:00");
+		assertFalse(csv.contains("GB 2757"));
+		assertFalse(csv.contains(BaijiuReportSupport.SPIKE));
+		String istdHtml = BaijiuReportHtml.render(demoSample(), BaijiuMethodSettings.defaultNongxiangFid(), result, "2026-12-07 09:00");
+		assertTrue(istdHtml.contains(BaijiuTerms.ISTD_STOCK));
+		assertTrue(istdHtml.contains(BaijiuReportSupport.SPIKE));
+		assertFalse(istdHtml.contains("GB 2757"));
+	}
+
+	private static double rowConcentration(BaijiuAnalysisResult result, String id) {
+
+		for(BaijiuQuantRow row : result.getRows()) {
+			if(row.getCompound().getId().equals(id) && row.getConcentrationGL() != null) {
+				return row.getConcentrationGL();
+			}
+		}
+		return Double.NaN;
+	}
+
+	@Test
 	public void csvTextCannotBecomeAnExcelFormula() {
 
 		BaijiuSampleInfo sample = demoSample();
@@ -252,6 +297,7 @@ public class BaijiuReport_1_Test {
 
 		BaijiuMethodSettings settings = BaijiuMethodSettings.defaultNongxiangFid();
 		settings.getResponseFactors().put("methanol", 1.0d);
+		BaijiuQuantFixtures.seedUnitResponseFactors(settings);
 		return settings;
 	}
 

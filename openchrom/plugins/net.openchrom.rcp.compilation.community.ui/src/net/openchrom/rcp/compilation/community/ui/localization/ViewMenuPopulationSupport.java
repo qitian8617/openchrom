@@ -119,7 +119,7 @@ public class ViewMenuPopulationSupport {
 
 	private static volatile boolean editorListenerInstalled;
 
-	private static final EventHandler VIEW_MENU_REFRESH_HANDLER = event -> refreshViewMenu();
+	private static final EventHandler VIEW_MENU_REFRESH_HANDLER = _ -> refreshViewMenu();
 
 
 

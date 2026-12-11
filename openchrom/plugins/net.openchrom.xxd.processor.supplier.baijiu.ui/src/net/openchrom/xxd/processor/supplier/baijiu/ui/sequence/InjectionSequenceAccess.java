@@ -55,6 +55,6 @@ public final class InjectionSequenceAccess {
 
 	public static String missingMessage() {
 
-		return "未安装或未启用气相色谱控制台，无法编排进样序列。请安装/启用「气相色谱控制台」（" + TEMPERATURE_BUNDLE_ID + "）。白酒分析不受影响。";
+		return "未安装或未启用气相色谱控制台，无法编排进样序列。请安装/启用「气相色谱控制台」（" + TEMPERATURE_BUNDLE_ID + "）。结果页不受影响。";
 	}
 }

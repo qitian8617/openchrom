@@ -51,6 +51,8 @@ public class RealtimeAcquisitionSave_1_Test {
 		assertTrue(editorSrc.contains("SAVED_FILE_KEY"), editorSrc);
 		assertTrue(editorSrc.contains("savedEditorLabel"), editorSrc);
 		assertTrue(editorSrc.contains("syncExec"), "rebind live editor before notifySaved/handoff");
+		assertFalse(editorSrc.contains("forceActive"), "live open must not pull this window in front of other programs");
+		assertFalse(editorSrc.contains("1500, 3000"), "opening a file must not restyle the chart on a timer loop");
 		assertTrue(editorSrc.contains("replaceWithFileEditorOnUi"), "edge case: open saved file when no live editor");
 		assertTrue(editorSrc.contains("MPart existing = findOpenedPart(chromatogram)"), editorSrc);
 		assertFalse(editorSrc.contains("removePart(livePart)"), "must not close the live editor to swap in a file tab");
@@ -64,12 +66,28 @@ public class RealtimeAcquisitionSave_1_Test {
 		assertTrue(notifierSrc.contains("liveEditorLabel"), notifierSrc);
 		assertTrue(notifierSrc.contains("ExtendedChromatogramUI"), notifierSrc);
 		assertTrue(notifierSrc.contains("extractCsdSelectionFromWidget"), notifierSrc);
-		assertTrue(notifierSrc.contains("updateEditor(findOpenedPart(chromatogram))"), notifierSrc);
-		assertTrue(notifierSrc.contains("updateEditor(part, null)"), notifierSrc);
-		assertTrue(notifierSrc.contains("updateEditor(part, selection)"), notifierSrc);
-		assertTrue(notifierSrc.contains("xAxis.setRange(new org.eclipse.swtchart.Range(selection.getStartRetentionTime(), selection.getStopRetentionTime()))"), notifierSrc);
-		assertTrue(notifierSrc.contains("yAxis.setRange(new org.eclipse.swtchart.Range(selection.getStartAbundance(), selection.getStopAbundance()))"), notifierSrc);
+		assertTrue(notifierSrc.contains("updateEditor(findOpenedPart(chromatogram), activeSelection, false)"), notifierSrc);
+		assertTrue(notifierSrc.contains("updateEditor(findOpenedPart(chromatogram), selection, true)"), notifierSrc);
+		assertTrue(notifierSrc.contains("finishFinalUpdate(chromatogram, planned)"), notifierSrc);
+		assertTrue(notifierSrc.contains("AcquisitionDisplayPlan.activeStopMs()"), notifierSrc);
+		assertTrue(notifierSrc.contains("AcquisitionDisplayPlan.stopMsFor(chromatogram)"), notifierSrc);
+		assertTrue(notifierSrc.contains("assignRange(xAxis, display.xStart(), display.xStop())"), notifierSrc);
+		assertTrue(notifierSrc.contains("assignRange(yAxis, display.yMin(), display.yMax())"), notifierSrc);
+		assertTrue(notifierSrc.contains("chart.adjustSecondaryXAxes()"), notifierSrc);
+		assertTrue(notifierSrc.contains("chart.adjustSecondaryYAxes()"), notifierSrc);
+		assertTrue(notifierSrc.contains("/ MS_PER_MINUTE"), notifierSrc);
+		assertFalse(notifierSrc.contains("chart.setRange(IExtendedChart.X_AXIS"), "chart.setRange clamps X to the last scan");
+		assertTrue(notifierSrc.contains("setDrawAxisLine(false)"), notifierSrc);
+		assertTrue(notifierSrc.contains("addCustomPaintListener("), notifierSrc);
+		assertTrue(notifierSrc.contains("drawLine(0, 0, 0, size.y - 1)"), notifierSrc);
+		assertTrue(notifierSrc.contains("suspendUpdate(true)"), notifierSrc);
+		assertFalse(notifierSrc.contains("getDeclaredField(\"suspendUpdate\")"), "use Chart.suspendUpdate, not the editor's private field");
+		assertTrue(notifierSrc.contains("setRanges(startRetentionTime, stopRetentionTime, minSignal, maxSignal, false)"), notifierSrc);
 		assertFalse(notifierSrc.contains("chart.setRange(IExtendedChart.Y_AXIS"), "Do not refit the acquisition range to the raw signal maximum");
+		assertTrue(notifierSrc.contains("hideRelativeIntensityAxis"), notifierSrc);
+		assertTrue(notifierSrc.contains("isSeriesExtent"), notifierSrc);
+		assertTrue(notifierSrc.contains("updateLayout()"), notifierSrc);
+		assertTrue(notifierSrc.contains("reapplyDisplayRangeLater"), notifierSrc);
 		assertFalse(notifierSrc.contains("ACQ_DEBUG"), "No temporary diagnostics in the delivered notifier");
 		int updateAt = notifierSrc.indexOf("editor.update();");
 		int rangeAt = notifierSrc.indexOf("applyChartRange(editor", updateAt);
@@ -135,10 +153,12 @@ public class RealtimeAcquisitionSave_1_Test {
 		assertTrue(chinese.contains("96"), chinese);
 		assertTrue(chinese.contains("9.5"), chinese);
 		assertTrue(chinese.contains("0.100"), chinese);
+		assertTrue(chinese.contains("pA"), chinese);
+		assertFalse(chinese.contains("mV"), chinese);
 		String english = AcquisitionMessages.liveStatus(96, 9500, 0.1f, false);
 		assertTrue(english.contains("Points: 96"), english);
 		assertTrue(english.contains("Time: 9.5"), english);
-		assertTrue(english.contains("Signal: 0.100"), english);
+		assertTrue(english.contains("Signal: 0.100 pA"), english);
 	}
 
 	@Test
