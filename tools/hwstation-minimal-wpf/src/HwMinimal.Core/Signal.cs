@@ -118,14 +118,10 @@ public static class ForwardGate
 {
     public static bool Allows(HwFrequenceParse parse, bool acceptedLimits, out string reason)
     {
+        _ = acceptedLimits;
         if (!parse.SyntaxOk || !parse.CompatibleWith100Ms)
         {
             reason = parse.Detail;
-            return false;
-        }
-        if (!acceptedLimits)
-        {
-            reason = "尚未确认已知晓单位和新鲜度限制。不能转发。";
             return false;
         }
         reason = parse.Detail;

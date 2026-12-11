@@ -232,7 +232,7 @@
                   </Border>
                 </Grid>
                 <DockPanel Margin="4,4,0,0">
-                  <Border DockPanel.Dock="Right" Padding="6,1" BorderBrush="#8A1C1C" BorderThickness="1" Background="#F8ECEC" VerticalAlignment="Center">
+                  <Border DockPanel.Dock="Right" Padding="6,1" BorderBrush="#8A1C1C" BorderThickness="1" Background="#F8ECEC" VerticalAlignment="Center" Visibility="Collapsed">
                     <TextBlock FontSize="12" Foreground="#8A1C1C" local:Loc.Zh="未验证新鲜度" local:Loc.En="Freshness unverified" Text="未验证新鲜度"/>
                   </Border>
                   <TextBlock FontSize="12" Foreground="#7E8C9E" VerticalAlignment="Center" local:Loc.Zh="版本: CtrlPanel" local:Loc.En="Version: CtrlPanel" Text="版本: CtrlPanel"/>
@@ -788,7 +788,7 @@
                         <Button local:Loc.Zh="断开" local:Loc.En="Disconnect" Content="断开" Width="100" Height="36" Margin="0,0,16,0" Click="Disconnect_Click"/>
                         <Button x:Name="ScanButton" local:Loc.Zh="扫描" local:Loc.En="Scan" Content="扫描" Width="100" Height="36" Foreground="#FFFFFF" Background="#3D638A" BorderThickness="0" Click="Scan_Click"/>
                       </StackPanel>
-                      <CheckBox x:Name="AcceptBox" Margin="0,12,0,0" FontSize="14" local:Loc.Zh="已知晓，开始分析不再询问" local:Loc.En="Acknowledged. Start analysis will not ask again." Content="已知晓，开始分析不再询问"/>
+                      <CheckBox x:Name="AcceptBox" Margin="0,12,0,0" FontSize="14" Visibility="Collapsed" local:Loc.Zh="已知晓，开始分析不再询问" local:Loc.En="Acknowledged. Start analysis will not ask again." Content="已知晓，开始分析不再询问"/>
                       <TextBlock x:Name="CommStatus" Margin="0,12,0,0" FontSize="12" Foreground="#7E8C9E" TextWrapping="Wrap"/>
                     </StackPanel>
                   </Border>

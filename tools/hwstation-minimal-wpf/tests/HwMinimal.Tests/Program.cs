@@ -105,7 +105,7 @@ HwFrequenceParse tenTwenty = HwFrequence.Parse("10,20\n");
 Check(twenty.SyntaxOk && twenty.FileRuleOk && !twenty.CompatibleWith100Ms, "20,20 mismatch");
 Check(ten.CompatibleWith100Ms && ForwardGate.Allows(ten, true, out _), "10,10 allows");
 Check(tenTwenty.CompatibleWith100Ms, "10,20 is also 100 ms");
-Check(!ForwardGate.Allows(ten, false, out _), "limits must be accepted");
+Check(ForwardGate.Allows(ten, false, out _), "freshness acknowledgement does not block forwarding");
 Check(!ForwardGate.Allows(twenty, true, out string blocked) && blocked.Contains("50", StringComparison.Ordinal), "20,20 block text");
 
 string examplePath = Path.Combine(AppContext.BaseDirectory, "examples", "HWFrequence.proposed-10-10.txt");
@@ -176,7 +176,7 @@ var stopped = TempCards.Describe(TempCards.Role.Detector, "{\"actual\":\"23.717\
 var inletStopped = TempCards.Describe(TempCards.Role.Inlet, "{\"actual\":\"23.62\",\"setpoint\":\"0\"}", false);
 var ovenStopped = TempCards.Describe(TempCards.Role.Oven, "{\"actual\":\"24.087\",\"setpoint\":\"50\"}", false);
 var unreadCard = TempCards.Describe(TempCards.Role.Detector, "", null);
-Check(stopped.Actual == "23.7 \u2103" && stopped.Setpoint == "\u8bbe\u5b9a\u2103 0.0" && stopped.Status.Contains("\u505c\u6b62\u6052\u6e29", StringComparison.Ordinal), "actual is one decimal and heat off says stopped");
+Check(stopped.Actual == "23.7 \u2103" && stopped.Setpoint == "\u8bbe\u5b9a\u2103 \u2014" && inletStopped.Setpoint == "\u8bbe\u5b9a\u2103 \u2014" && ovenStopped.Setpoint == "\u8bbe\u5b9a\u2103 50.0" && stopped.Status.Contains("\u505c\u6b62\u6052\u6e29", StringComparison.Ordinal), "actual is one decimal and a zero inlet or detector target stays blank");
 Check(unreadCard.Actual == "\u2014" && unreadCard.Setpoint == "\u8bbe\u5b9a\u2103 \u2014" && unreadCard.Status == "\u72b6\u6001\u672a\u77e5", "unread temperature is a dash");
 Check(stopped.Fill == "#FFF7E8" && stopped.Stroke == "#D68910" && inletStopped.Fill == "#EEF6FB" && inletStopped.Stroke == "#5A9BC8" && ovenStopped.Fill == "#EEF6FB" && ovenStopped.Stroke == "#5A9BC8", "idle cards use the Android role colors");
 Check(SchematicLayout.PipesClearCards(), "pipes stay outside the temperature cards");
@@ -210,6 +210,9 @@ File.WriteAllText(Path.Combine(dir, "HWFrequence.txt"), "10,10\n");
 string beforeFreq = File.ReadAllText(Path.Combine(dir, "HWFrequence.txt"));
 DailyPrepResult ready = DailyPrep.Evaluate(loaded, true, beforeFreq, Path.Combine(dir, "missing.dll"));
 Check(!ready.Ok && ready.Detail.Contains("缺少", StringComparison.Ordinal), "missing dll blocks");
+var unacked = new PanelSettings { Host = "192.168.1.30", Port = 8234, HwHome = dir };
+DailyPrepResult noRisk = DailyPrep.Evaluate(unacked, true, "10,10\n", Path.Combine(dir, "missing.dll"));
+Check(!noRisk.Ok && noRisk.Detail.Contains("缺少", StringComparison.Ordinal) && !noRisk.Detail.Contains("新鲜度", StringComparison.Ordinal), "freshness acknowledgement does not block start");
 Check(File.ReadAllText(Path.Combine(dir, "HWFrequence.txt")) == beforeFreq, "prep does not rewrite frequence");
 File.WriteAllText(Path.Combine(dir, "HWFrequence.txt"), "20,20\n");
 DailyPrepResult mismatch = DailyPrep.Evaluate(loaded, true, "20,20\n", Path.Combine(dir, "missing.dll"));

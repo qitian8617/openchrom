@@ -55,6 +55,10 @@ public static class TempCards
         json ??= "";
         double? actual = Number(json, "actual");
         double? setpoint = Number(json, "setpoint");
+        if (role != Role.Oven && setpoint is 0)
+        {
+            setpoint = null;
+        }
         bool fault = Fault(json);
         string status;
         string statusColor;

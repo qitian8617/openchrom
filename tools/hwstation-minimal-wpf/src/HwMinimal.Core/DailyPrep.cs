@@ -195,10 +195,6 @@ public static class DailyPrep
 {
     public static DailyPrepResult Evaluate(PanelSettings settings, bool frequenceFileExists, string? frequenceText, string? dllPath)
     {
-        if (!settings.RiskAcknowledged)
-        {
-            return new DailyPrepResult(false, default, "", "尚未记录单位和新鲜度确认。请在设置里确认一次。风险说明仍会一直显示，未开始分析。");
-        }
         if (string.IsNullOrWhiteSpace(settings.Host) || settings.Port is < 1 or > 65535)
         {
             return new DailyPrepResult(false, default, "", "保存的主机或端口无效，未连接。");

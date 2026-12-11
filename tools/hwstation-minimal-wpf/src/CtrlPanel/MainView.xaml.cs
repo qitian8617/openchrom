@@ -31,6 +31,8 @@ public partial class MainView : UserControl
     private bool? _valveOpen;
     private bool _igniting;
     private bool _deviceAcq;
+    private string _inletDeviceSet = "";
+    private string _detectorDeviceSet = "";
     private bool _fanSpin;
     private bool _gasOk;
     private bool _settingsUnlocked;
@@ -304,6 +306,10 @@ public partial class MainView : UserControl
 
     private void SetStatus(string zh, string? en = null)
     {
+        if (zh.Contains('{') || zh.Contains("READ_", StringComparison.Ordinal) || zh.Contains("WRITE_", StringComparison.Ordinal) || zh.Contains("GCWS", StringComparison.Ordinal))
+        {
+            return;
+        }
         _statusZh = zh;
         _statusEn = en ?? Loc.EnOf(zh);
         ShowStatusLine();
@@ -650,7 +656,7 @@ public partial class MainView : UserControl
             await ConnectAsync(_settings.Host, _settings.Port, cts);
         }
         _link?.RequestStartAnalysis(prep.Frequence, true);
-        Note("已按保存的地址请求开始分析。先等设备确认和第一个真实点，再通知 HW 取数。");
+        Note("已请求开始分析。设备确认后通知 HW 绘图，再转发真实点。");
     }
 
     private void SaveSettings_Click(object sender, RoutedEventArgs e)
@@ -761,6 +767,8 @@ public partial class MainView : UserControl
         DetPageStatus.Foreground = Brushes.White;
         ((Border)DetPageStatus.Parent).Background = Freeze(detectorFace.StatusColor);
         PaintTemp(OvenBorder, OvenActual, OvenSet, OvenStatus, TempCards.Describe(TempCards.Role.Oven, oven, _heatConfirmed));
+        ShowDeviceSet(InletSet, ref _inletDeviceSet, inlet);
+        ShowDeviceSet(DetSet, ref _detectorDeviceSet, detector);
         if (JsonFields.TryNumber(oven, "fan", out double fan))
         {
             _fanSpin = fan != 0;
@@ -829,6 +837,20 @@ public partial class MainView : UserControl
         status.Foreground = Freeze(face.StatusColor);
         card.Background = Freeze(face.Fill);
         card.BorderBrush = Freeze(face.Stroke);
+    }
+
+    private static void ShowDeviceSet(TextBox box, ref string remembered, string json)
+    {
+        if (!JsonFields.TryNumber(json, "setpoint", out double set) || set <= 0 || !double.IsFinite(set))
+        {
+            return;
+        }
+        string text = set.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        if (string.IsNullOrWhiteSpace(box.Text) || box.Text.Trim() == remembered)
+        {
+            box.Text = text;
+        }
+        remembered = text;
     }
 
     private void PaintGas(string gas)
@@ -940,7 +962,7 @@ public partial class MainView : UserControl
     {
         string reply = await SendLine("START_FID_IGNITE", null);
         _igniting = PanelActions.IgnitionAccepted(reply);
-        ShowDet(reply, reply);
+        ShowDet(_igniting ? "点火已发出" : "点火没有被接受", _igniting ? "Ignition sent" : "Ignition was not accepted");
         RefreshMainActions();
     }
 
@@ -948,7 +970,7 @@ public partial class MainView : UserControl
     {
         string reply = await SendLine("START_FID_VALVES", null);
         _valveOpen = PanelActions.ValveAfterReply(_valveOpen, reply, PanelActions.ValveOpen);
-        ShowDet(reply, reply);
+        ShowDet(Accepted(reply) ? "已请求打开空气阀" : "打开空气阀没有被接受", Accepted(reply) ? "Open air valve requested" : "Open air valve was not accepted");
         RefreshMainActions();
     }
 
@@ -956,7 +978,7 @@ public partial class MainView : UserControl
     {
         string reply = await SendLine("STOP_FID_VALVES", null);
         _valveOpen = PanelActions.ValveAfterReply(_valveOpen, reply, PanelActions.ValveClose);
-        ShowDet(reply, reply);
+        ShowDet(Accepted(reply) ? "已请求关闭空气阀" : "关闭空气阀没有被接受", Accepted(reply) ? "Close air valve requested" : "Close air valve was not accepted");
         RefreshMainActions();
     }
     private async void AutoIgnite_Checked(object sender, RoutedEventArgs e)
@@ -980,7 +1002,8 @@ public partial class MainView : UserControl
             Note("进样设定是空的，未发送。");
             return;
         }
-        Note(await SendLine("WRITE_INLET_TEMP", "{\"setpoint\":\"" + InletSet.Text.Trim() + "\"}"));
+        string inletReply = await SendLine("WRITE_INLET_TEMP", "{\"setpoint\":\"" + InletSet.Text.Trim() + "\"}");
+        Note(Accepted(inletReply) ? "进样设定已写入" : "进样设定没有写入");
     }
 
     private async void WriteDetectorSet_Click(object sender, RoutedEventArgs e)
@@ -990,7 +1013,8 @@ public partial class MainView : UserControl
             Note("检测器设定是空的，未发送。");
             return;
         }
-        Note(await SendLine("WRITE_DETECTOR_TEMP", "{\"setpoint\":\"" + DetSet.Text.Trim() + "\"}"));
+        string detectorReply = await SendLine("WRITE_DETECTOR_TEMP", "{\"setpoint\":\"" + DetSet.Text.Trim() + "\"}");
+        Note(Accepted(detectorReply) ? "检测器设定已写入" : "检测器设定没有写入");
     }
 
     private async void InletHeat_Click(object sender, RoutedEventArgs e) => await ZoneHeat("START_INLET_HEAT", "STOP_INLET_HEAT");
@@ -1005,7 +1029,8 @@ public partial class MainView : UserControl
             Note("氢气和空气都要在 0.1 MPa 以上且不超过 3 秒，才启动加热。停止不受这一条限制。");
             return;
         }
-        Note(await SendLine(starting ? start : stop, null));
+        string heatReply = await SendLine(starting ? start : stop, null);
+        Note(Accepted(heatReply) ? (starting ? "已请求加热" : "已请求停止加热") : "仪器没有接受这一步");
     }
 
     private void Enroll_Click(object sender, RoutedEventArgs e) => Note(_link == null ? "未连接。" : _link.Engineer.Enroll(EngineerPassword.Password));
@@ -1381,10 +1406,6 @@ public partial class MainView : UserControl
 
     private static string BlockReason(PanelSettings settings, bool exists, string? text, string dll)
     {
-        if (!settings.RiskAcknowledged)
-        {
-            return "请先在参数页确认新鲜度";
-        }
         if (!exists || text == null)
         {
             return "未找到频率文件";
@@ -1934,12 +1955,7 @@ public partial class MainView : UserControl
             }
             return "未连接";
         }
-        string reply = await _link.ExchangeAsync(verb, payload, token);
-        if (!quiet)
-        {
-            Note(verb + " → " + reply);
-        }
-        return reply;
+        return await _link.ExchangeAsync(verb, payload, token);
     }
 
     private void Note(string text)
