@@ -121,7 +121,7 @@ public static class ForwardGate
         _ = acceptedLimits;
         if (!parse.SyntaxOk || !parse.CompatibleWith100Ms)
         {
-            reason = parse.Detail;
+            reason = string.IsNullOrEmpty(parse.Detail) ? "频率尚未核对，不能开始采集。" : parse.Detail;
             return false;
         }
         reason = parse.Detail;

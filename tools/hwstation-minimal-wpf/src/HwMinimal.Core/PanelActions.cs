@@ -19,13 +19,13 @@ public static class PanelActions
     public const string ValveClose = "valve-close";
     public const string Ignite = "ignite";
 
-    public static ActionFace Analysis(string? phase)
+    public static ActionFace Analysis(string? phase, bool deviceAcq = false)
     {
-        return phase switch
+        if (deviceAcq || phase is "WaitAck" or "WaitPair" or "Running" or "Draining")
         {
-            "WaitAck" or "WaitPair" or "Running" or "Draining" => new("停止", true, Stop),
-            _ => new("启动", true, Start)
-        };
+            return new("停止", true, Stop);
+        }
+        return new("启动", true, Start);
     }
 
     public static string AnalysisStatus(string? phase, bool deviceAcq = false)

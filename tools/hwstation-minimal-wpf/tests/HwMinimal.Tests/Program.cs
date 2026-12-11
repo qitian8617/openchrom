@@ -186,6 +186,7 @@ ActionFace analysisIdle = PanelActions.Analysis("Idle");
 ActionFace analysisWait = PanelActions.Analysis("WaitAck");
 ActionFace analysisFailed = PanelActions.Analysis("Invalid");
 Check(analysisIdle.Text == "启动" && analysisIdle.Role == PanelActions.Start && !PanelActions.AnalysisStatus("Running").Contains("采集成功", StringComparison.Ordinal), "analysis success is not claimed when HW is only submitted");
+Check(PanelActions.Analysis("Idle", true).Text == "停止" && PanelActions.Analysis("Running", false).Role == PanelActions.Stop, "device acquisition shows the stop face");
 Check(analysisWait.Text == "停止" && analysisWait.Enabled && analysisWait.Role == PanelActions.Stop, "start in progress can still stop");
 Check(analysisFailed.Text == "启动" && analysisFailed.Role == PanelActions.Start, "failed analysis can start again");
 ActionFace heatUnknown = PanelActions.Heat(false, null, true);
@@ -236,6 +237,7 @@ Check(!File.ReadAllText(eventPath).Contains("GCWS", StringComparison.Ordinal), "
 Check(Gcws.Rejection("WRITE_INLET_PID", false, "{}") != null && Gcws.Rejection("WRITE_DETECTOR_PID", false, "{}") != null, "inlet and detector pid stay locked");
 await RunLink();
 await RunAnalysis();
+await RunPanelNotice();
 await RunPairStop();
 await RunScan();
 Check(failed == 0, "all checks");
@@ -297,6 +299,41 @@ async Task RunAnalysis()
     Check(quietCalls.Any(c => c.Equals(new HwTriple(1, 0, 1))) && !quietCalls.Any(c => c.Data3 == 3), "HW take is sent when START_ACQ is confirmed, without inventing a sample");
     cts2.Cancel();
     await run2;
+}
+
+async Task RunPanelNotice()
+{
+    var transport = new ScriptTransport();
+    var recording = new RecordingSink();
+    var link = new LiveLink(transport, recording, new LinkOptions { HeartbeatMs = 60_000, AckTimeoutMs = 500, FirstPointWaitMs = 800, StopDrainMs = 800 });
+    var hello = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var blocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    link.Status += text =>
+    {
+        if (text.Contains("HELLO_OK", StringComparison.Ordinal))
+        {
+            hello.TrySetResult();
+        }
+        if (text.Contains("未开始分析", StringComparison.Ordinal) || text.Contains("频率尚未核对", StringComparison.Ordinal))
+        {
+            blocked.TrySetResult();
+        }
+    };
+    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+    Task run = link.RunAsync(cts.Token);
+    await hello.Task.WaitAsync(TimeSpan.FromSeconds(2));
+    transport.Enqueue(GcCodec.Encode(GcCodec.CmdPanel, 9, new byte[] { 1 }));
+    await blocked.Task.WaitAsync(TimeSpan.FromSeconds(2));
+    Check(!transport.Writes.Any(w => w.Length > 2 && w[2] == GcCodec.CmdStart), "a device-screen start without the 100 ms frequency does not start acquisition");
+    link.NoteAnalysisConfig(HwFrequence.Parse("10,10"));
+    transport.Enqueue(GcCodec.Encode(GcCodec.CmdPanel, 10, new byte[] { 1 }));
+    await WaitUntil(() => recording.Snapshot().Any(c => c.Equals(new HwTriple(1, 0, 1))));
+    Check(transport.Writes.Any(w => w.Length > 2 && w[2] == GcCodec.CmdStart), "a device-screen start sends binary START_ACQ and tells HW to plot");
+    transport.Enqueue(GcCodec.Encode(GcCodec.CmdPanel, 11, new byte[] { 0 }));
+    await WaitUntil(() => recording.Snapshot().Any(c => c.Data3 == 2));
+    Check(transport.Writes.Any(w => w.Length > 2 && w[2] == GcCodec.CmdStop), "a device-screen stop asks the device to stop");
+    cts.Cancel();
+    await run;
 }
 
 async Task RunLink()

@@ -65,6 +65,12 @@ public sealed class LiveLink
     public void RequestHwRecordStart() => Interlocked.Exchange(ref _hwStart, 1);
     public void RequestHwRecordStop() => Interlocked.Exchange(ref _hwStop, 1);
     public void RequestHwZeroA() => Interlocked.Exchange(ref _hwZero, 1);
+    public void NoteAnalysisConfig(HwFrequenceParse config)
+    {
+        _analysisConfig = config;
+        Volatile.Write(ref _analysisAccepted, 1);
+    }
+
     public void RequestStartAnalysis(HwFrequenceParse config, bool acceptedLimits)
     {
         _analysisConfig = config;
@@ -181,7 +187,6 @@ public sealed class LiveLink
         long startDeadline = 0;
         long stopDeadline = 0;
         long lastBeat = 0;
-        bool notedPanel = false;
         try
         {
             await _transport.WriteAsync(GcCodec.HelloPc, cancellationToken).ConfigureAwait(false);
@@ -381,10 +386,21 @@ public sealed class LiveLink
                         Status?.Invoke("收到 ACQ_DONE。之后的数据不再当作本次采集。");
                         continue;
                     }
-                    if (frame.Command == GcCodec.CmdPanel && !notedPanel)
+                    if (frame.Command == GcCodec.CmdPanel)
                     {
-                        notedPanel = true;
-                        Status?.Invoke("收到面板通知，未当作样本。");
+                        bool start = frame.Payload.Length > 0 && frame.Payload[0] != 0;
+                        Status?.Invoke(start ? "设备屏请求开始采集。" : "设备屏请求停止采集。");
+                        if (start)
+                        {
+                            if (phase is "Idle" or "Invalid")
+                            {
+                                Interlocked.Exchange(ref _analysisStart, 1);
+                            }
+                        }
+                        else if (phase is "WaitAck" or "WaitPair" or "Running" or "Draining")
+                        {
+                            Interlocked.Exchange(ref _analysisStop, 1);
+                        }
                         continue;
                     }
                     if (frame.Command is GcCodec.CmdAck or GcCodec.CmdNack or GcCodec.CmdHeartbeat or GcCodec.CmdPanel)
@@ -519,7 +535,7 @@ public sealed class LiveLink
             AnalysisPhase = "Idle";
             return;
         }
-        if (Interlocked.Exchange(ref _analysisStart, 0) == 1 && phase() == "Idle")
+        if (Interlocked.Exchange(ref _analysisStart, 0) == 1 && phase() is "Idle" or "Invalid")
         {
             if (!ForwardGate.Allows(_analysisConfig, Volatile.Read(ref _analysisAccepted) == 1, out string reason))
             {
@@ -556,6 +572,13 @@ public sealed class LiveLink
                 setPhase("Idle");
                 AnalysisPhase = "Idle";
                 Status?.Invoke("开始尚未确认，未通知 HW。");
+            }
+            else
+            {
+                await LockedWrite(GcCodec.StopAcq(nextSeq()), cancellationToken).ConfigureAwait(false);
+                setPhase("Idle");
+                AnalysisPhase = "Idle";
+                Status?.Invoke("已请求停止设备采集。这不是停热。");
             }
         }
     }

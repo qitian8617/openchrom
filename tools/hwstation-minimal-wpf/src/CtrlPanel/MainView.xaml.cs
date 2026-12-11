@@ -123,6 +123,7 @@ public partial class MainView : UserControl
             var link = new LiveLink(transport, _sink);
             link.Status += OnStatus;
             link.Sample += OnSample;
+            ArmAnalysis(link);
             bool abandoned = false;
             lock (_life)
             {
@@ -242,6 +243,7 @@ public partial class MainView : UserControl
         Dispatcher.BeginInvoke(() =>
         {
             SetStatus(text);
+            RefreshMainActions();
             if (!text.Contains("HELLO_OK", StringComparison.Ordinal) || !_homePoll.NoteHelloOk())
             {
                 return;
@@ -433,7 +435,7 @@ public partial class MainView : UserControl
 
     private void AnalysisToggle_Click(object sender, RoutedEventArgs e)
     {
-        ActionFace face = PanelActions.Analysis(_link?.AnalysisPhase);
+        ActionFace face = PanelActions.Analysis(_link?.AnalysisPhase, _deviceAcq);
         if (face.Role == PanelActions.Stop)
         {
             StopAnalysis_Click(sender, e);
@@ -531,7 +533,7 @@ public partial class MainView : UserControl
 
     private void RefreshMainActions()
     {
-        ActionFace analysis = PanelActions.Analysis(_link?.AnalysisPhase);
+        ActionFace analysis = PanelActions.Analysis(_link?.AnalysisPhase, _deviceAcq);
         AnalysisButton.Content = Loc.S(analysis.Text, Loc.EnOf(analysis.Text));
         AnalysisButton.IsEnabled = analysis.Enabled;
         AnalysisButton.Background = Freeze("#3D638A");
@@ -598,6 +600,24 @@ public partial class MainView : UserControl
         var brush = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
         brush.Freeze();
         return brush;
+    }
+
+    private void ArmAnalysis(LiveLink link)
+    {
+        string? text = ReadFrequenceText();
+        string dll = string.IsNullOrWhiteSpace(_settings.DllPath)
+            ? VendorDllIdentity.FixedPath(AppContext.BaseDirectory)
+            : _settings.DllPath;
+        DailyPrepResult prep = DailyPrep.Evaluate(_settings, text != null, text, dll);
+        if (!prep.Ok)
+        {
+            return;
+        }
+        if (!_sink.IsReady && _sink.Load(prep.DllPath).Length != 0)
+        {
+            return;
+        }
+        link.NoteAnalysisConfig(prep.Frequence);
     }
 
     private async void StartAnalysis_Click(object sender, RoutedEventArgs e)
