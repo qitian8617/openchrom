@@ -65,6 +65,22 @@ public class AcquisitionDisplayRange_1_Test {
 		assertTrue(axis.xStop() < 30 * 60_000);
 	}
 
+	/**
+	 * 520 points at 100 ms is 51.9 s (0.865 min). The acquiring screenshot
+	 * showed that run as a short stub on a ~0.7 min axis. The last point has
+	 * to sit on the elapsed time, inside an axis that is still about a minute.
+	 */
+	@Test
+	public void fiftyTwoSecondRunEndsAtTheElapsedTime() {
+
+		int elapsedMs = 51_900;
+		AcquisitionDisplayRange.Axis axis = AcquisitionDisplayRange.live(0, elapsedMs, -2303f, -2200f, 0, null);
+		assertTrue(axis.xStop() >= elapsedMs);
+		assertTrue(axis.xStop() <= 90_000, "axis must not stay on a multi-minute placeholder, was " + axis.xStop());
+		double fraction = elapsedMs / (double)axis.xStop();
+		assertTrue(fraction > 0.8d, "last point fraction " + fraction);
+	}
+
 	@Test
 	public void yDoesNotContractWhenTheSignalReturnsTowardBaseline() {
 

@@ -36,7 +36,10 @@ import org.eclipse.e4.ui.workbench.modeling.EModelService;
 import org.eclipse.e4.ui.workbench.modeling.EPartService;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swtchart.extensions.core.IChartSettings;
 import org.eclipse.swtchart.extensions.core.IExtendedChart;
+import org.eclipse.swtchart.extensions.core.ISecondaryAxisSettings;
+import org.eclipse.swtchart.extensions.core.ScrollableChart;
 
 public final class ChromatogramEditorNotifier {
 
@@ -489,16 +492,23 @@ public final class ChromatogramEditorNotifier {
 	/**
 	 * ChemClipse draws a second Y axis, Intensity [%]. The plant chart is one
 	 * signed pA axis, while acquiring and after the run is saved.
+	 * <p>
+	 * {@code getChartSettings} and {@code applySettings} are on
+	 * {@link ScrollableChart}. {@link IExtendedChart} only exposes
+	 * {@code setRange}.
 	 */
 	private static void hideRelativeIntensityAxis(IExtendedChart chart) {
 
+		if(!(chart instanceof ScrollableChart scrollable)) {
+			return;
+		}
 		try {
-			org.eclipse.swtchart.extensions.core.IChartSettings settings = chart.getChartSettings();
+			IChartSettings settings = scrollable.getChartSettings();
 			if(settings == null || settings.getSecondaryAxisSettingsListY() == null) {
 				return;
 			}
 			boolean changed = false;
-			for(org.eclipse.swtchart.extensions.core.ISecondaryAxisSettings axis : settings.getSecondaryAxisSettingsListY()) {
+			for(ISecondaryAxisSettings axis : settings.getSecondaryAxisSettingsListY()) {
 				if(axis != null && (axis.isVisible() || axis.isTitleVisible())) {
 					axis.setVisible(false);
 					axis.setTitleVisible(false);
@@ -506,7 +516,7 @@ public final class ChromatogramEditorNotifier {
 				}
 			}
 			if(changed) {
-				chart.applySettings(settings);
+				scrollable.applySettings(settings);
 			}
 		} catch(RuntimeException e) {
 			// the primary pA axis is still labeled below
