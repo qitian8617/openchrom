@@ -71,7 +71,6 @@ import net.openchrom.xxd.processor.supplier.baijiu.core.WorkingCurve;
 import net.openchrom.xxd.processor.supplier.baijiu.core.PeakMatcher;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.BaijiuPerspectiveIds;
 import net.openchrom.xxd.processor.supplier.baijiu.ui.ChromatogramBridge;
-import net.openchrom.xxd.processor.supplier.baijiu.ui.ChromatogramBridge;
 
 public final class BaijiuAnalysisShell {
 

@@ -122,7 +122,6 @@ public class AcquisitionChromatogramStore_1_Test {
 		assertEquals(200, chromatogram.getScan(3).getRetentionTime());
 		assertEquals(-2303f, chromatogram.getScan(2).getTotalSignal(), 0.01f);
 		assertEquals(100, chromatogram.getScanInterval());
-		assertEquals(ChromatogramSignalDisplay.UNIT, chromatogram.getIntensityUnit());
 	}
 
 	@Test

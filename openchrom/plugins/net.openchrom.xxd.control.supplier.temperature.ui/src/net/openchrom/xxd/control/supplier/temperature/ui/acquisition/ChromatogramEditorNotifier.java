@@ -817,11 +817,6 @@ public final class ChromatogramEditorNotifier {
 		if(selection instanceof IChromatogramSelectionCSD chromatogramSelectionCSD && latestScan != null) {
 			chromatogramSelectionCSD.setSelectedScan(latestScan, false);
 		}
-		try {
-			chromatogram.setIntensityUnit(ChromatogramSignalDisplay.UNIT);
-		} catch(RuntimeException e) {
-			// older model without a unit still gets the axis title
-		}
 		return axis;
 	}
 }

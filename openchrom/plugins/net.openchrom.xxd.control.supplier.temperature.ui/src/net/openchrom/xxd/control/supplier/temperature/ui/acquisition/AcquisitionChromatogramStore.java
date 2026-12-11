@@ -58,7 +58,6 @@ public final class AcquisitionChromatogramStore {
 		csd.setConverterId(Format.CONVERTER_ID_CHROMATOGRAM);
 		csd.setSampleName(DEFAULT_DATA_NAME);
 		csd.setDataName(DEFAULT_DATA_NAME);
-		csd.setIntensityUnit(ChromatogramSignalDisplay.UNIT);
 		csd.setScanInterval(ChromatogramSignalDisplay.SAMPLE_INTERVAL_MS);
 		csd.setScanDelay(0);
 		return csd;
@@ -194,7 +193,6 @@ public final class AcquisitionChromatogramStore {
 
 		try {
 			rememberSampleInterval(chromatogram);
-			chromatogram.setIntensityUnit(ChromatogramSignalDisplay.UNIT);
 			chromatogram.setConverterId(Format.CONVERTER_ID_CHROMATOGRAM);
 		} catch(RuntimeException e) {
 			logger.warn("Failed to prepare chromatogram metadata", e);

@@ -66,9 +66,8 @@ public class RealtimeAcquisitionSave_1_Test {
 		assertTrue(notifierSrc.contains("liveEditorLabel"), notifierSrc);
 		assertTrue(notifierSrc.contains("ExtendedChromatogramUI"), notifierSrc);
 		assertTrue(notifierSrc.contains("extractCsdSelectionFromWidget"), notifierSrc);
-		assertTrue(notifierSrc.contains("updateEditor(findOpenedPart(chromatogram))"), notifierSrc);
-		assertTrue(notifierSrc.contains("updateEditor(part, null)"), notifierSrc);
-		assertTrue(notifierSrc.contains("updateEditor(part, selection)"), notifierSrc);
+		assertTrue(notifierSrc.contains("updateEditor(findOpenedPart(chromatogram), activeSelection, false)"), notifierSrc);
+		assertTrue(notifierSrc.contains("updateEditor(findOpenedPart(chromatogram), selection, true)"), notifierSrc);
 		assertTrue(notifierSrc.contains("chart.setRange(IExtendedChart.X_AXIS, display.xStart(), display.xStop())"), notifierSrc);
 		assertTrue(notifierSrc.contains("yAxis.setRange(new org.eclipse.swtchart.Range(display.yMin(), display.yMax()))"), notifierSrc);
 		assertTrue(notifierSrc.contains("setRanges(startRetentionTime, stopRetentionTime, minSignal, maxSignal, false)"), notifierSrc);
