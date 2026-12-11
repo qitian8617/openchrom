@@ -73,6 +73,9 @@ public class RealtimeAcquisitionSave_1_Test {
 		assertTrue(notifierSrc.contains("setRanges(startRetentionTime, stopRetentionTime, minSignal, maxSignal, false)"), notifierSrc);
 		assertFalse(notifierSrc.contains("chart.setRange(IExtendedChart.Y_AXIS"), "Do not refit the acquisition range to the raw signal maximum");
 		assertTrue(notifierSrc.contains("hideRelativeIntensityAxis"), notifierSrc);
+		assertTrue(notifierSrc.contains("isSeriesExtent"), notifierSrc);
+		assertTrue(notifierSrc.contains("updateLayout()"), notifierSrc);
+		assertTrue(notifierSrc.contains("reapplyDisplayRangeLater"), notifierSrc);
 		assertFalse(notifierSrc.contains("ACQ_DEBUG"), "No temporary diagnostics in the delivered notifier");
 		int updateAt = notifierSrc.indexOf("editor.update();");
 		int rangeAt = notifierSrc.indexOf("applyChartRange(editor", updateAt);

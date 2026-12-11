@@ -49,6 +49,24 @@ public final class AcquisitionDisplayRange {
 	}
 
 	/**
+	 * True when the visible X range is the series itself: it starts at the
+	 * origin and ends on the last stored point. That is the chart fitting
+	 * the scans, not an operator zoom. Adopting it makes the newest point
+	 * stick to the right edge and the window grow with every sample.
+	 */
+	public static boolean isSeriesExtent(double xMin, double xMax, int dataStop) {
+
+		if(!Double.isFinite(xMin) || !Double.isFinite(xMax) || xMax <= xMin || dataStop <= 0) {
+			return false;
+		}
+		double stop = dataStop;
+		double tolerance = Math.max(500d, stop * 0.12d);
+		boolean startsAtOrigin = xMin <= tolerance;
+		boolean endsAtData = Math.abs(xMax - stop) <= tolerance;
+		return startsAtOrigin && endsAtData;
+	}
+
+	/**
 	 * True when the chart X range is no longer the axis this policy applied.
 	 * A small chart padding is not treated as an operator zoom.
 	 */

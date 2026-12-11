@@ -92,6 +92,18 @@ public class AcquisitionDisplayRange_1_Test {
 	}
 
 	@Test
+	public void fittingTheSeriesIsNotAnOperatorZoom() {
+
+		int elapsedMs = 2_280;
+		assertTrue(AcquisitionDisplayRange.isSeriesExtent(0d, elapsedMs, elapsedMs));
+		assertTrue(AcquisitionDisplayRange.isSeriesExtent(0d, 0.038d * 60_000d, elapsedMs));
+		AcquisitionDisplayRange.Axis window = AcquisitionDisplayRange.live(0, elapsedMs, -2300f, -2200f, 0, null);
+		assertEquals(AcquisitionDisplayRange.MIN_WINDOW_MS, window.xStop());
+		assertFalse(AcquisitionDisplayRange.isSeriesExtent(0d, window.xStop(), elapsedMs));
+		assertTrue(AcquisitionDisplayRange.operatorAdjustedX(0d, elapsedMs, window));
+	}
+
+	@Test
 	public void operatorZoomIsDistinctFromTheAppliedAxis() {
 
 		AcquisitionDisplayRange.Axis applied = new AcquisitionDisplayRange.Axis(0, 1_140_000, 0f, 12f);

@@ -60,6 +60,8 @@ public final class ChromatogramEditorNotifier {
 	private static final String CHEMCLIPSE_AREA_KEY = "enableChromatogramArea";
 	private static final String DISPLAY_CHROMATOGRAM_KEY = "net.openchrom.gcws.displayChromatogram";
 	private static final String DISPLAY_AXIS_KEY = "net.openchrom.gcws.displayAxis";
+	private static final String RANGE_REAPPLY_KEY = "net.openchrom.gcws.rangeReapply";
+	private static final String LAYOUT_GUARD_KEY = "net.openchrom.gcws.axisLayout";
 	private static final String LAST_REDRAW_KEY = "net.openchrom.gcws.lastRedrawNanos";
 	private static final AtomicBoolean LIVE_UPDATE_QUEUED = new AtomicBoolean();
 
@@ -362,7 +364,8 @@ public final class ChromatogramEditorNotifier {
 				dataStop = chromatogram.getStopRetentionTime();
 			}
 			boolean minutesViewport = dataStop > 10_000 && actual != null && actual.xMax() > 0d && actual.xMax() < dataStop / 20d;
-			boolean keepOperatorX = followLive && !minutesViewport && same && previous != null && actual != null && AcquisitionDisplayRange.operatorAdjustedX(actual.xMin(), actual.xMax(), new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax()));
+			boolean seriesExtent = actual != null && AcquisitionDisplayRange.isSeriesExtent(actual.xMin(), actual.xMax(), dataStop);
+			boolean keepOperatorX = followLive && !minutesViewport && !seriesExtent && same && previous != null && actual != null && AcquisitionDisplayRange.operatorAdjustedX(actual.xMin(), actual.xMax(), new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax()));
 			if(keepOperatorX) {
 				int dataStart;
 				synchronized(chromatogram) {
@@ -377,10 +380,21 @@ public final class ChromatogramEditorNotifier {
 			decimateDisplaySeries(editor);
 			applyTraceStyle(editor);
 			applyChartRange(editor, current);
+			layoutChartAxes(editor);
+			reapplyDisplayRangeLater(editor, current);
 			editor.setData(LAST_REDRAW_KEY, Long.valueOf(System.nanoTime()));
-			Viewport renderedViewport = readViewport(editor);
-			if(renderedViewport == null || !seriesReachesStop(editor, chromatogram)) {
-				renderedViewport = new Viewport(current.getStartRetentionTime(), current.getStopRetentionTime(), current.getStartAbundance(), current.getStopAbundance());
+			/*
+			 * Remember the window we applied. The selection span is only
+			 * which scans were copied; storing that instead makes the next
+			 * pass treat the chart's fit-to-data as an operator zoom.
+			 */
+			AcquisitionDisplayRange.Axis applied = editor.getData(DISPLAY_AXIS_KEY) instanceof AcquisitionDisplayRange.Axis stored ? stored : null;
+			Viewport renderedViewport = applied == null ? readViewport(editor) : new Viewport(applied.xStart(), applied.xStop(), applied.yMin(), applied.yMax());
+			if(renderedViewport == null) {
+				renderedViewport = readViewport(editor);
+			}
+			if(renderedViewport == null) {
+				return;
 			}
 			editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, latest, renderedViewport, followLive));
 		};
@@ -484,8 +498,64 @@ public final class ChromatogramEditorNotifier {
 		if(yAxis != null) {
 			labelSignalAxis(yAxis);
 		}
+		layoutChartAxes(editor);
 		if(changed) {
 			editor.getChromatogramChart().redraw();
+		}
+	}
+
+	/**
+	 * The editor refresh fits the axes to the copied scans. Run once more
+	 * after that refresh returns so the stable window is what stays on screen.
+	 */
+	private static void reapplyDisplayRangeLater(ExtendedChromatogramUI editor, IChromatogramSelection selection) {
+
+		if(Boolean.TRUE.equals(editor.getData(RANGE_REAPPLY_KEY))) {
+			return;
+		}
+		editor.setData(RANGE_REAPPLY_KEY, Boolean.TRUE);
+		org.eclipse.swt.widgets.Display display = editor.getDisplay();
+		if(display == null || display.isDisposed()) {
+			editor.setData(RANGE_REAPPLY_KEY, Boolean.FALSE);
+			return;
+		}
+		display.asyncExec(() -> {
+			if(editor.isDisposed()) {
+				return;
+			}
+			try {
+				applyChartRange(editor, selection);
+			} finally {
+				editor.setData(RANGE_REAPPLY_KEY, Boolean.FALSE);
+			}
+		});
+	}
+
+	/**
+	 * Resize the axis controls to the plot after a range change. Without
+	 * this, the left intensity line keeps the previous height and draws
+	 * above the plot when the scale grows.
+	 */
+	private static void layoutChartAxes(ExtendedChromatogramUI editor) {
+
+		if(Boolean.TRUE.equals(editor.getData(LAYOUT_GUARD_KEY))) {
+			return;
+		}
+		editor.setData(LAYOUT_GUARD_KEY, Boolean.TRUE);
+		try {
+			if(editor.getChromatogramChart() == null) {
+				return;
+			}
+			org.eclipse.swtchart.Chart base = editor.getChromatogramChart().getBaseChart();
+			if(base == null || base.isDisposed()) {
+				return;
+			}
+			base.updateLayout();
+			base.redraw();
+		} catch(RuntimeException e) {
+			// the range is already set; a later paint still uses it
+		} finally {
+			editor.setData(LAYOUT_GUARD_KEY, Boolean.FALSE);
 		}
 	}
 
