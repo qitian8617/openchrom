@@ -23,24 +23,15 @@ public static class PanelActions
     {
         return phase switch
         {
-            "WaitAck" or "WaitPair" => new("进行中", true, Stop),
-            "Running" or "Draining" => new("停止", true, Stop),
-            "Invalid" => new("启动", true, Start),
+            "WaitAck" or "WaitPair" or "Running" or "Draining" => new("停止", true, Stop),
             _ => new("启动", true, Start)
         };
     }
 
-    public static string AnalysisStatus(string? phase)
+    public static string AnalysisStatus(string? phase, bool deviceAcq = false)
     {
-        return phase switch
-        {
-            "WaitAck" => "进行中：已请求设备采集，尚未通知 HW。",
-            "WaitPair" => "进行中：等待真实点。HW 记录未确认。",
-            "Running" => "已向 HW 提交取数。这不是记录已确认。",
-            "Draining" => "正在停止分析。这不是停热。",
-            "Invalid" => "这次分析无效，可以重新启动。",
-            _ => "采集状态: 待机"
-        };
+        bool running = deviceAcq || phase is "WaitAck" or "WaitPair" or "Running" or "Draining";
+        return running ? "采集状态: 采集中" : "采集状态: 待机";
     }
 
     public static ActionFace Heat(bool linked, bool? runningConfirmed, bool gasOk)
@@ -87,11 +78,7 @@ public static class PanelActions
 
     public static ActionFace Valve(bool? openConfirmed)
     {
-        if (openConfirmed == null)
-        {
-            return new("空气阀状态未知", true, ValveClose);
-        }
-        return openConfirmed.Value
+        return openConfirmed == true
             ? new("关闭空气阀", true, ValveClose)
             : new("打开空气阀", true, ValveOpen);
     }
@@ -119,11 +106,17 @@ public static class PanelActions
         {
             return null;
         }
-        if (JsonFields.TryBool(json, "valve", out bool open) || JsonFields.TryBool(json, "valve1", out open))
+        bool saw = false;
+        bool open = false;
+        foreach (string key in new[] { "valve", "valve1", "valve2" })
         {
-            return open;
+            if (JsonFields.TryBool(json, key, out bool flag))
+            {
+                saw = true;
+                open |= flag;
+            }
         }
-        return previous;
+        return saw ? open : previous;
     }
 
     public static ActionFace Ignition(bool inProgress)

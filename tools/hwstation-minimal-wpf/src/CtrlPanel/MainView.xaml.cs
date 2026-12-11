@@ -30,6 +30,7 @@ public partial class MainView : UserControl
     private bool? _heatConfirmed;
     private bool? _valveOpen;
     private bool _igniting;
+    private bool _deviceAcq;
     private bool _fanSpin;
     private bool _gasOk;
     private bool _settingsUnlocked;
@@ -333,6 +334,7 @@ public partial class MainView : UserControl
         _heatConfirmed = null;
         _zoneFault = false;
         _owner = null;
+        _deviceAcq = false;
         _valveOpen = null;
         _igniting = false;
         _fanSpin = false;
@@ -527,7 +529,8 @@ public partial class MainView : UserControl
         AnalysisButton.Content = Loc.S(analysis.Text, Loc.EnOf(analysis.Text));
         AnalysisButton.IsEnabled = analysis.Enabled;
         AnalysisButton.Background = Freeze("#3D638A");
-        AcqStatusText.Text = Loc.S(PanelActions.AnalysisStatus(_link?.AnalysisPhase), Loc.EnOf(PanelActions.AnalysisStatus(_link?.AnalysisPhase)));
+        string acq = PanelActions.AnalysisStatus(_link?.AnalysisPhase, _deviceAcq);
+        AcqStatusText.Text = Loc.S(acq, Loc.EnOf(acq));
         ActionFace heat = PanelActions.Heat(_link != null, _heatConfirmed, _gasOk);
         HeatButton.Content = Loc.S(heat.Text, Loc.EnOf(heat.Text));
         HeatButton.IsEnabled = heat.Enabled;
@@ -535,7 +538,7 @@ public partial class MainView : UserControl
         ActionFace valve = PanelActions.Valve(_valveOpen);
         ValveButton.Content = Loc.S(valve.Text, Loc.EnOf(valve.Text));
         ValveButton.IsEnabled = valve.Enabled;
-        ValveButton.Background = Freeze(_valveOpen == null ? "#7E8C9E" : _valveOpen == true ? "#FF7018" : "#3D638A");
+        ValveButton.Background = Freeze(_valveOpen == true ? "#FF7018" : "#3D638A");
         ActionFace ignite = PanelActions.Ignition(_igniting);
         IgniteButton.Content = Loc.S(ignite.Text, Loc.EnOf(ignite.Text));
         IgniteButton.IsEnabled = ignite.Enabled;
@@ -720,8 +723,25 @@ public partial class MainView : UserControl
         {
             _owner = owner.Trim().Trim('"');
         }
+        if (JsonFields.TryBool(control, "acq", out bool deviceAcq))
+        {
+            _deviceAcq = deviceAcq;
+        }
         _zoneFault = HasFault(oven) || HasFault(inlet) || HasFault(detector);
-        if (!oven.Contains('{') && !inlet.Contains('{') && !gas.Contains('{'))
+        if (fid.Contains('{', StringComparison.Ordinal))
+        {
+            ApplyFidRead(fid, !fid.Contains("WRITE_FAIL", StringComparison.Ordinal) && !fid.Contains("未连接", StringComparison.Ordinal));
+        }
+        if (gas.Contains("\"h2\"", StringComparison.Ordinal) || gas.Contains("\"adc1\"", StringComparison.Ordinal))
+        {
+            PaintGas(gas);
+            bool h2Known = JsonFields.TryNumber(gas, "h2", out double h2Now) || JsonFields.TryNumber(gas, "adc1", out h2Now);
+            bool airKnown = JsonFields.TryNumber(gas, "air", out double airNow) || JsonFields.TryNumber(gas, "adc2", out airNow);
+            long gasNow = Environment.TickCount64;
+            _link?.NoteGas(h2Known ? h2Now : null, airKnown ? airNow : null, gasNow);
+            _gasOk = GasSupply.BlockReason(h2Known ? h2Now : null, airKnown ? airNow : null, gasNow, gasNow) == null;
+        }
+        if (!oven.Contains('{') && !inlet.Contains('{') && !detector.Contains('{'))
         {
             RefreshMainActions();
             return;
@@ -770,7 +790,6 @@ public partial class MainView : UserControl
             _ventKey = "unknown";
             ApplyFanVentWords();
         }
-        ApplyFidRead(fid, fid.Contains("WRITE_FAIL", StringComparison.Ordinal) || fid.Contains("未连接", StringComparison.Ordinal) ? false : true);
         bool h2Ok = JsonFields.TryNumber(gas, "h2", out double h2) || JsonFields.TryNumber(gas, "adc1", out h2);
         bool airOk = JsonFields.TryNumber(gas, "air", out double air) || JsonFields.TryNumber(gas, "adc2", out air);
         long now = Environment.TickCount64;
@@ -788,10 +807,6 @@ public partial class MainView : UserControl
         {
             _flow.Stop();
         }
-        bool igniting = fid.Contains("igniting", StringComparison.OrdinalIgnoreCase);
-        FilamentImage.Visibility = igniting ? Visibility.Visible : Visibility.Collapsed;
-        H2Value.Text = h2Ok ? h2.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) : "—";
-        AirValue.Text = airOk ? air.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) : "—";
         H2Value.Foreground = Freeze(h2Ok ? "#3D638A" : "#7E8C9E");
         AirValue.Foreground = Freeze(airOk ? "#3D638A" : "#7E8C9E");
         if (JsonFields.Has(oven, "fault") && JsonFields.TryNumber(oven, "fault", out double fault) && fault != 0)
@@ -816,13 +831,21 @@ public partial class MainView : UserControl
         card.BorderBrush = Freeze(face.Stroke);
     }
 
+    private void PaintGas(string gas)
+    {
+        bool h2Ok = JsonFields.TryNumber(gas, "h2", out double h2) || JsonFields.TryNumber(gas, "adc1", out h2);
+        bool airOk = JsonFields.TryNumber(gas, "air", out double air) || JsonFields.TryNumber(gas, "adc2", out air);
+        H2Value.Text = TempCards.FormatMpa(h2Ok ? h2 : null);
+        AirValue.Text = TempCards.FormatMpa(airOk ? air : null);
+        CarrierValue.Text = "\u2014";
+    }
+
     private void ApplyFidRead(string fid, bool readReachedDevice)
     {
         _valveOpen = PanelActions.ValveAfterRead(_valveOpen, fid, readReachedDevice);
-        if (!fid.Contains("igniting", StringComparison.OrdinalIgnoreCase))
-        {
-            _igniting = false;
-        }
+        bool busy = JsonFields.TryBool(fid, "busy", out bool busyFlag) && busyFlag;
+        bool stateIgniting = JsonFields.TryToken(fid, "state", out string state) && state.Equals("igniting", StringComparison.OrdinalIgnoreCase);
+        _igniting = busy || stateIgniting;
         bool flame = JsonFields.TryNumber(fid, "flame", out double flameValue) && flameValue != 0;
         FlameImage.Visibility = flame ? Visibility.Visible : Visibility.Collapsed;
         FilamentImage.Visibility = _igniting && !flame ? Visibility.Visible : Visibility.Collapsed;

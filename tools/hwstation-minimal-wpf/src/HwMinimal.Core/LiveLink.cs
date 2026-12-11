@@ -267,10 +267,19 @@ public sealed class LiveLink
                             if (phase == "WaitAck")
                             {
                                 phase = "WaitPair";
+                                AnalysisPhase = phase;
                                 _pairDeadlineSeen = Environment.TickCount64 + _options.FirstPointWaitMs;
                                 pairDeadline = _pairDeadlineSeen;
                                 Interlocked.Exchange(ref _samplesArmed, 1);
-                                Status?.Invoke("设备已确认 START_ACQ。尚未通知 HW 取数，要等第一个真实点。");
+                                if (TryHwTake())
+                                {
+                                    hwTake = true;
+                                    Status?.Invoke("设备已确认 START_ACQ。已通知 HW 进入绘图。真实点随后转发，不补点。");
+                                }
+                                else
+                                {
+                                    Status?.Invoke("设备已确认 START_ACQ。HW 窗口还没接上，将在第一个真实点再试一次。");
+                                }
                             }
                             else
                             {
@@ -337,17 +346,14 @@ public sealed class LiveLink
                                 sent++;
                                 if (phase == "WaitPair")
                                 {
-                                    HwCallResult taken = _sink.Send(1, 0, 1);
-                                    Status?.Invoke(taken.Text + " HW 记录未确认。");
-                                    if (taken.Code != 1)
-                                    {
-                                        await FailAnalysisAsync(() => pcSeq++, false, "HW 开始取数没有发出，本次无效。").ConfigureAwait(false);
-                                        phase = "Invalid";
-                                    }
-                                    else
+                                    if (!hwTake && TryHwTake())
                                     {
                                         hwTake = true;
+                                    }
+                                    if (hwTake)
+                                    {
                                         phase = "Running";
+                                        AnalysisPhase = phase;
                                     }
                                 }
                                 else if (phase == "Draining")
@@ -480,8 +486,15 @@ public sealed class LiveLink
         AnalysisPhase = phase();
         if (phase() == "WaitPair" && now > _pairDeadlineSeen)
         {
-            Status?.Invoke("没有等到真实点，未通知 HW 取数。已请求停止设备采集。");
+            Status?.Invoke(hwTake()
+                ? "没有等到真实点。已请求停止设备采集，并通知 HW 停止绘图。"
+                : "没有等到真实点，未通知 HW 取数。已请求停止设备采集。");
             await LockedWrite(GcCodec.StopAcq(nextSeq()), cancellationToken).ConfigureAwait(false);
+            if (hwTake())
+            {
+                _sink.Send(1, 0, 2);
+                setHwTake(false);
+            }
             DisarmSamples();
             setAcquiring(false);
             setPhase("Idle");
@@ -594,6 +607,13 @@ public sealed class LiveLink
         }
         _faultAnnounced = true;
         Status?.Invoke(reason + " 请先停止本次采集。" + LogCurrent.Caveat);
+    }
+
+    private bool TryHwTake()
+    {
+        HwCallResult taken = _sink.Send(1, 0, 1);
+        Status?.Invoke(taken.Text);
+        return taken.Code == 1;
     }
 
     private bool SendSamplePair(HwTriple channelA)

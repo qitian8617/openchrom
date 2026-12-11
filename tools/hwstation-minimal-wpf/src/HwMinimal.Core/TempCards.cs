@@ -23,6 +23,15 @@ public static class TempCards
         string Fill,
         string Stroke);
 
+    public static string FormatMpa(double? mpa)
+    {
+        if (mpa == null || !double.IsFinite(mpa.Value))
+        {
+            return "\u2014";
+        }
+        return mpa.Value.ToString("0.000", CultureInfo.InvariantCulture);
+    }
+
     public static string FormatActual(double? celsius)
     {
         if (celsius == null || !double.IsFinite(celsius.Value))

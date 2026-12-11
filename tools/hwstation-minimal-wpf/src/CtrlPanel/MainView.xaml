@@ -214,16 +214,19 @@
                     <StackPanel>
                       <TextBlock FontSize="14" FontWeight="Bold" local:Loc.Zh="气体压力 (MPa)" local:Loc.En="Gas Pressure (MPa)" Text="气体压力 (MPa)"/>
                       <DockPanel Margin="0,2,0,0">
-                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" local:Loc.Zh="氢气" local:Loc.En="Hydrogen" Text="氢气"/>
-                        <TextBlock x:Name="H2Value" DockPanel.Dock="Right" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" Text="—"/>
+                        <TextBlock DockPanel.Dock="Right" Width="36" FontSize="12" Foreground="#7E8C9E" VerticalAlignment="Center" HorizontalAlignment="Center" Text="MPa"/>
+                        <TextBlock x:Name="H2Value" DockPanel.Dock="Right" Width="68" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" TextAlignment="Right" VerticalAlignment="Center" Text="—"/>
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" VerticalAlignment="Center" local:Loc.Zh="氢气" local:Loc.En="Hydrogen" Text="氢气"/>
                       </DockPanel>
                       <DockPanel Margin="0,2,0,0">
-                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" local:Loc.Zh="空气" local:Loc.En="Air" Text="空气"/>
-                        <TextBlock x:Name="AirValue" DockPanel.Dock="Right" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" Text="—"/>
+                        <TextBlock DockPanel.Dock="Right" Width="36" FontSize="12" Foreground="#7E8C9E" VerticalAlignment="Center" HorizontalAlignment="Center" Text="MPa"/>
+                        <TextBlock x:Name="AirValue" DockPanel.Dock="Right" Width="68" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" TextAlignment="Right" VerticalAlignment="Center" Text="—"/>
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" VerticalAlignment="Center" local:Loc.Zh="空气" local:Loc.En="Air" Text="空气"/>
                       </DockPanel>
                       <DockPanel Margin="0,2,0,0">
-                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" local:Loc.Zh="载气" local:Loc.En="Carrier" Text="载气"/>
-                        <TextBlock x:Name="CarrierValue" DockPanel.Dock="Right" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" Text="—"/>
+                        <TextBlock DockPanel.Dock="Right" Width="36" FontSize="12" Foreground="#7E8C9E" VerticalAlignment="Center" HorizontalAlignment="Center" Text="MPa"/>
+                        <TextBlock x:Name="CarrierValue" DockPanel.Dock="Right" Width="68" FontSize="16" FontWeight="Bold" Foreground="#7E8C9E" TextAlignment="Right" VerticalAlignment="Center" Text="—"/>
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#4A566C" VerticalAlignment="Center" local:Loc.Zh="载气" local:Loc.En="Carrier" Text="载气"/>
                       </DockPanel>
                     </StackPanel>
                   </Border>

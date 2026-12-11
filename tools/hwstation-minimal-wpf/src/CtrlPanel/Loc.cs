@@ -89,6 +89,7 @@ public static class Loc
         ["执行点火流程"] = "Execute Ignition",
         ["点火中..."] = "Igniting...",
         ["采集状态: 待机"] = "Acquisition: Idle",
+        ["采集状态: 采集中"] = "Acquisition: Running",
         ["进行中：已请求设备采集，尚未通知 HW。"] = "Busy: device start requested. HW has not been told to take.",
         ["进行中：等待真实点。HW 记录未确认。"] = "Busy: waiting for a real point. HW recording is not confirmed.",
         ["已向 HW 提交取数。这不是记录已确认。"] = "Take submitted to HW. Recording is not confirmed.",
