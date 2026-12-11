@@ -14,13 +14,18 @@ package net.openchrom.xxd.control.supplier.temperature.ui.acquisition;
  * <p>
  * X stays on the planned run when one is known, so the first seconds do not
  * fill the window and later points do not shrink the trace. Without a plan
- * the window only grows, in one-minute steps. Y expands with headroom and
- * does not contract while the run is drawing.
+ * the window follows the elapsed time: one minute until the run passes it,
+ * then it grows with the points. A 30 minute placeholder parks a one-minute
+ * run on the left edge, so that is not the live window. Y is signed
+ * picoamperes. It starts at 0–50 and expands, including a negative baseline,
+ * and does not contract while the run is drawing.
  */
 public final class AcquisitionDisplayRange {
 
 	public static final int MIN_WINDOW_MS = 60_000;
-	/** Empty chart and a run with no method length. */
+	/** Step used once the elapsed time passes {@link #MIN_WINDOW_MS}. */
+	public static final int GROW_STEP_MS = 5_000;
+	/** Empty chart before the first points. Not the live window of a running acquisition. */
 	public static final int DEFAULT_RUN_MS = 30 * 60_000;
 	/** First live window, in displayed pA. Same number as {@link ChromatogramSignalDisplay#INITIAL_PA}. */
 	public static final float EMPTY_Y_MAX = ChromatogramSignalDisplay.INITIAL_PA;
@@ -59,19 +64,18 @@ public final class AcquisitionDisplayRange {
 	static int stableXStop(int dataStop, int plannedStopMs, Axis previous) {
 
 		int data = Math.max(0, dataStop);
+		if(previous != null && plannedStopMs <= 0 && data > 0 && previous.xStop() > Math.max(MIN_WINDOW_MS, data) * 3) {
+			previous = null;
+		}
 		if(plannedStopMs > 0) {
 			int stop = Math.max(plannedStopMs, data);
 			return previous == null ? stop : Math.max(stop, previous.xStop());
 		}
-		int stepped = roundUp(Math.max(data, DEFAULT_RUN_MS), MIN_WINDOW_MS);
+		int followed = roundUp(Math.max(MIN_WINDOW_MS, (int)Math.ceil(data * 1.08d)), GROW_STEP_MS);
 		if(previous == null) {
-			return stepped;
+			return followed;
 		}
-		int current = Math.max(previous.xStop(), MIN_WINDOW_MS);
-		if(data <= current) {
-			return current;
-		}
-		return roundUp(Math.max(current + MIN_WINDOW_MS, data), MIN_WINDOW_MS);
+		return Math.max(previous.xStop(), followed);
 	}
 
 	static float[] stableY(float dataMin, float dataMax, Axis previous) {

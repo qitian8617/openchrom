@@ -21,7 +21,6 @@ import org.eclipse.chemclipse.csd.model.core.IChromatogramCSD;
 import org.eclipse.chemclipse.csd.model.core.selection.ChromatogramSelectionCSD;
 import org.eclipse.chemclipse.csd.model.core.selection.IChromatogramSelectionCSD;
 import org.eclipse.chemclipse.logging.core.Logger;
-import org.eclipse.chemclipse.model.support.ChromatogramSupport;
 import org.eclipse.chemclipse.processing.core.IProcessingMessage;
 import org.eclipse.chemclipse.processing.core.IProcessingInfo;
 import org.eclipse.core.runtime.NullProgressMonitor;
@@ -442,7 +441,7 @@ public final class RealtimeAcquisitionManager {
 	private void autoProcess(IChromatogramCSD current) {
 
 		try {
-			ChromatogramSupport.calculateScanIntervalAndDelay(current);
+			AcquisitionChromatogramStore.rememberSampleInterval(current);
 			float span = current.getMaxSignal() - current.getMinSignal();
 			if(span < AUTO_PEAK_MIN_SPAN) {
 				logger.info("Skip auto peak detection on baseline-only run (span=" + span + ")");

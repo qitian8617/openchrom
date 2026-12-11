@@ -69,9 +69,11 @@ public class RealtimeAcquisitionSave_1_Test {
 		assertTrue(notifierSrc.contains("updateEditor(findOpenedPart(chromatogram))"), notifierSrc);
 		assertTrue(notifierSrc.contains("updateEditor(part, null)"), notifierSrc);
 		assertTrue(notifierSrc.contains("updateEditor(part, selection)"), notifierSrc);
-		assertTrue(notifierSrc.contains("xAxis.setRange(new org.eclipse.swtchart.Range(selection.getStartRetentionTime(), selection.getStopRetentionTime()))"), notifierSrc);
-		assertTrue(notifierSrc.contains("yAxis.setRange(new org.eclipse.swtchart.Range(selection.getStartAbundance(), selection.getStopAbundance()))"), notifierSrc);
+		assertTrue(notifierSrc.contains("chart.setRange(IExtendedChart.X_AXIS, display.xStart(), display.xStop())"), notifierSrc);
+		assertTrue(notifierSrc.contains("yAxis.setRange(new org.eclipse.swtchart.Range(display.yMin(), display.yMax()))"), notifierSrc);
+		assertTrue(notifierSrc.contains("setRanges(startRetentionTime, stopRetentionTime, minSignal, maxSignal, false)"), notifierSrc);
 		assertFalse(notifierSrc.contains("chart.setRange(IExtendedChart.Y_AXIS"), "Do not refit the acquisition range to the raw signal maximum");
+		assertTrue(notifierSrc.contains("hideRelativeIntensityAxis"), notifierSrc);
 		assertFalse(notifierSrc.contains("ACQ_DEBUG"), "No temporary diagnostics in the delivered notifier");
 		int updateAt = notifierSrc.indexOf("editor.update();");
 		int rangeAt = notifierSrc.indexOf("applyChartRange(editor", updateAt);

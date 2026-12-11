@@ -25,7 +25,6 @@ import org.eclipse.chemclipse.csd.model.core.IScanCSD;
 import org.eclipse.chemclipse.csd.model.implementation.ChromatogramCSD;
 import org.eclipse.chemclipse.csd.model.implementation.ScanCSD;
 import org.eclipse.chemclipse.logging.core.Logger;
-import org.eclipse.chemclipse.model.support.ChromatogramSupport;
 import org.eclipse.chemclipse.processing.core.IProcessingMessage;
 import org.eclipse.chemclipse.processing.core.IProcessingInfo;
 import org.eclipse.chemclipse.xxd.converter.supplier.ocx.settings.Format;
@@ -59,6 +58,9 @@ public final class AcquisitionChromatogramStore {
 		csd.setConverterId(Format.CONVERTER_ID_CHROMATOGRAM);
 		csd.setSampleName(DEFAULT_DATA_NAME);
 		csd.setDataName(DEFAULT_DATA_NAME);
+		csd.setIntensityUnit(ChromatogramSignalDisplay.UNIT);
+		csd.setScanInterval(ChromatogramSignalDisplay.SAMPLE_INTERVAL_MS);
+		csd.setScanDelay(0);
 		return csd;
 	}
 
@@ -71,7 +73,7 @@ public final class AcquisitionChromatogramStore {
 		for(AcquisitionPoint point : points) {
 			appendPoint(chromatogram, point);
 		}
-		ChromatogramSupport.calculateScanIntervalAndDelay(chromatogram);
+		rememberSampleInterval(chromatogram);
 		return chromatogram;
 	}
 
@@ -80,22 +82,48 @@ public final class AcquisitionChromatogramStore {
 		if(chromatogram == null || point == null) {
 			return;
 		}
+		int retentionTimeMs = Math.max(0, point.retentionTimeMs());
 		IScanCSD scan = new ScanCSD(normalizeSignal(point.signal()));
-		scan.setRetentionTime(Math.max(0, point.retentionTimeMs()));
+		scan.setRetentionTime(retentionTimeMs);
 		chromatogram.addScan(scan);
 		/*
-		 * ChemClipse builds the chart series with getScanNumber, which returns
-		 * 0 while the scan interval is still 0. Two real retention times are
-		 * enough to derive the interval. This is not a display zoom.
+		 * ChemClipse's helper divides the interval by ten and, on some
+		 * builds, rewrites every scan time from that interval. The chart
+		 * then draws a run at a fraction of the elapsed time. Keep the
+		 * device time and only record the average spacing.
 		 */
-		if(chromatogram.getNumberOfScans() >= 2) {
-			ChromatogramSupport.calculateScanIntervalAndDelay(chromatogram);
+		rememberSampleInterval(chromatogram);
+		if(scan.getRetentionTime() != retentionTimeMs) {
+			scan.setRetentionTime(retentionTimeMs);
 		}
+	}
+
+	/**
+	 * Average spacing of the stored times, without moving those times.
+	 * A run that has not reached two points uses the 100 ms sample clock.
+	 */
+	public static void rememberSampleInterval(IChromatogramCSD chromatogram) {
+
+		if(chromatogram == null) {
+			return;
+		}
+		int scans = chromatogram.getNumberOfScans();
+		if(scans < 2) {
+			chromatogram.setScanInterval(ChromatogramSignalDisplay.SAMPLE_INTERVAL_MS);
+			chromatogram.setScanDelay(0);
+			return;
+		}
+		int start = chromatogram.getScan(1).getRetentionTime();
+		int stop = chromatogram.getScan(scans).getRetentionTime();
+		int span = Math.max(0, stop - start);
+		int interval = Math.max(1, Math.round(span / (float)(scans - 1)));
+		chromatogram.setScanDelay(Math.max(0, start));
+		chromatogram.setScanInterval(interval);
 	}
 
 	public static float normalizeSignal(float signal) {
 
-		if(!Float.isFinite(signal) || signal < 0f) {
+		if(!Float.isFinite(signal)) {
 			return 0f;
 		}
 		return signal;
@@ -165,7 +193,8 @@ public final class AcquisitionChromatogramStore {
 	private static String writeOcb(IChromatogramCSD chromatogram, File file) {
 
 		try {
-			ChromatogramSupport.calculateScanIntervalAndDelay(chromatogram);
+			rememberSampleInterval(chromatogram);
+			chromatogram.setIntensityUnit(ChromatogramSignalDisplay.UNIT);
 			chromatogram.setConverterId(Format.CONVERTER_ID_CHROMATOGRAM);
 		} catch(RuntimeException e) {
 			logger.warn("Failed to prepare chromatogram metadata", e);

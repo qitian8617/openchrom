@@ -43,15 +43,26 @@ public class AcquisitionDisplayRange_1_Test {
 	}
 
 	@Test
-	public void withoutAPlanTheWindowGrowsInSteps() {
+	public void withoutAPlanTheWindowFollowsElapsedTime() {
 
 		AcquisitionDisplayRange.Axis first = AcquisitionDisplayRange.live(0, 2_000, 1f, 1f, 0, null);
 		AcquisitionDisplayRange.Axis inside = AcquisitionDisplayRange.live(0, 30_000, 1f, 1.2f, 0, first);
 		AcquisitionDisplayRange.Axis grown = AcquisitionDisplayRange.live(0, 70_000, 1f, 2f, 0, inside);
-		assertEquals(30 * 60_000, first.xStop());
-		assertEquals(30 * 60_000, inside.xStop());
-		assertTrue(grown.xStop() >= 30 * 60_000);
+		assertEquals(AcquisitionDisplayRange.MIN_WINDOW_MS, first.xStop());
+		assertEquals(AcquisitionDisplayRange.MIN_WINDOW_MS, inside.xStop());
+		assertTrue(grown.xStop() >= 70_000);
+		assertTrue(grown.xStop() < 30 * 60_000);
 		assertTrue(grown.xStop() >= inside.xStop());
+	}
+
+	@Test
+	public void negativeBaselineStaysOnTheAxis() {
+
+		AcquisitionDisplayRange.Axis axis = AcquisitionDisplayRange.live(0, 52_000, -2303f, -2200f, 0, null);
+		assertTrue(axis.yMin() < -2303f);
+		assertTrue(axis.yMax() >= -2200f);
+		assertTrue(axis.xStop() >= 52_000);
+		assertTrue(axis.xStop() < 30 * 60_000);
 	}
 
 	@Test

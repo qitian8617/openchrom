@@ -56,6 +56,7 @@ public final class ChromatogramEditorNotifier {
 	private static final String CHEMCLIPSE_NODE = "org.eclipse.chemclipse.ux.extension.xxd.ui";
 	private static final String CHEMCLIPSE_AREA_KEY = "enableChromatogramArea";
 	private static final String DISPLAY_CHROMATOGRAM_KEY = "net.openchrom.gcws.displayChromatogram";
+	private static final String DISPLAY_AXIS_KEY = "net.openchrom.gcws.displayAxis";
 	private static final String LAST_REDRAW_KEY = "net.openchrom.gcws.lastRedrawNanos";
 	private static final AtomicBoolean LIVE_UPDATE_QUEUED = new AtomicBoolean();
 
@@ -305,7 +306,7 @@ public final class ChromatogramEditorNotifier {
 			IChromatogram chromatogram = selection.getChromatogram();
 			Viewport viewport = readViewport(editor);
 			if(viewport == null) {
-				refreshSelectionRange(selection, chromatogram, null);
+				editor.setData(DISPLAY_AXIS_KEY, refreshSelectionRange(selection, chromatogram, null));
 				editor.update();
 				applyChartRange(editor, selection);
 				viewport = readViewport(editor);
@@ -353,13 +354,21 @@ public final class ChromatogramEditorNotifier {
 			if(followLive && !redrawDue(editor, latest.scans())) {
 				return;
 			}
-			boolean keepOperatorX = followLive && same && previous != null && actual != null && AcquisitionDisplayRange.operatorAdjustedX(actual.xMin(), actual.xMax(), new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax()));
+			int dataStop;
+			synchronized(chromatogram) {
+				dataStop = chromatogram.getStopRetentionTime();
+			}
+			boolean minutesViewport = dataStop > 10_000 && actual != null && actual.xMax() > 0d && actual.xMax() < dataStop / 20d;
+			boolean keepOperatorX = followLive && !minutesViewport && same && previous != null && actual != null && AcquisitionDisplayRange.operatorAdjustedX(actual.xMin(), actual.xMax(), new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax()));
 			if(keepOperatorX) {
-				current.setRanges((int)Math.round(actual.xMin()), (int)Math.round(actual.xMax()), (float)actual.yMin(), (float)actual.yMax(), false);
-			} else if(followLive || !same || actual == null) {
-				refreshSelectionRange(current, chromatogram, same ? previous : null);
+				int dataStart;
+				synchronized(chromatogram) {
+					dataStart = chromatogram.getStartRetentionTime();
+				}
+				current.setRanges(dataStart, dataStop, (float)actual.yMin(), (float)actual.yMax(), false);
+				editor.setData(DISPLAY_AXIS_KEY, new AcquisitionDisplayRange.Axis((int)Math.round(actual.xMin()), (int)Math.round(actual.xMax()), (float)actual.yMin(), (float)actual.yMax()));
 			} else {
-				current.setRanges((int)Math.round(actual.xMin()), (int)Math.round(actual.xMax()), (float)actual.yMin(), (float)actual.yMax(), false);
+				editor.setData(DISPLAY_AXIS_KEY, refreshSelectionRange(current, chromatogram, same ? previous : null));
 			}
 			editor.update();
 			decimateDisplaySeries(editor);
@@ -451,28 +460,78 @@ public final class ChromatogramEditorNotifier {
 		org.eclipse.swtchart.IAxis xAxis = editor.getChromatogramChart().getBaseChart().getAxisSet().getXAxis(0);
 		org.eclipse.swtchart.IAxis yAxis = editor.getChromatogramChart().getBaseChart().getAxisSet().getYAxis(0);
 		boolean changed = false;
-		if(xAxis != null) {
-			org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(selection.getStartRetentionTime(), selection.getStopRetentionTime());
+		hideRelativeIntensityAxis(chart);
+		AcquisitionDisplayRange.Axis display = editor.getData(DISPLAY_AXIS_KEY) instanceof AcquisitionDisplayRange.Axis stored ? stored : displayAxis(selection);
+		if(xAxis != null && display != null) {
+			org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(display.xStart(), display.xStop());
 			org.eclipse.swtchart.Range range = xAxis.getRange();
 			if(range == null || range.lower != desired.lower || range.upper != desired.upper) {
-				xAxis.setRange(desired);
+				chart.setRange(IExtendedChart.X_AXIS, display.xStart(), display.xStop());
+				changed = true;
+			}
+		}
+		if(yAxis != null && display != null) {
+			org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(display.yMin(), display.yMax());
+			org.eclipse.swtchart.Range range = yAxis.getRange();
+			if(range == null || range.lower != desired.lower || range.upper != desired.upper) {
+				yAxis.setRange(new org.eclipse.swtchart.Range(display.yMin(), display.yMax()));
 				changed = true;
 			}
 		}
 		if(yAxis != null) {
 			labelSignalAxis(yAxis);
-			double yMin = ChromatogramSignalDisplay.toPicoampere((float)selection.getStartAbundance());
-			double yMax = ChromatogramSignalDisplay.toPicoampere((float)selection.getStopAbundance());
-			org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(yMin, yMax);
-			org.eclipse.swtchart.Range range = yAxis.getRange();
-			if(range == null || range.lower != desired.lower || range.upper != desired.upper) {
-				yAxis.setRange(desired);
-				changed = true;
-			}
 		}
 		if(changed) {
 			editor.getChromatogramChart().redraw();
 		}
+	}
+
+	/**
+	 * ChemClipse draws a second Y axis, Intensity [%]. The plant chart is one
+	 * signed pA axis, while acquiring and after the run is saved.
+	 */
+	private static void hideRelativeIntensityAxis(IExtendedChart chart) {
+
+		try {
+			org.eclipse.swtchart.extensions.core.IChartSettings settings = chart.getChartSettings();
+			if(settings == null || settings.getSecondaryAxisSettingsListY() == null) {
+				return;
+			}
+			boolean changed = false;
+			for(org.eclipse.swtchart.extensions.core.ISecondaryAxisSettings axis : settings.getSecondaryAxisSettingsListY()) {
+				if(axis != null && (axis.isVisible() || axis.isTitleVisible())) {
+					axis.setVisible(false);
+					axis.setTitleVisible(false);
+					changed = true;
+				}
+			}
+			if(changed) {
+				chart.applySettings(settings);
+			}
+		} catch(RuntimeException e) {
+			// the primary pA axis is still labeled below
+		}
+	}
+
+	private static AcquisitionDisplayRange.Axis displayAxis(IChromatogramSelection selection) {
+
+		if(selection == null || selection.getChromatogram() == null) {
+			return null;
+		}
+		IChromatogram chromatogram = selection.getChromatogram();
+		int start;
+		int stop;
+		float min;
+		float max;
+		synchronized(chromatogram) {
+			start = chromatogram.getStartRetentionTime();
+			stop = chromatogram.getStopRetentionTime();
+			min = chromatogram.getMinSignal();
+			max = chromatogram.getMaxSignal();
+		}
+		boolean liveRun = RealtimeAcquisitionManager.getInstance().isReceiving() && RealtimeAcquisitionManager.getInstance().getChromatogram() == chromatogram;
+		int planned = liveRun ? AcquisitionDisplayPlan.activeStopMs() : 0;
+		return AcquisitionDisplayRange.live(start, stop, min, max, planned, null);
 	}
 
 	private static void labelSignalAxis(org.eclipse.swtchart.IAxis yAxis) {
@@ -709,7 +768,7 @@ public final class ChromatogramEditorNotifier {
 		}
 	}
 
-	private static void refreshSelectionRange(IChromatogramSelection selection, IChromatogram chromatogram, DisplayState previous) {
+	private static AcquisitionDisplayRange.Axis refreshSelectionRange(IChromatogramSelection selection, IChromatogram chromatogram, DisplayState previous) {
 
 		int startRetentionTime;
 		int stopRetentionTime;
@@ -719,7 +778,7 @@ public final class ChromatogramEditorNotifier {
 		synchronized(chromatogram) {
 			int scans = chromatogram.getNumberOfScans();
 			if(scans < 1) {
-				return;
+				return null;
 			}
 			startRetentionTime = chromatogram.getStartRetentionTime();
 			stopRetentionTime = chromatogram.getStopRetentionTime();
@@ -730,21 +789,29 @@ public final class ChromatogramEditorNotifier {
 			}
 		}
 		boolean liveRun = RealtimeAcquisitionManager.getInstance().isReceiving() && RealtimeAcquisitionManager.getInstance().getChromatogram() == chromatogram;
-		if(liveRun) {
-			AcquisitionDisplayRange.Axis prior = previous == null || previous.viewport() == null ? null : new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax());
-			AcquisitionDisplayRange.Axis axis = AcquisitionDisplayRange.live(startRetentionTime, stopRetentionTime, minSignal, maxSignal, AcquisitionDisplayPlan.activeStopMs(), prior);
-			startRetentionTime = axis.xStart();
-			stopRetentionTime = axis.xStop();
-			minSignal = axis.yMin();
-			maxSignal = axis.yMax();
-		} else {
-			AcquisitionTraceGeometry.SignalAxis fitted = AcquisitionTraceGeometry.signalAxis(minSignal, maxSignal);
-			minSignal = fitted.min();
-			maxSignal = fitted.max();
+		AcquisitionDisplayRange.Axis prior = previous == null || previous.viewport() == null ? null : new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax());
+		if(prior != null && stopRetentionTime > 10_000 && prior.xStop() > 0 && prior.xStop() < stopRetentionTime / 20) {
+			prior = null;
 		}
+		int planned = liveRun ? AcquisitionDisplayPlan.activeStopMs() : 0;
+		AcquisitionDisplayRange.Axis axis = AcquisitionDisplayRange.live(startRetentionTime, stopRetentionTime, minSignal, maxSignal, planned, prior);
+		/*
+		 * The selection's X range is which scans ChemClipse copies into the
+		 * series. A window past the last point makes getScanNumber return 0
+		 * and the series stops after the first seconds. Keep every scan here.
+		 * applyChartRange paints the wider time window on the axis.
+		 */
+		minSignal = axis.yMin();
+		maxSignal = axis.yMax();
 		selection.setRanges(startRetentionTime, stopRetentionTime, minSignal, maxSignal, false);
 		if(selection instanceof IChromatogramSelectionCSD chromatogramSelectionCSD && latestScan != null) {
 			chromatogramSelectionCSD.setSelectedScan(latestScan, false);
 		}
+		try {
+			chromatogram.setIntensityUnit(ChromatogramSignalDisplay.UNIT);
+		} catch(RuntimeException e) {
+			// older model without a unit still gets the axis title
+		}
+		return axis;
 	}
 }

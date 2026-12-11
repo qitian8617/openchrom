@@ -18,6 +18,10 @@ package net.openchrom.xxd.control.supplier.temperature.ui.acquisition;
 public final class ChromatogramSignalDisplay {
 
 	public static final String AXIS_TITLE = "\u5f3a\u5ea6 [pA]";
+	/** Written onto the chromatogram so ChemClipse does not append mV or μV. */
+	public static final String UNIT = "pA";
+	/** Device sample clock. One point every 100 ms unless a run says otherwise. */
+	public static final int SAMPLE_INTERVAL_MS = 100;
 	/**
 	 * First live window. The product has no other picoampere full scale.
 	 * A quieter trace stays inside it; a larger one expands and does not shrink.
