@@ -13,6 +13,7 @@ import java.io.File;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -34,8 +35,14 @@ import org.eclipse.e4.ui.model.application.MApplication;
 import org.eclipse.e4.ui.model.application.ui.basic.MPart;
 import org.eclipse.e4.ui.workbench.modeling.EModelService;
 import org.eclipse.e4.ui.workbench.modeling.EPartService;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.PaintEvent;
+import org.eclipse.swt.graphics.Color;
+import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swtchart.ICustomPaintListener;
+import org.eclipse.swtchart.IPlotArea;
 import org.eclipse.swtchart.extensions.core.IChartSettings;
 import org.eclipse.swtchart.extensions.core.IExtendedChart;
 import org.eclipse.swtchart.extensions.core.ISecondaryAxisSettings;
@@ -60,9 +67,16 @@ public final class ChromatogramEditorNotifier {
 	private static final String CHEMCLIPSE_AREA_KEY = "enableChromatogramArea";
 	private static final String DISPLAY_CHROMATOGRAM_KEY = "net.openchrom.gcws.displayChromatogram";
 	private static final String DISPLAY_AXIS_KEY = "net.openchrom.gcws.displayAxis";
+	private static final String POLICY_KEY = "net.openchrom.gcws.displayPolicy";
+	private static final String ZOOM_KEY = "net.openchrom.gcws.displayZoom";
 	private static final String RANGE_REAPPLY_KEY = "net.openchrom.gcws.rangeReapply";
+	private static final String HOLD_GUARD_KEY = "net.openchrom.gcws.holdGuard";
+	private static final String HOLD_LISTENER_KEY = "net.openchrom.gcws.holdListener";
+	private static final String PLOT_BORDER_KEY = "net.openchrom.gcws.plotBorder";
 	private static final String LAYOUT_GUARD_KEY = "net.openchrom.gcws.axisLayout";
 	private static final String LAST_REDRAW_KEY = "net.openchrom.gcws.lastRedrawNanos";
+	/** MillisecondsToMinuteConverter divides the primary millisecond axis by this. */
+	private static final double MS_PER_MINUTE = 60_000d;
 	private static final AtomicBoolean LIVE_UPDATE_QUEUED = new AtomicBoolean();
 
 	private ChromatogramEditorNotifier() {
@@ -97,11 +111,22 @@ public final class ChromatogramEditorNotifier {
 		if(chromatogram == null) {
 			return;
 		}
+		/*
+		 * Read the plan before hopping to the UI thread. The run clears it
+		 * as soon as this method returns, and the stopped chart still needs it.
+		 */
+		int planned = AcquisitionDisplayPlan.activeStopMs();
 		org.eclipse.swt.widgets.Display display = org.eclipse.swt.widgets.Display.getDefault();
 		if(display != null && !display.isDisposed() && display.getThread() != Thread.currentThread()) {
-			display.asyncExec(() -> publishFinalUpdate(chromatogram));
+			display.asyncExec(() -> finishFinalUpdate(chromatogram, planned));
 			return;
 		}
+		finishFinalUpdate(chromatogram, planned);
+	}
+
+	private static void finishFinalUpdate(IChromatogramCSD chromatogram, int planned) {
+
+		AcquisitionDisplayPlan.rememberChromatogram(chromatogram, planned);
 		IChromatogramSelectionCSD selection = findEditorSelection(chromatogram);
 		if(selection != null) {
 			updateEditor(findOpenedPart(chromatogram), selection, true);
@@ -310,16 +335,19 @@ public final class ChromatogramEditorNotifier {
 			}
 			IChromatogram chromatogram = selection.getChromatogram();
 			Viewport viewport = readViewport(editor);
-			if(viewport == null) {
-				editor.setData(DISPLAY_AXIS_KEY, refreshSelectionRange(selection, chromatogram, null));
-				editor.update();
-				applyChartRange(editor, selection);
+			boolean acquisition = isAcquisitionChromatogram(editor, chromatogram);
+			int dataStop = chromatogram.getStopRetentionTime();
+			if(acquisition && (viewport == null || AcquisitionDisplayRange.isSeriesExtent(viewport.xMin(), viewport.xMax(), dataStop))) {
+				paintChosenRange(editor, selection, chromatogram, false);
 				viewport = readViewport(editor);
 			}
 			DisplayState previous = displayState(editor);
 			boolean same = previous != null && previous.chromatogram() == chromatogram;
 			DataSignature rendered = same ? previous.dataSignature() : readDataSignature(chromatogram);
 			boolean followLive = same && previous.followLive();
+			if(viewport == null) {
+				viewport = readViewport(editor);
+			}
 			editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, rendered, viewport, followLive));
 		};
 		runOnDisplay(editor, bind);
@@ -349,6 +377,10 @@ public final class ChromatogramEditorNotifier {
 			IChromatogram chromatogram = current.getChromatogram();
 			DisplayState previous = displayState(editor);
 			boolean same = previous != null && previous.chromatogram() == chromatogram;
+			if(!same) {
+				editor.setData(POLICY_KEY, null);
+				editor.setData(ZOOM_KEY, null);
+			}
 			Viewport actual = readViewport(editor);
 			DataSignature latest = readDataSignature(chromatogram);
 			boolean followLive = !preserveViewport;
@@ -356,70 +388,180 @@ public final class ChromatogramEditorNotifier {
 			synchronized(chromatogram) {
 				dataStop = chromatogram.getStopRetentionTime();
 			}
-			if(same && actual != null && latest.equals(previous.dataSignature()) && seriesReachesStop(editor, chromatogram)) {
+			AcquisitionDisplayRange.Choice choice = chooseRange(editor, chromatogram, actual, dataStop);
+			if(choice == null || choice.shown() == null) {
+				return;
+			}
+			boolean rangeHeld = actual != null && AcquisitionDisplayRange.sameWindow(actual.xMin(), actual.xMax(), actual.yMin(), actual.yMax(), choice.shown());
+			if(same && latest.equals(previous.dataSignature()) && seriesReachesStop(editor, chromatogram)) {
 				/*
-				 * No new scan. If the chart has fitted itself to the series,
-				 * put the stable window back. Do not remember that fit.
+				 * No new scan. Still put the window back when a later
+				 * editor refresh fitted the axes to the series. That happens
+				 * after stop, when this editor is activated again.
 				 */
-				if(followLive && AcquisitionDisplayRange.isSeriesExtent(actual.xMin(), actual.xMax(), dataStop)) {
+				rememberChoice(editor, choice);
+				if(!rangeHeld) {
 					applyChartRange(editor, current);
 				}
-				editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, previous.dataSignature(), previous.viewport(), followLive));
+				editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, previous.dataSignature(), viewportOf(choice.shown()), followLive));
+				installWindowHold(editor);
 				return;
 			}
-			if(followLive && !redrawDue(editor, latest.scans())) {
+			if(followLive && rangeHeld && !redrawDue(editor, latest.scans())) {
+				rememberChoice(editor, choice);
 				return;
 			}
-			boolean minutesViewport = dataStop > 10_000 && actual != null && actual.xMax() > 0d && actual.xMax() < dataStop / 20d;
-			boolean seriesExtent = actual != null && AcquisitionDisplayRange.isSeriesExtent(actual.xMin(), actual.xMax(), dataStop);
-			boolean keepOperatorX = followLive && !minutesViewport && !seriesExtent && same && previous != null && actual != null && AcquisitionDisplayRange.operatorAdjustedX(actual.xMin(), actual.xMax(), new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax()));
-			if(keepOperatorX) {
-				int dataStart;
-				synchronized(chromatogram) {
-					dataStart = chromatogram.getStartRetentionTime();
-				}
-				current.setRanges(dataStart, dataStop, (float)actual.yMin(), (float)actual.yMax(), false);
-				editor.setData(DISPLAY_AXIS_KEY, new AcquisitionDisplayRange.Axis((int)Math.round(actual.xMin()), (int)Math.round(actual.xMax()), (float)actual.yMin(), (float)actual.yMax()));
-			} else {
-				editor.setData(DISPLAY_AXIS_KEY, refreshSelectionRange(current, chromatogram, same ? previous : null));
-			}
-			setEditorUpdatesSuspended(editor, false);
-			editor.update();
-			decimateDisplaySeries(editor);
-			applyTraceStyle(editor);
+			rememberChoice(editor, choice);
+			refreshSelectionRange(current, chromatogram, choice.shown());
+			redrawSeries(editor);
 			applyChartRange(editor, current);
-			if(followLive) {
-				setEditorUpdatesSuspended(editor, true);
-			}
-			layoutChartAxes(editor);
+			installWindowHold(editor);
 			reapplyDisplayRangeLater(editor, current);
 			editor.setData(LAST_REDRAW_KEY, Long.valueOf(System.nanoTime()));
-			/*
-			 * Remember the window we applied. The selection span is only
-			 * which scans were copied; storing that instead makes the next
-			 * pass treat the chart's fit-to-data as an operator zoom.
-			 */
-			AcquisitionDisplayRange.Axis applied = editor.getData(DISPLAY_AXIS_KEY) instanceof AcquisitionDisplayRange.Axis stored ? stored : null;
-			Viewport renderedViewport = applied == null ? readViewport(editor) : new Viewport(applied.xStart(), applied.xStop(), applied.yMin(), applied.yMax());
-			if(renderedViewport == null) {
-				renderedViewport = readViewport(editor);
-			}
-			if(renderedViewport == null) {
-				return;
-			}
-			editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, latest, renderedViewport, followLive));
+			editor.setData(DISPLAY_CHROMATOGRAM_KEY, new DisplayState(chromatogram, latest, viewportOf(choice.shown()), followLive));
 		};
 		runOnDisplay(editor, update);
 	}
 
-	private static void setEditorUpdatesSuspended(ExtendedChromatogramUI editor, boolean suspended) {
+	/**
+	 * Copy new scans into the series without letting the chart fit the axes
+	 * to those scans. {@code Chart.suspendUpdate} is the supported switch:
+	 * {@code setRange} is ignored while it is on, and the series data is not.
+	 */
+	private static void redrawSeries(ExtendedChromatogramUI editor) {
 
+		org.eclipse.swtchart.Chart base = editor.getChromatogramChart() == null ? null : editor.getChromatogramChart().getBaseChart();
+		boolean already = base != null && base.isUpdateSuspended();
+		if(base != null && !already) {
+			base.suspendUpdate(true);
+		}
 		try {
-			java.lang.reflect.Field field = editor.getClass().getDeclaredField("suspendUpdate");
-			field.setAccessible(true);
-			field.setBoolean(editor, suspended);
-		} catch(ReflectiveOperationException e) {
-			// the range is reapplied after refresh either way
+			editor.update();
+		} finally {
+			if(base != null && !already) {
+				base.suspendUpdate(false);
+			}
+		}
+		decimateDisplaySeries(editor);
+		applyTraceStyle(editor);
+	}
+
+	private static boolean isAcquisitionChromatogram(ExtendedChromatogramUI editor, IChromatogram chromatogram) {
+
+		if(chromatogram == null) {
+			return false;
+		}
+		if(RealtimeAcquisitionManager.getInstance().getChromatogram() == chromatogram) {
+			return true;
+		}
+		DisplayState state = displayState(editor);
+		return state != null && state.chromatogram() == chromatogram && editor.getData(POLICY_KEY) instanceof AcquisitionDisplayRange.Axis;
+	}
+
+	private static AcquisitionDisplayRange.Choice chooseRange(ExtendedChromatogramUI editor, IChromatogram chromatogram, Viewport actual, int dataStop) {
+
+		int start;
+		float min;
+		float max;
+		synchronized(chromatogram) {
+			start = chromatogram.getStartRetentionTime();
+			min = chromatogram.getMinSignal();
+			max = chromatogram.getMaxSignal();
+		}
+		int planned = AcquisitionDisplayPlan.stopMsFor(chromatogram);
+		AcquisitionDisplayRange.Axis previousPolicy = editor.getData(POLICY_KEY) instanceof AcquisitionDisplayRange.Axis stored ? stored : null;
+		AcquisitionDisplayRange.Axis zoom = editor.getData(ZOOM_KEY) instanceof AcquisitionDisplayRange.Axis storedZoom ? storedZoom : null;
+		AcquisitionDisplayRange.Axis policy = AcquisitionDisplayRange.live(start, dataStop, min, max, planned, previousPolicy);
+		double xMin = actual == null ? Double.NaN : actual.xMin();
+		double xMax = actual == null ? Double.NaN : actual.xMax();
+		double yMin = actual == null ? Double.NaN : actual.yMin();
+		double yMax = actual == null ? Double.NaN : actual.yMax();
+		boolean minutesOnPrimary = dataStop > 10_000 && actual != null && actual.xMax() > 0d && actual.xMax() < dataStop / 20d;
+		return AcquisitionDisplayRange.choose(policy, previousPolicy, zoom, xMin, xMax, yMin, yMax, dataStop, minutesOnPrimary);
+	}
+
+	private static void rememberChoice(ExtendedChromatogramUI editor, AcquisitionDisplayRange.Choice choice) {
+
+		editor.setData(POLICY_KEY, choice.policy());
+		editor.setData(ZOOM_KEY, choice.zoom());
+		editor.setData(DISPLAY_AXIS_KEY, choice.shown());
+	}
+
+	private static Viewport viewportOf(AcquisitionDisplayRange.Axis axis) {
+
+		if(axis == null) {
+			return null;
+		}
+		return new Viewport(axis.xStart(), axis.xStop(), axis.yMin(), axis.yMax());
+	}
+
+	private static void paintChosenRange(ExtendedChromatogramUI editor, IChromatogramSelection selection, IChromatogram chromatogram, boolean refreshSeries) {
+
+		int dataStop;
+		synchronized(chromatogram) {
+			dataStop = chromatogram.getStopRetentionTime();
+		}
+		AcquisitionDisplayRange.Choice choice = chooseRange(editor, chromatogram, readViewport(editor), dataStop);
+		if(choice == null || choice.shown() == null) {
+			return;
+		}
+		rememberChoice(editor, choice);
+		if(refreshSeries) {
+			refreshSelectionRange(selection, chromatogram, choice.shown());
+			redrawSeries(editor);
+		}
+		applyChartRange(editor, selection);
+		installWindowHold(editor);
+	}
+
+	private static void installWindowHold(ExtendedChromatogramUI editor) {
+
+		if(editor.getChromatogramChart() == null) {
+			return;
+		}
+		org.eclipse.swtchart.Chart base = editor.getChromatogramChart().getBaseChart();
+		if(base == null || base.isDisposed() || base.getData(HOLD_LISTENER_KEY) != null) {
+			return;
+		}
+		org.eclipse.swt.events.PaintListener hold = event -> restoreHeldWindow(editor);
+		base.setData(HOLD_LISTENER_KEY, hold);
+		base.addPaintListener(hold);
+	}
+
+	/**
+	 * A selection or part activation calls {@code editor.update()}, which fits
+	 * both axes to the copied scans. Put the held window back. An operator
+	 * zoom is not a fit, so it stays.
+	 */
+	private static void restoreHeldWindow(ExtendedChromatogramUI editor) {
+
+		if(editor.isDisposed() || Boolean.TRUE.equals(editor.getData(HOLD_GUARD_KEY))) {
+			return;
+		}
+		IChromatogramSelection selection = editor.getChromatogramSelection();
+		if(selection == null || selection.getChromatogram() == null) {
+			return;
+		}
+		DisplayState state = displayState(editor);
+		if(state != null && state.chromatogram() != selection.getChromatogram()) {
+			return;
+		}
+		editor.setData(HOLD_GUARD_KEY, Boolean.TRUE);
+		try {
+			int dataStop = selection.getChromatogram().getStopRetentionTime();
+			Viewport actual = readViewport(editor);
+			AcquisitionDisplayRange.Choice choice = chooseRange(editor, selection.getChromatogram(), actual, dataStop);
+			if(choice == null || choice.shown() == null) {
+				return;
+			}
+			rememberChoice(editor, choice);
+			if(actual == null || !AcquisitionDisplayRange.sameWindow(actual.xMin(), actual.xMax(), actual.yMin(), actual.yMax(), choice.shown())) {
+				applyChartRange(editor, selection);
+			}
+		} catch(RuntimeException e) {
+			// the next refresh paints the window
+		} finally {
+			editor.setData(HOLD_GUARD_KEY, Boolean.FALSE);
 		}
 	}
 
@@ -492,44 +634,161 @@ public final class ChromatogramEditorNotifier {
 		if(selection == null) {
 			return;
 		}
+		boolean outer = Boolean.TRUE.equals(editor.getData(HOLD_GUARD_KEY));
+		editor.setData(HOLD_GUARD_KEY, Boolean.TRUE);
+		try {
+			applyChartRangeGuarded(editor, selection);
+		} finally {
+			if(!outer) {
+				editor.setData(HOLD_GUARD_KEY, Boolean.FALSE);
+			}
+		}
+	}
+
+	private static void applyChartRangeGuarded(ExtendedChromatogramUI editor, IChromatogramSelection selection) {
+
 		IExtendedChart chart = editor.getChromatogramChart();
-		if(chart == null) {
+		if(chart == null || chart.getBaseChart() == null) {
 			return;
 		}
-		org.eclipse.swtchart.IAxis xAxis = editor.getChromatogramChart().getBaseChart().getAxisSet().getXAxis(0);
-		org.eclipse.swtchart.IAxis yAxis = editor.getChromatogramChart().getBaseChart().getAxisSet().getYAxis(0);
-		boolean changed = false;
+		org.eclipse.swtchart.Chart base = chart.getBaseChart();
+		org.eclipse.swtchart.IAxis xAxis = base.getAxisSet().getXAxis(0);
+		org.eclipse.swtchart.IAxis yAxis = base.getAxisSet().getYAxis(0);
 		hideRelativeIntensityAxis(chart);
 		AcquisitionDisplayRange.Axis display = editor.getData(DISPLAY_AXIS_KEY) instanceof AcquisitionDisplayRange.Axis stored ? stored : displayAxis(selection);
-		/*
-		 * chart.setRange pulls the upper end back to the last scan, so a
-		 * one-minute window never sticks. The axis itself keeps the range.
-		 */
-		if(xAxis != null && display != null) {
-			org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(display.xStart(), display.xStop());
-			org.eclipse.swtchart.Range range = xAxis.getRange();
-			if(range == null || range.lower != desired.lower || range.upper != desired.upper) {
-				xAxis.setRange(new org.eclipse.swtchart.Range(display.xStart(), display.xStop()));
-				changed = true;
-			}
+		if(display == null) {
+			return;
 		}
-		if(yAxis != null && display != null) {
-			org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(display.yMin(), display.yMax());
-			org.eclipse.swtchart.Range range = yAxis.getRange();
-			if(range == null || range.lower != desired.lower || range.upper != desired.upper) {
-				yAxis.setRange(new org.eclipse.swtchart.Range(display.yMin(), display.yMax()));
-				changed = true;
-			}
+		/*
+		 * The chart's own range update clamps the upper end to the last
+		 * scan, so a one-minute window never sticks. The primary axis is
+		 * milliseconds. The visible bottom axis is the secondary minute
+		 * axis, and setting the primary range does not move it.
+		 */
+		boolean changed = false;
+		if(xAxis != null) {
+			changed = assignRange(xAxis, display.xStart(), display.xStop()) || changed;
+		}
+		if(yAxis != null) {
+			changed = assignRange(yAxis, display.yMin(), display.yMax()) || changed;
 			/*
-			 * The plot already has a border. The axis line is drawn to the
-			 * full control height and sticks out above that border.
+			 * Tick marks and the title stay. The axis line itself is drawn
+			 * the full height of a control that can sit above the plot, so
+			 * the plot area draws its own left edge instead.
 			 */
 			yAxis.setDrawAxisLine(false);
 			labelSignalAxis(yAxis);
 		}
+		try {
+			chart.adjustSecondaryXAxes();
+			chart.adjustSecondaryYAxes();
+		} catch(RuntimeException e) {
+			// the minute axis is set from the primary range below
+		}
+		syncMinuteAxis(base, display.xStart(), display.xStop());
+		installPlotBorder(base);
 		layoutChartAxes(editor);
 		if(changed) {
-			editor.getChromatogramChart().redraw();
+			chart.redraw();
+		}
+	}
+
+	private static boolean assignRange(org.eclipse.swtchart.IAxis axis, double start, double stop) {
+
+		if(!(stop > start)) {
+			return false;
+		}
+		org.eclipse.swtchart.Range desired = new org.eclipse.swtchart.Range(start, stop);
+		org.eclipse.swtchart.Range range = axis.getRange();
+		if(range != null && close(range.lower, desired.lower) && close(range.upper, desired.upper)) {
+			return false;
+		}
+		axis.setRange(desired);
+		return true;
+	}
+
+	private static boolean close(double left, double right) {
+
+		double scale = Math.max(1d, Math.abs(right));
+		return Math.abs(left - right) <= scale * 1e-6d;
+	}
+
+	/**
+	 * The minute axis is secondary. Its range is the primary millisecond
+	 * range divided by 60 000. Sync it from the title as well, in case the
+	 * chart settings map does not carry the converter.
+	 */
+	private static void syncMinuteAxis(org.eclipse.swtchart.Chart base, double xStart, double xStop) {
+
+		if(base.getAxisSet() == null || !(xStop > xStart)) {
+			return;
+		}
+		double minuteStart = xStart / MS_PER_MINUTE;
+		double minuteStop = xStop / MS_PER_MINUTE;
+		for(int id : base.getAxisSet().getXAxisIds()) {
+			if(id == 0) {
+				continue;
+			}
+			org.eclipse.swtchart.IAxis axis = base.getAxisSet().getXAxis(id);
+			if(!isMinuteAxis(axis)) {
+				continue;
+			}
+			assignRange(axis, minuteStart, minuteStop);
+		}
+	}
+
+	private static boolean isMinuteAxis(org.eclipse.swtchart.IAxis axis) {
+
+		if(axis == null || axis.getTitle() == null || axis.getTitle().getText() == null) {
+			return false;
+		}
+		String text = axis.getTitle().getText().toLowerCase(Locale.ROOT);
+		return text.contains("min") && !text.contains("milli");
+	}
+
+	/**
+	 * The plot area does not stroke its own rectangle. Draw the left edge
+	 * inside the plot so it cannot extend above the plot.
+	 */
+	private static void installPlotBorder(org.eclipse.swtchart.Chart base) {
+
+		IPlotArea plot = base.getPlotArea();
+		if(plot == null || base.getData(PLOT_BORDER_KEY) != null) {
+			return;
+		}
+		base.setData(PLOT_BORDER_KEY, Boolean.TRUE);
+		plot.addCustomPaintListener(new PlotLeftBorder(plot));
+	}
+
+	private static final class PlotLeftBorder implements ICustomPaintListener {
+
+		private final IPlotArea plot;
+
+		private PlotLeftBorder(IPlotArea plot) {
+
+			this.plot = plot;
+		}
+
+		@Override
+		public void paintControl(PaintEvent event) {
+
+			org.eclipse.swt.graphics.Point size = plot.getSize();
+			if(size == null || size.y < 2) {
+				return;
+			}
+			GC gc = event.gc;
+			Color previous = gc.getForeground();
+			gc.setForeground(plot.getControl().getDisplay().getSystemColor(SWT.COLOR_BLACK));
+			gc.setLineStyle(SWT.LINE_SOLID);
+			gc.setLineWidth(1);
+			gc.drawLine(0, 0, 0, size.y - 1);
+			gc.setForeground(previous);
+		}
+
+		@Override
+		public boolean drawBehindSeries() {
+
+			return true;
 		}
 	}
 
@@ -638,8 +897,7 @@ public final class ChromatogramEditorNotifier {
 			min = chromatogram.getMinSignal();
 			max = chromatogram.getMaxSignal();
 		}
-		boolean liveRun = RealtimeAcquisitionManager.getInstance().isReceiving() && RealtimeAcquisitionManager.getInstance().getChromatogram() == chromatogram;
-		int planned = liveRun ? AcquisitionDisplayPlan.activeStopMs() : 0;
+		int planned = AcquisitionDisplayPlan.stopMsFor(chromatogram);
 		return AcquisitionDisplayRange.live(start, stop, min, max, planned, null);
 	}
 
@@ -877,45 +1135,33 @@ public final class ChromatogramEditorNotifier {
 		}
 	}
 
-	private static AcquisitionDisplayRange.Axis refreshSelectionRange(IChromatogramSelection selection, IChromatogram chromatogram, DisplayState previous) {
+	private static void refreshSelectionRange(IChromatogramSelection selection, IChromatogram chromatogram, AcquisitionDisplayRange.Axis shown) {
 
 		int startRetentionTime;
 		int stopRetentionTime;
-		float minSignal;
-		float maxSignal;
 		IScanCSD latestScan = null;
 		synchronized(chromatogram) {
 			int scans = chromatogram.getNumberOfScans();
 			if(scans < 1) {
-				return null;
+				return;
 			}
 			startRetentionTime = chromatogram.getStartRetentionTime();
 			stopRetentionTime = chromatogram.getStopRetentionTime();
-			minSignal = chromatogram.getMinSignal();
-			maxSignal = chromatogram.getMaxSignal();
 			if(selection instanceof IChromatogramSelectionCSD && chromatogram instanceof IChromatogramCSD chromatogramCSD) {
 				latestScan = chromatogramCSD.getScan(scans);
 			}
 		}
-		boolean liveRun = RealtimeAcquisitionManager.getInstance().isReceiving() && RealtimeAcquisitionManager.getInstance().getChromatogram() == chromatogram;
-		AcquisitionDisplayRange.Axis prior = previous == null || previous.viewport() == null ? null : new AcquisitionDisplayRange.Axis((int)Math.round(previous.viewport().xMin()), (int)Math.round(previous.viewport().xMax()), (float)previous.viewport().yMin(), (float)previous.viewport().yMax());
-		if(prior != null && stopRetentionTime > 10_000 && prior.xStop() > 0 && prior.xStop() < stopRetentionTime / 20) {
-			prior = null;
-		}
-		int planned = liveRun ? AcquisitionDisplayPlan.activeStopMs() : 0;
-		AcquisitionDisplayRange.Axis axis = AcquisitionDisplayRange.live(startRetentionTime, stopRetentionTime, minSignal, maxSignal, planned, prior);
 		/*
 		 * The selection's X range is which scans ChemClipse copies into the
 		 * series. A window past the last point makes getScanNumber return 0
 		 * and the series stops after the first seconds. Keep every scan here.
 		 * applyChartRange paints the wider time window on the axis.
 		 */
-		minSignal = axis.yMin();
-		maxSignal = axis.yMax();
+		float minSignal = shown == null ? chromatogram.getMinSignal() : shown.yMin();
+		float maxSignal = shown == null ? chromatogram.getMaxSignal() : shown.yMax();
 		selection.setRanges(startRetentionTime, stopRetentionTime, minSignal, maxSignal, false);
 		if(selection instanceof IChromatogramSelectionCSD chromatogramSelectionCSD && latestScan != null) {
 			chromatogramSelectionCSD.setSelectedScan(latestScan, false);
 		}
-		return axis;
 	}
 }

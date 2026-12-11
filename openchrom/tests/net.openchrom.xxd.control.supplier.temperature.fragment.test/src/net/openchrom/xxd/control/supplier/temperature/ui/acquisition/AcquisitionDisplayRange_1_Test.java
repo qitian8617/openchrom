@@ -60,7 +60,8 @@ public class AcquisitionDisplayRange_1_Test {
 
 		AcquisitionDisplayRange.Axis axis = AcquisitionDisplayRange.live(0, 52_000, -2303f, -2200f, 0, null);
 		assertTrue(axis.yMin() < -2303f);
-		assertTrue(axis.yMax() >= -2200f);
+		assertTrue(axis.yMax() > 0f, "zero stays on a negative baseline");
+		assertTrue(baselineGap(-2303f, axis) >= 0.10d, "baseline gap " + baselineGap(-2303f, axis));
 		assertTrue(axis.xStop() >= 52_000);
 		assertTrue(axis.xStop() < 30 * 60_000);
 	}
@@ -98,8 +99,75 @@ public class AcquisitionDisplayRange_1_Test {
 		AcquisitionDisplayRange.Axis axis = AcquisitionDisplayRange.live(0, elapsedMs, -2318f, -2316f, 0, null);
 		assertEquals(AcquisitionDisplayRange.MIN_WINDOW_MS, axis.xStop());
 		assertTrue(axis.yMin() < -2318f);
-		assertTrue(axis.yMax() > -2316f);
+		assertTrue(axis.yMax() > 0f);
+		assertTrue(baselineGap(-2318f, axis) >= 0.10d, "baseline gap " + baselineGap(-2318f, axis));
 		assertFalse(AcquisitionDisplayRange.isSeriesExtent(0d, axis.xStop(), elapsedMs));
+		AcquisitionDisplayRange.Axis stopped = AcquisitionDisplayRange.live(0, elapsedMs, -2318f, -2316f, 0, axis);
+		assertEquals(axis.xStop(), stopped.xStop());
+		assertEquals(axis.yMin(), stopped.yMin(), 0.01f);
+		assertEquals(axis.yMax(), stopped.yMax(), 0.01f);
+	}
+
+	@Test
+	public void stoppedMethodRunKeepsTheMethodWindowAndTheSameY() {
+
+		int planned = 19 * 60_000;
+		AcquisitionDisplayRange.Axis live = AcquisitionDisplayRange.live(0, 13_500, -2318f, -2316f, planned, null);
+		AcquisitionDisplayRange.Axis stopped = AcquisitionDisplayRange.live(0, 13_500, -2318f, -2316f, planned, live);
+		assertEquals(planned, live.xStop());
+		assertEquals(planned, stopped.xStop());
+		assertEquals(live.yMin(), stopped.yMin(), 0.01f);
+		assertEquals(live.yMax(), stopped.yMax(), 0.01f);
+		assertTrue(stopped.yMax() > 0f);
+		assertTrue(baselineGap(-2318f, stopped) >= 0.10d);
+	}
+
+	@Test
+	public void thirtyMinutePlaceholderIsNotTheLiveWindow() {
+
+		AcquisitionDisplayRange.Axis placeholder = new AcquisitionDisplayRange.Axis(0, AcquisitionDisplayRange.DEFAULT_RUN_MS, -2600f, 50f);
+		AcquisitionDisplayRange.Axis live = AcquisitionDisplayRange.live(0, 13_500, -2318f, -2316f, 0, placeholder);
+		assertEquals(AcquisitionDisplayRange.MIN_WINDOW_MS, live.xStop());
+	}
+
+	@Test
+	public void seriesFitReturnsToTheWindowAndAZoomIsKept() {
+
+		AcquisitionDisplayRange.Axis policy = AcquisitionDisplayRange.live(0, 13_500, -2318f, -2316f, 0, null);
+		AcquisitionDisplayRange.Choice fitted = AcquisitionDisplayRange.choose(policy, null, null, 0d, 13_500d, policy.yMin(), policy.yMax(), 13_500, false);
+		assertEquals(policy.xStop(), fitted.shown().xStop());
+		assertNull(fitted.zoom());
+		AcquisitionDisplayRange.Choice zoomed = AcquisitionDisplayRange.choose(policy, policy, null, 2_000d, 8_000d, -100f, 20f, 13_500, false);
+		assertNotNull(zoomed.zoom());
+		assertEquals(8_000, zoomed.shown().xStop());
+		AcquisitionDisplayRange.Choice still = AcquisitionDisplayRange.choose(policy, policy, zoomed.zoom(), 2_000d, 8_000d, -100f, 20f, 13_500, false);
+		assertEquals(8_000, still.shown().xStop());
+		AcquisitionDisplayRange.Choice snapped = AcquisitionDisplayRange.choose(policy, policy, zoomed.zoom(), 0d, 13_500d, -2318f, -2316f, 13_500, false);
+		assertEquals(8_000, snapped.shown().xStop(), "a fit to the series must not drop the operator zoom");
+		AcquisitionDisplayRange.Choice back = AcquisitionDisplayRange.choose(policy, policy, zoomed.zoom(), 0d, policy.xStop(), policy.yMin(), policy.yMax(), 13_500, false);
+		assertNull(back.zoom());
+		assertEquals(policy.xStop(), back.shown().xStop());
+	}
+
+	@Test
+	public void growingTheWindowIsNotTreatedAsAZoom() {
+
+		AcquisitionDisplayRange.Axis first = AcquisitionDisplayRange.live(0, 30_000, 1f, 1f, 0, null);
+		AcquisitionDisplayRange.Axis grown = AcquisitionDisplayRange.live(0, 70_000, 1f, 2f, 0, first);
+		assertTrue(grown.xStop() > first.xStop());
+		AcquisitionDisplayRange.Choice choice = AcquisitionDisplayRange.choose(grown, first, null, 0d, first.xStop(), first.yMin(), first.yMax(), 70_000, false);
+		assertNull(choice.zoom());
+		assertEquals(grown.xStop(), choice.shown().xStop());
+	}
+
+	@Test
+	public void forcedZeroScaleIsNotAnOperatorZoom() {
+
+		AcquisitionDisplayRange.Axis policy = AcquisitionDisplayRange.live(0, 13_500, -2318f, -2316f, 0, null);
+		AcquisitionDisplayRange.Choice flashed = AcquisitionDisplayRange.choose(policy, policy, null, 0d, policy.xStop(), -2318d, 0d, 13_500, false);
+		assertNull(flashed.zoom());
+		assertEquals(policy.yMin(), flashed.shown().yMin(), 0.01f);
+		assertEquals(policy.yMax(), flashed.shown().yMax(), 0.01f);
 	}
 
 	@Test
@@ -169,11 +237,21 @@ public class AcquisitionDisplayRange_1_Test {
 		AcquisitionDisplayPlan.setLookup(() -> 19 * 60_000);
 		AcquisitionDisplayPlan.captureForRun();
 		assertEquals(19 * 60_000, AcquisitionDisplayPlan.activeStopMs());
+		Object run = new Object();
+		assertEquals(19 * 60_000, AcquisitionDisplayPlan.stopMsFor(run));
+		assertEquals(0, AcquisitionDisplayPlan.stopMsFor(new Object()));
 		AcquisitionDisplayPlan.setLookup(() -> 5_000);
 		assertEquals(19 * 60_000, AcquisitionDisplayPlan.activeStopMs());
 		AcquisitionDisplayPlan.clearRun();
 		assertEquals(0, AcquisitionDisplayPlan.activeStopMs());
+		assertEquals(19 * 60_000, AcquisitionDisplayPlan.stopMsFor(run));
+		assertEquals(0, AcquisitionDisplayPlan.stopMsFor(new Object()));
 		AcquisitionDisplayPlan.setLookup(null);
+	}
+
+	private static double baselineGap(float sample, AcquisitionDisplayRange.Axis axis) {
+
+		return (sample - axis.yMin()) / (double)(axis.yMax() - axis.yMin());
 	}
 
 	@Test
